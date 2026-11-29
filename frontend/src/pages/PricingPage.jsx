@@ -1134,8 +1134,8 @@ export default function PricingPage() {
         </section>
 
         {/* ── SECTION 5: PAYMENT METHODS & PUTALISADAK ACADEMY (DITTO TO REFERENCE DESIGN) ── */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16" aria-label="Payment Methods and Putalisadak Office">
-          <div className="relative rounded-[28px] sm:rounded-[36px] bg-white border border-slate-200/90 shadow-2xl p-8 sm:p-10 lg:p-12 xl:p-14 overflow-hidden min-h-[580px] sm:min-h-[620px] lg:min-h-[640px]">
+        <section className="max-w-7xl mx-auto px-4 sm:px-300 lg:px-4 py-3 md:py-8" aria-label="Payment Methods and Putalisadak Office">
+          <div className="relative rounded-[28px] sm:rounded-[36px] bg-white border border-slate-200/90 shadow-2xl p-8 sm:p-10 lg:p-12 xl:p-14 overflow-hidden min-h-[500px] sm:min-h-[500px] lg:min-h-[500px]">
 
             {/* Soft Ambient Sky Glow at Top Right */}
             <div className="absolute top-0 right-0 w-[55%] h-56 bg-gradient-to-b from-sky-50/70 via-sky-50/20 to-transparent pointer-events-none z-0" />
@@ -1235,13 +1235,13 @@ export default function PricingPage() {
               </div>
 
               {/* Right Column: Unified Seamless Putalisadak Card & Integrated Building */}
-              <div className="lg:col-span-7 relative pt-24 sm:pt-28 md:pt-32 lg:pt-36">
-                
+              <div className="lg:col-span-7 relative pt-16 sm:pt-18 md:pt-28 lg:pt-45">
+
                 {/* Himalaya & Temples Background - Grand, Full Height, Smoothly Rising Above Building */}
-                <div className="absolute top-0 right-0 w-full max-w-[680px] h-[155px] sm:h-[185px] md:h-[210px] pointer-events-none select-none z-0 overflow-hidden flex justify-end items-end">
+                <div className="absolute top-[-30px] right-1 w-full max-w-[800px] h-[155px] sm:h-[10px] md:h-[200px] pointer-events-none select-none z-0 overflow-hidden flex justify-end items-end">
                   {/* Left-edge smooth fade into white container background */}
                   <div className="absolute inset-y-0 left-0 w-36 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-                  
+
                   <img
                     src="/images/payment%20modes/himal_temple_background.png"
                     alt="Nepal Himalaya and Pagoda Temples"
@@ -1256,9 +1256,9 @@ export default function PricingPage() {
                   <div className="sm:absolute sm:top-0 sm:right-0 sm:bottom-0 sm:w-[48%] lg:w-[50%] h-64 sm:h-full z-0 overflow-hidden">
                     {/* Seamless gradient fade: Left edge dissolves into the dark blue card smoothly */}
                     <div className="hidden sm:block absolute inset-y-0 left-0 w-24 sm:w-28 bg-gradient-to-r from-[#0E2E6B] via-[#0E2E6B]/60 to-transparent z-10 pointer-events-none" />
-                    
+
                     {/* Top sky ambient blend to harmonize with himalaya background */}
-                    <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0B2558]/40 via-transparent to-transparent z-10 pointer-events-none" />
+                    <div className="absolute inset-x-0 top-0 h-200 bg-gradient-to-b from-[#0B2558]/40 via-transparent to-transparent z-10 pointer-events-none" />
 
                     <img
                       src="/images/payment%20modes/jca.png"
