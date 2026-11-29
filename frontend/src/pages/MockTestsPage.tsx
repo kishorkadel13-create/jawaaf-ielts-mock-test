@@ -2100,9 +2100,9 @@ export default function MockTestsPage() {
                             {startingTestId === test.id ? (
                               <>Starting Exam...</>
                             ) : completedTestIds.has(test.id) ? (
-                              <>{activeTab === 'mock' ? 'Retake Exam' : 'Retake Practice'} <Play className="h-3.5 w-3.5 fill-current" /></>
+                              <>Retake Practice <Play className="h-3.5 w-3.5 fill-current" /></>
                             ) : (
-                              <>{activeTab === 'mock' ? 'Start Mock Test' : 'Open Questions'} <Play className="h-3 w-3 fill-current" /></>
+                              <>Open Questions <Play className="h-3 w-3 fill-current" /></>
                             )}
                           </button>
                         )}
