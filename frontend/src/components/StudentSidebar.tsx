@@ -22,6 +22,7 @@ const navItems = [
   { label: 'Recorded Courses', to: '/courses', icon: Play, match: (path: string) => path === '/courses' },
   { label: 'Practice Tests', to: '/tests?mode=practice', icon: BookOpen, match: (path: string, search: string) => path === '/tests' && search !== '?mode=mock' },
   { label: 'Mock Tests', to: '/tests?mode=mock', icon: PenLine, match: (path: string, search: string) => path === '/tests' && search === '?mode=mock' },
+  { label: 'Book Speaking', to: '/book-speaking', icon: CalendarClock, match: (path: string) => path === '/book-speaking' },
   { label: 'Results', to: '/history', icon: CheckSquare, match: (path: string) => path === '/history' },
   { label: 'Profile', to: '/profile', icon: User, match: (path: string) => path === '/profile' },
   { label: 'Settings', to: '/settings', icon: Settings, match: (path: string) => path === '/settings' }

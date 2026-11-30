@@ -13,6 +13,7 @@ const loadResetPasswordPage = () => import('../pages/ResetPasswordPage');
 
 const loadDashboardPage = () => import('../pages/DashboardPage');
 const loadMockTestsPage = () => import('../pages/MockTestsPage');
+const loadBookSpeakingPage = () => import('../pages/BookSpeakingPage');
 const loadCoursesPage = () => import('../pages/CoursesPage');
 const loadHistoryPage = () => import('../pages/HistoryPage');
 const loadProfilePage = () => import('../pages/ProfilePage');
@@ -49,6 +50,7 @@ const ForgotPasswordPage = lazy(loadForgotPasswordPage);
 const ResetPasswordPage = lazy(loadResetPasswordPage);
 const DashboardPage = lazy(loadDashboardPage);
 const MockTestsPage = lazy(loadMockTestsPage);
+const BookSpeakingPage = lazy(loadBookSpeakingPage);
 const CoursesPage = lazy(loadCoursesPage);
 const HistoryPage = lazy(loadHistoryPage);
 const ProfilePage = lazy(loadProfilePage);
@@ -111,6 +113,14 @@ export default function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* Protected Student Portal Routes */}
+      <Route 
+        path="/book-speaking" 
+        element={
+          <ProtectedRoute roles={['student']}>
+            <BookSpeakingPage />
+          </ProtectedRoute>
+        } 
+      />
       <Route 
         path="/dashboard" 
         element={
