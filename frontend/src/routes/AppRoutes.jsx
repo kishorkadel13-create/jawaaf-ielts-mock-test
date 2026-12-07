@@ -128,6 +128,10 @@ export default function AppRoutes() {
       <Route path="/ielts-listening-practice-test" element={<SeoGuidePage slug="ielts-listening-practice-test" />} />
       <Route path="/ielts-writing-practice-evaluation" element={<SeoGuidePage slug="ielts-writing-practice-evaluation" />} />
       <Route path="/ielts-speaking-practice-mock-test" element={<SeoGuidePage slug="ielts-speaking-practice-mock-test" />} />
+      <Route path="/recently-asked-ielts-exam-questions" element={<SeoGuidePage slug="recently-asked-ielts-exam-questions" />} />
+      <Route path="/unlimited-ielts-mock-test-and-practice" element={<SeoGuidePage slug="unlimited-ielts-mock-test-and-practice" />} />
+      <Route path="/individual-ielts-speaking-writing-feedback" element={<SeoGuidePage slug="individual-ielts-speaking-writing-feedback" />} />
+      <Route path="/ielts-classes-in-putalisadak" element={<SeoGuidePage slug="ielts-classes-in-putalisadak" />} />
       <Route path="/demo-exam" element={<ExamInterface />} />
       <Route path="/demo-result" element={<DemoResultPage />} />
       <Route path="/login" element={<LoginPage />} />

@@ -9,9 +9,9 @@ export const seoGuidesData = {
     metaDescription:
       'Take a free computer-based IELTS mock test online in Nepal with real CD-IELTS interface, instant band score, reading, listening & writing practice.',
     metaKeywords:
-      'computer based IELTS mock test, best computer based IELTS, computer based IELTS preparation, computer delivered IELTS practice test, free IELTS mock test online, IELTS mock test online free, IELTS full mock test online, IELTS mock exam online, IELTS mock test with answers, IELTS mock test with score, IELTS reading mock test, IELTS listening mock test, IELTS online test practice, IELTS exam simulator, real IELTS exam practice online, IELTS practice test for Nepalese students',
+      'computer based IELTS mock test, computer base mock test, computer based IELTS, best computer based IELTS, computer based IELTS preparation, computer delivered IELTS practice test, free IELTS mock test online, IELTS mock test online free, unlimited mock test, unlimited IELTS mock test, IELTS full mock test online, IELTS mock exam online, IELTS mock test with answers, IELTS mock test with score, IELTS reading mock test, IELTS listening mock test, IELTS online test practice, IELTS exam simulator, real IELTS exam practice online, IELTS practice test for Nepalese students',
     intro:
-      'Preparing on paper books alone does not train you for screen fatigue, split-screen scrolling, or locked audio tracks. Jawaaf IELTS delivers an authentic Computer-Delivered IELTS (CD-IELTS) mock test environment built for Academic and General Training candidates in Nepal.',
+      'Preparing on paper books alone does not train you for screen fatigue, split-screen scrolling, or locked audio tracks. Jawaaf IELTS delivers an authentic Computer-Based IELTS (computer base mock test / CD-IELTS) environment built for Academic and General Training candidates in Nepal.',
     whyHeading: 'Why Practice Computer-Based IELTS on Jawaaf IELTS?',
     whySubheading:
       'Built to mirror official IDP and British Council computer-delivered test software so there are zero surprises on exam day.',
@@ -241,9 +241,9 @@ export const seoGuidesData = {
     metaDescription:
       'Watch Band 8+ IELTS recorded video courses in Nepal. Master Listening, Reading, Writing Task 1 & 2, and Speaking anytime on Jawaaf IELTS Lab.',
     metaKeywords:
-      'IELTS video courses, best IELTS video courses Nepal, all recorded IELTS courses, Band 8+ IELTS recorded classes, online IELTS video lectures Nepal, self-paced IELTS course',
+      'recorded video classes, IELTS recorded video classes, IELTS video courses, best IELTS video courses Nepal, all recorded IELTS courses, Band 8+ IELTS recorded classes, online IELTS video lectures Nepal, self-paced IELTS course',
     intro:
-      'Learn at your own schedule with Jawaaf IELTS’s complete library of recorded IELTS video courses taught by experienced faculty from Jawaaf Consulting Academy. Every module—Listening, Reading, Writing, and Speaking—is broken down into clear, actionable lessons.',
+      'Learn at your own schedule with Jawaaf IELTS’s complete library of recorded video classes and IELTS video courses taught by experienced faculty from Jawaaf Consulting Academy. Every module—Listening, Reading, Writing, and Speaking—is broken down into clear, actionable lessons.',
     whyHeading: 'Why Learn With Jawaaf Recorded Video Courses?',
     whySubheading:
       'Structured video lectures designed so you can pause, replay, and practice each strategy directly on our mock test lab.',
@@ -807,6 +807,238 @@ export const seoGuidesData = {
       {
         q: 'What are the best IELTS speaking tips for Band 7.5+?',
         a: 'Speak naturally at a steady pace, extend answers with reasons and examples, use idiomatic vocabulary naturally, and avoid memorizing scripted answers.',
+      },
+    ],
+  },
+
+  'recently-asked-ielts-exam-questions': {
+    slug: 'recently-asked-ielts-exam-questions',
+    eyebrow: 'Updated Question Bank • Real Exam Recall',
+    h1Prefix: '',
+    h1Highlight: 'Recently Asked IELTS Exam Questions',
+    h1Suffix: ' in Nepal',
+    metaTitle: 'Recently Asked IELTS Exam Questions in Nepal | Jawaaf IELTS',
+    metaDescription:
+      'Practice recently asked IELTS exam questions in Nepal for Reading, Listening, Writing Task 1 & 2, and Speaking cue cards on Jawaaf IELTS Lab.',
+    metaKeywords:
+      'recently asked exam questions, recently asked IELTS questions Nepal, recent IELTS exam questions 2026, latest IELTS writing task 2 questions Nepal, recent IELTS speaking cue cards Nepal, recent IELTS reading passages, real IELTS exam questions online',
+    intro:
+      'Preparing with outdated sample books leaves surprises on test day. Jawaaf IELTS updates its computer-based question bank with recently asked IELTS exam questions across Reading, Listening, Writing Task 1 & Task 2, and Speaking cue cards so students in Nepal practice what is actually tested.',
+    whyHeading: 'Why Practice Recently Asked Exam Questions on Jawaaf IELTS?',
+    whySubheading:
+      'Combine updated exam-style questions with our computer-based simulator and instant band analytics.',
+    highlights: [
+      {
+        title: 'Recent Writing Task 1 & Task 2 Prompts',
+        desc: 'Write essays on recently asked Academic charts/reports, General Training letters, and trending Task 2 essay topics.',
+      },
+      {
+        title: 'Latest Speaking Cue Cards & Part 3',
+        desc: 'Prepare for current Speaking Part 1, Part 2 cue cards, and Part 3 follow-up questions with 1-on-1 mock sessions.',
+      },
+      {
+        title: 'Updated Reading & Listening Question Sets',
+        desc: 'Practice True/False/Not Given, Matching Headings, Map Labelling, and Listening completion sets modeled on real exam trends.',
+      },
+      {
+        title: 'Authentic Computer-Based Testing UI',
+        desc: 'Attempt recently asked question formats directly inside the real CD-IELTS screen interface with timers and auto-scoring.',
+      },
+    ],
+    checklistHeading: 'What You Get in Our Updated Question Bank',
+    checklist: [
+      'Regularly refreshed Reading, Listening, Writing & Speaking sets',
+      'Exact IDP / British Council computer-based question layout',
+      'Instant answer review & explanation for Reading and Listening',
+      'Band 7.5+ model approaches and strategy breakdowns',
+      'Accessible online 24/7 across Nepal or at Putalisadak lab',
+    ],
+    faqs: [
+      {
+        q: 'Where can I practice recently asked IELTS exam questions in Nepal?',
+        a: 'You can practice recently asked IELTS exam questions across Reading, Listening, Writing, and Speaking directly inside Jawaaf IELTS Lab (jawaafielts.com).',
+      },
+      {
+        q: 'Are recently asked Writing Task 2 and Speaking cue cards included?',
+        a: 'Yes! Both recent Writing prompts and active Speaking cue card topics are included in our practice library and 1-on-1 speaking mock sessions.',
+      },
+      {
+        q: 'Can I try sample exam questions for free before enrolling?',
+        a: 'Yes! Register free on Jawaaf IELTS Lab and take our Free Demo Computer-Based Mock Test immediately.',
+      },
+    ],
+  },
+
+  'unlimited-ielts-mock-test-and-practice': {
+    slug: 'unlimited-ielts-mock-test-and-practice',
+    eyebrow: 'Unlimited Access • Mock & Section Practice',
+    h1Prefix: '',
+    h1Highlight: 'Unlimited IELTS Mock Tests',
+    h1Suffix: ' & Unlimited Practice Tests',
+    metaTitle: 'Unlimited IELTS Mock Test & Practice Tests Nepal | Jawaaf',
+    metaDescription:
+      'Access unlimited computer-based IELTS mock tests and unlimited practice tests with instant band scores & answers on Jawaaf IELTS Lab Nepal.',
+    metaKeywords:
+      'unlimited mock test, unlimited practice test, unlimited IELTS mock test Nepal, unlimited IELTS practice test online, computer base mock test unlimited, computer based IELTS unlimited tests, IELTS mock exam unlimited attempts',
+    intro:
+      'One or two mock tests are rarely enough to stabilize a Band 7.5 or Band 8.0 score. Jawaaf IELTS Lab gives students unlimited mock tests and unlimited section-wise practice tests for Reading, Listening, and Writing over 90 days—so you only sit the real exam once.',
+    whyHeading: 'Why Students Choose Unlimited Mock & Practice Tests',
+    whySubheading:
+      'Build real exam stamina, fix weak question types, and track every score jump across unlimited attempts.',
+    highlights: [
+      {
+        title: 'Unlimited Full-Length Mock Tests',
+        desc: 'Take full-length computer-based IELTS mock exams repeatedly under real 3-hour timed exam conditions.',
+      },
+      {
+        title: 'Unlimited Section-Wise Practice Tests',
+        desc: 'Drill Listening, Reading, or Writing individually as many times as you need until your accuracy crosses Band 8.0.',
+      },
+      {
+        title: 'TFNG & Weak-Area Mastery Modes',
+        desc: 'Target tricky True/False/Not Given, Matching Headings, and Listening Map Labelling with focused drills.',
+      },
+      {
+        title: 'Complete Attempt History & Analytics',
+        desc: 'Compare every mock test attempt, review mistakes, and watch your estimated overall band score climb.',
+      },
+    ],
+    checklistHeading: 'Included in 90-Day Unlimited Access',
+    checklist: [
+      'Unlimited full-length Computer-Based IELTS Mock Tests',
+      'Unlimited section-wise Reading, Listening & Writing practice tests',
+      'Instant automated scoring with detailed answer explanations',
+      'Included Band 8+ recorded video classes for every skill',
+      'Works 24/7 on laptop/desktop anywhere in Nepal (NPR 6,500 Online Pro)',
+    ],
+    faqs: [
+      {
+        q: 'Are mock tests and practice tests really unlimited on Jawaaf IELTS?',
+        a: 'Yes! Once enrolled in Online Pro Access (NPR 6,500) or Premium IELTS Mentorship (NPR 10,000), you get 90 days of unlimited computer-based mock tests and unlimited section-wise practice tests.',
+      },
+      {
+        q: 'Can I retake a computer-based mock test to improve my band score?',
+        a: 'Yes! You can retake practice sets and full mock exams to build speed, reduce silly mistakes, and track your score progression in History.',
+      },
+      {
+        q: 'Is there a free test available before buying unlimited access?',
+        a: 'Yes! Every new account gets 1 Free Demo Computer-Based Mock Test and 1 Demo Speaking Mock Test.',
+      },
+    ],
+  },
+
+  'individual-ielts-speaking-writing-feedback': {
+    slug: 'individual-ielts-speaking-writing-feedback',
+    eyebrow: 'Personalized Evaluation • 1-on-1 Coaching',
+    h1Prefix: 'Individual Feedback on ',
+    h1Highlight: 'IELTS Speaking and Writing',
+    h1Suffix: ' in Nepal',
+    metaTitle: 'Individual Feedback on IELTS Speaking & Writing | Jawaaf',
+    metaDescription:
+      'Get individual feedback on IELTS Speaking and Writing in Nepal from certified instructors. Line-by-line essay review & 1-on-1 speaking feedback.',
+    metaKeywords:
+      'individual feedback on speaking and writing, IELTS writing and speaking feedback Nepal, 1-on-1 IELTS speaking feedback, individual IELTS writing correction, IELTS essay feedback Putalisadak, IELTS personalized coaching Nepal',
+    intro:
+      'Most Nepali students get Band 7.5+ in Listening and Reading but stay stuck at Band 6.0 in Writing and Speaking because nobody points out their exact grammar, coherence, or pronunciation mistakes. Jawaaf IELTS provides individual feedback on both Speaking and Writing from trained IELTS mentors.',
+    whyHeading: 'How Individual Feedback Raises Your Band Score Fast',
+    whySubheading:
+      'Every criterion—Task Achievement, Coherence & Cohesion, Lexical Resource, Grammar, and Pronunciation—reviewed specifically for your answers.',
+    highlights: [
+      {
+        title: 'Line-by-Line Writing Task 1 & 2 Feedback',
+        desc: 'Receive individual annotations on structure, argument clarity, vocabulary upgrades, and sentence errors with realistic band scores.',
+      },
+      {
+        title: '1-on-1 Live Speaking Feedback',
+        desc: 'Book private Google Meet or Putalisadak in-person speaking sessions covering Part 1, Part 2 cue cards, and Part 3 with immediate critique.',
+      },
+      {
+        title: 'Hand-Checked Physical Writing Option',
+        desc: 'In Premium Mentorship at Putalisadak, instructors also review handwritten essays face-to-face alongside online portal feedback.',
+      },
+      {
+        title: 'Actionable Next-Test Improvement Plan',
+        desc: 'Know the exact 2–3 recurring mistakes costing you a Band 7.0 or 7.5 and fix them before your real test date.',
+      },
+    ],
+    checklistHeading: 'What Individual Evaluation Covers',
+    checklist: [
+      'Writing Task 1 (Academic Graphs/Charts & GT Letters) criterion scoring',
+      'Writing Task 2 Essay structure, cohesion, and vocabulary suggestions',
+      'Live 1-on-1 Speaking mock interviews with examiner-style scoring',
+      'Pronunciation, fluency, hesitation & lexical range feedback',
+      'Available both 100% online and physically in Putalisadak, Kathmandu',
+    ],
+    faqs: [
+      {
+        q: 'Do I get individual feedback on both IELTS Speaking and Writing at Jawaaf IELTS?',
+        a: 'Yes! Students receive detailed individual feedback on submitted Writing Task 1 & Task 2 essays as well as live 1-on-1 feedback during Speaking mock interviews.',
+      },
+      {
+        q: 'Is individual feedback available for online students outside Kathmandu?',
+        a: 'Yes! Online Pro students across Nepal submit writing online through the portal and book 1-on-1 live Google Meet speaking sessions.',
+      },
+      {
+        q: 'How is Jawaaf feedback better than generic automated tools?',
+        a: 'Our evaluations follow official 4-criteria IELTS band descriptors and include human instructor guidance at our Putalisadak academy.',
+      },
+    ],
+  },
+
+  'ielts-classes-in-putalisadak': {
+    slug: 'ielts-classes-in-putalisadak',
+    eyebrow: 'Putalisadak, New Plaza • Kathmandu Campus',
+    h1Prefix: 'Best ',
+    h1Highlight: 'IELTS Classes in Putalisadak',
+    h1Suffix: ', Kathmandu',
+    metaTitle: 'Best IELTS Classes in Putalisadak Kathmandu | Jawaaf IELTS',
+    metaDescription:
+      'Join top IELTS classes in Putalisadak, Kathmandu near New Plaza. Computer-based IELTS lab, recorded video classes & individual feedback.',
+    metaKeywords:
+      'IELTS classes in Putalisadak, best IELTS institute in Putalisadak, IELTS classes near New Plaza, IELTS preparation Putalisadak Kathmandu, computer based IELTS Putalisadak, Jawaaf Consulting Academy Putalisadak',
+    intro:
+      'Looking for reliable IELTS classes in Putalisadak? Located at New Plaza, Putalisadak, Kathmandu, Jawaaf Consulting Academy Pvt. Ltd. combines experienced physical classroom instruction with our dedicated Computer-Based IELTS lab, unlimited mock tests, recorded video classes, and 1-on-1 Speaking & Writing feedback.',
+    whyHeading: 'Why Students Choose Jawaaf in Putalisadak',
+    whySubheading:
+      'Unlike traditional blackboard-only institutes, Putalisadak students train on both live classrooms and real computer-based mock software.',
+    highlights: [
+      {
+        title: 'Prime Location Near New Plaza, Putalisadak',
+        desc: 'Easy access from Putalisadak Chowk, Bagbazar, Dillibazar, Maitighar, and Kamalpokhari (Sun–Fri, 7 AM–6 PM).',
+      },
+      {
+        title: 'Physical + Unlimited Online Lab Access',
+        desc: 'Attend face-to-face morning/evening classes in Putalisadak plus get 90 days of unlimited computer-based mock tests and recorded video classes.',
+      },
+      {
+        title: 'Individual Speaking & Writing Mentorship',
+        desc: 'Get face-to-face 1-on-1 speaking mock interviews and hand-checked writing feedback directly from senior Putalisadak instructors.',
+      },
+      {
+        title: 'Complete Study Abroad & Visa Guidance',
+        desc: 'Achieve your required band score and smoothly transition to university admissions and visa processing for Australia, UK, Canada, USA & NZ.',
+      },
+    ],
+    checklistHeading: 'Jawaaf Putalisadak Campus Details',
+    checklist: [
+      'Address: New Plaza, Putalisadak, Kathmandu, Nepal',
+      'Phone: 01-4547115 | Email: myjawaafofficial@gmail.com',
+      'Premium IELTS Mentorship (Physical + 90-Day Online): NPR 10,000',
+      'Online-Only Pro Access (Recorded Videos + Unlimited Mocks): NPR 6,500',
+      'Free Demo Computer-Based Mock Test & Consultation available daily',
+    ],
+    faqs: [
+      {
+        q: 'Where is Jawaaf IELTS located in Putalisadak?',
+        a: 'Jawaaf Consulting Academy Pvt. Ltd. (Jawaaf IELTS Lab) is located at New Plaza, Putalisadak, Kathmandu, Nepal. You can call 01-4547115 before visiting.',
+      },
+      {
+        q: 'What makes Jawaaf the best IELTS classes in Putalisadak?',
+        a: 'You get experienced Putalisadak classroom teachers, individual feedback on Speaking & Writing, a realistic Computer-Based IELTS simulator, recorded video backup classes, and unlimited mock tests in one place.',
+      },
+      {
+        q: 'What is the fee for physical IELTS classes in Putalisadak?',
+        a: 'Premium IELTS Mentorship (90 Days Physical Putalisadak Classes + Complete Online Lab) costs NPR 10,000, while Online Pro Access is NPR 6,500.',
       },
     ],
   },

@@ -19,10 +19,12 @@
   - TikTok: https://www.tiktok.com/@jawaaf.edu
 
 ## Core Platform Features
-- **Real Computer-Based IELTS (CD-IELTS) Simulator:** Split-screen Reading with highlighter/notes, continuous locked Listening audio matching real exam center rules, shared 60-minute Writing Task 1 + Task 2 timer with word counter, and instant Band Score results.
-- **Section-Wise Practice & Question Bank:** Reading (True/False/Not Given, Yes/No/Not Given, Matching Headings, MCQ, Summary Completion), Listening (with real exam audio), Writing Task 1 & Task 2 evaluation, and Speaking cue cards.
-- **1-on-1 Online Speaking Mock Booking:** Scheduled Google Meet speaking exams (Part 1, Part 2 cue card, Part 3) and physical Putalisadak campus sessions.
-- **Recorded Video Courses:** Full Band 8+ recorded lessons across Listening, Reading, Writing, and Speaking.
+- **Real Computer-Based IELTS (CD-IELTS / Computer Base Mock Test):** Split-screen Reading with highlighter/notes, continuous locked Listening audio matching real exam center rules, shared 60-minute Writing Task 1 + Task 2 timer with word counter, and instant Band Score results.
+- **Unlimited Mock Tests & Unlimited Practice Tests:** 90 days of unlimited full-length mock tests and unlimited section-wise Reading, Listening, and Writing practice sets.
+- **Recently Asked Exam Questions:** Updated question bank covering recently asked IELTS exam questions across Reading, Listening, Writing Task 1 & 2, and Speaking cue cards.
+- **Individual Feedback on Speaking and Writing:** Personalized, criterion-based individual feedback on essays and 1-on-1 live Speaking mock tests from certified instructors.
+- **Recorded Video Classes:** Full Band 8+ recorded video classes across Listening, Reading, Writing, and Speaking.
+- **IELTS Classes in Putalisadak, Kathmandu:** In-person classroom mentorship & physical computer lab at New Plaza, Putalisadak, Kathmandu.
 - **Study Abroad & Visa IELTS Preparation:** Targeted band coaching for Australia, UK, Canada, USA, and New Zealand student and migration visas.
 
 ## Key Public Pages & Guides
@@ -33,6 +35,10 @@
 - [About Us](https://jawaafielts.com/about-us): About Jawaaf Consulting Academy Pvt. Ltd., Putalisadak, Kathmandu.
 - [Contact](https://jawaafielts.com/contact): Contact details, support categories, and Putalisadak office map.
 - [Computer-Based IELTS Mock Test Simulator](https://jawaafielts.com/computer-based-ielts-mock-test): Best CD-IELTS mock test platform in Nepal.
+- [Unlimited IELTS Mock Tests & Unlimited Practice Tests](https://jawaafielts.com/unlimited-ielts-mock-test-and-practice): Unlimited full mock exams and section-wise practice in Nepal.
+- [Individual Feedback on IELTS Speaking and Writing](https://jawaafielts.com/individual-ielts-speaking-writing-feedback): Line-by-line essay feedback and 1-on-1 speaking critiques.
+- [Recently Asked IELTS Exam Questions in Nepal](https://jawaafielts.com/recently-asked-ielts-exam-questions): Practice trending and recently asked Reading, Listening, Writing & Speaking prompts.
+- [IELTS Classes in Putalisadak, Kathmandu](https://jawaafielts.com/ielts-classes-in-putalisadak): Physical IELTS coaching near New Plaza, Putalisadak.
 - [Real IELTS Mock Exam Practice Platform](https://jawaafielts.com/real-ielts-mock-exam-practice-platform): Real exam simulator with instant band scores and analytics.
 - [IELTS Recorded Video Courses](https://jawaafielts.com/ielts-recorded-video-courses): Band 8+ recorded IELTS video classes across all 4 modules.
 - [IELTS Practice Tests & Exam Questions](https://jawaafielts.com/ielts-practice-tests-and-questions): Section-wise Reading, Listening, Writing & Speaking questions.
