@@ -2,6 +2,7 @@
   "installCommand": "npm install && npm install --include=dev --prefix frontend && npm install --prefix backend",
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/api/(.*)",

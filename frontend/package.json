@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "sh -c 'trap \"kill 0\" EXIT; npm --prefix ../backend run dev & vite --host 127.0.0.1 & wait'",
     "dev:frontend": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender-seo.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

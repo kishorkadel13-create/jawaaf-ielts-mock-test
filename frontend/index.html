@@ -3,13 +3,22 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#294b77" />
+
+  <!-- Official Jawaaf Favicons & App Icons (Google Search & Browser Compliant) -->
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
 
   <!-- Primary SEO Meta Tags -->
-  <title>Jawaaf IELTS Lab | #1 Online IELTS Mock Test & Preparation in Nepal</title>
+  <title>Jawaaf IELTS Lab | #1 Online IELTS Mock Test &amp; Preparation in Nepal</title>
   <meta name="description"
-    content="Nepal's leading online IELTS mock test platform. Take computer-based IELTS practice tests with instant band score, expert writing evaluation, listening practice with audio, recorded video classes & 1-on-1 speaking mock tests. Trusted by 50,000+ Nepali students. By Jawaaf Consulting Academy, Putalisadak, Kathmandu." />
+    content="Take free computer-based IELTS mock tests in Nepal with instant band scores, writing evaluation, video courses &amp; 1-on-1 speaking practice by Jawaaf Academy." />
   <meta name="keywords"
     content="IELTS preparation in Nepal, IELTS classes in Nepal, best IELTS institute in Nepal, IELTS preparation Kathmandu, IELTS mock test Nepal, online IELTS mock test, IELTS practice test online, computer based IELTS preparation, IELTS coaching in Kathmandu, IELTS online classes Nepal, IELTS institute Kathmandu, best IELTS classes in Kathmandu, free IELTS mock test online, IELTS computer based mock test, IELTS mock test with answers, IELTS reading mock test, IELTS listening mock test, IELTS writing task 1 samples, IELTS writing task 2 topics, IELTS essay evaluation, IELTS speaking cue cards, IELTS classes in Putalisadak, IELTS classes near New Plaza, best IELTS teacher in Kathmandu, how to prepare for IELTS in Nepal, IELTS exam fee in Nepal, IELTS registration process Nepal, IELTS band score requirements for Australia, IELTS score for UK student visa, computer based IELTS vs paper based IELTS, IELTS video courses, Jawaaf IELTS Lab" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -18,9 +27,9 @@
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://jawaafielts.com/" />
-  <meta property="og:title" content="Jawaaf IELTS Lab | Nepal's #1 Online IELTS Mock Test & Preparation Platform" />
+  <meta property="og:title" content="Jawaaf IELTS Lab | Nepal's #1 Online IELTS Mock Test &amp; Preparation Platform" />
   <meta property="og:description"
-    content="Take full-length computer-based IELTS mock tests with instant results, expert writing evaluation, and 1-on-1 speaking practice. 50,000+ students trust Jawaaf IELTS Lab for IELTS preparation in Nepal." />
+    content="Take full-length computer-based IELTS mock tests with instant results, expert writing evaluation, and 1-on-1 speaking practice. 50,000+ students trust Jawaaf IELTS Lab." />
   <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
   <meta property="og:site_name" content="Jawaaf IELTS Lab" />
   <meta property="og:locale" content="en_US" />
@@ -29,7 +38,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Jawaaf IELTS Lab | #1 IELTS Mock Test Platform in Nepal" />
   <meta name="twitter:description"
-    content="Computer-based IELTS mock tests, writing evaluation, speaking practice & video classes — all in one platform for Nepali students." />
+    content="Computer-based IELTS mock tests, writing evaluation, speaking practice &amp; video classes — all in one platform for Nepali students." />
   <meta name="twitter:image" content="https://jawaafielts.com/images/cover.png" />
 
   <!-- Geo Tags (Nepal / Kathmandu) -->
@@ -40,6 +49,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
+  <!-- JSON-LD: WebSite Schema (Google Site Name & Search) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Jawaaf IELTS Lab",
+      "alternateName": ["Jawaaf IELTS", "Jawaaf Consulting Academy"],
+      "url": "https://jawaafielts.com/",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://jawaafielts.com/tests?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+  </script>
+
   <!-- JSON-LD: Organization Schema -->
   <script type="application/ld+json">
     {
@@ -47,8 +72,13 @@
       "@type": "EducationalOrganization",
       "name": "Jawaaf IELTS Lab",
       "alternateName": "Jawaaf Consulting Academy Pvt. Ltd.",
-      "url": "https://jawaafielts.com",
-      "logo": "https://jawaafielts.com/favicon.svg",
+      "url": "https://jawaafielts.com/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://jawaafielts.com/favicon-192x192.png",
+        "width": 192,
+        "height": 192
+      },
       "image": "https://jawaafielts.com/images/cover.png",
       "email": "myjawaafofficial@gmail.com",
       "description": "Nepal's leading online IELTS mock test and preparation platform, offering computer-based IELTS practice tests, writing evaluation, speaking mock tests, recorded video classes, and visa-processing IELTS preparation.",
@@ -63,7 +93,7 @@
       "telephone": "+977-1-4547115",
       "sameAs": []
     }
-    </script>
+  </script>
 
   <!-- JSON-LD: FAQPage Schema -->
   <script type="application/ld+json">
@@ -121,26 +151,48 @@
         }
       ]
     }
-    </script>
-
-  <!-- JSON-LD: WebSite Schema with SearchAction -->
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Jawaaf IELTS Lab",
-      "url": "https://jawaafielts.com",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://jawaafielts.com/tests?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
+  </script>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!-- Semantic Initial HTML Shell for Search Engines & Instant Preview (replaced cleanly on React mount) -->
+    <header style="max-width:1120px;margin:0 auto;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;font-family:system-ui,-apple-system,sans-serif;border-bottom:1px solid #e2e8f0;">
+      <a href="/" style="font-weight:800;font-size:20px;color:#1E3A6E;text-decoration:none;">Jawaaf IELTS Lab</a>
+      <nav aria-label="Main Navigation" style="display:flex;gap:18px;flex-wrap:wrap;font-size:14px;">
+        <a href="/features" style="color:#334155;text-decoration:none;">Features</a>
+        <a href="/pricing" style="color:#334155;text-decoration:none;">Pricing</a>
+        <a href="/demo-exam" style="color:#EE6055;font-weight:700;text-decoration:none;">Free Demo Mock Test</a>
+        <a href="/about-us" style="color:#334155;text-decoration:none;">About Us</a>
+        <a href="/contact" style="color:#334155;text-decoration:none;">Contact</a>
+      </nav>
+    </header>
+    <main style="max-width:1120px;margin:0 auto;padding:40px 24px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.65;">
+      <h1 style="font-size:36px;color:#0B2558;margin:0 0 16px;">Nepal's #1 Computer-Based IELTS Mock Test &amp; Preparation Platform</h1>
+      <p style="font-size:17px;color:#475569;max-width:780px;margin:0 0 24px;">
+        Prepare for Academic and General Training IELTS with Jawaaf IELTS Lab by Jawaaf Consulting Academy (New Plaza, Putalisadak, Kathmandu). Take full-length computer-delivered IELTS mock tests with instant band scores, Listening tests with real exam audio, split-screen Reading practice, Writing Task 1 &amp; Task 2 evaluation, Band 8+ recorded video courses, and 1-on-1 online Speaking mock tests.
+      </p>
+      <section aria-label="IELTS Preparation Programs and Practice Resources" style="margin-top:32px;">
+        <h2 style="font-size:22px;color:#1E3A6E;margin-bottom:12px;">Complete IELTS Practice, Courses &amp; Mock Exam Modules</h2>
+        <ul style="padding-left:20px;color:#334155;">
+          <li><a href="/computer-based-ielts-mock-test">Computer-Based IELTS Mock Test &amp; Real Exam Simulator</a></li>
+          <li><a href="/real-ielts-mock-exam-practice-platform">Real IELTS Mock Exam &amp; Best Practice Platform in Nepal</a></li>
+          <li><a href="/ielts-recorded-video-courses">IELTS Recorded Video Courses &amp; Band 8+ Strategy Classes</a></li>
+          <li><a href="/ielts-practice-tests-and-questions">IELTS Section-Wise Practice Tests &amp; Individual Exam Questions</a></li>
+          <li><a href="/online-ielts-speaking-booking">Online IELTS Speaking Mock Test Booking (1-on-1 with Examiners)</a></li>
+          <li><a href="/ielts-reading-practice-test">IELTS Reading Practice Test, Mock Tests &amp; Tips in Nepal</a></li>
+          <li><a href="/ielts-listening-practice-test">IELTS Listening Practice Test with Audio &amp; Answers</a></li>
+          <li><a href="/ielts-writing-practice-evaluation">IELTS Writing Task 1 Samples, Task 2 Topics &amp; Essay Evaluation</a></li>
+          <li><a href="/ielts-speaking-practice-mock-test">IELTS Speaking Practice, Cue Cards &amp; Test Questions</a></li>
+          <li><a href="/ielts-classes-in-kathmandu">Best IELTS Classes &amp; Coaching in Putalisadak, Kathmandu</a></li>
+          <li><a href="/best-online-ielts-classes-nepal">Best Online IELTS Classes in Nepal for Home Preparation</a></li>
+          <li><a href="/how-to-prepare-for-ielts-in-nepal">How to Prepare for IELTS in Nepal (Exam Fee, Registration &amp; Band Scores)</a></li>
+          <li><a href="/computer-based-ielts-vs-paper-based-ielts">Computer-Based IELTS vs Paper-Based IELTS in Nepal</a></li>
+          <li><a href="/ielts-visa-preparation-nepal">IELTS Visa Preparation for Australia, UK, Canada &amp; New Zealand</a></li>
+        </ul>
+      </section>
+    </main>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
