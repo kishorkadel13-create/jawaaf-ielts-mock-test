@@ -5,9 +5,9 @@ export const seoGuidesData = {
     h1Prefix: 'Best ',
     h1Highlight: 'Computer-Based IELTS Mock Test',
     h1Suffix: ' Platform in Nepal',
-    metaTitle: 'Best Computer-Based IELTS Mock Test in Nepal | Free CD-IELTS Simulator — Jawaaf IELTS',
+    metaTitle: 'Computer-Based IELTS Mock Test Nepal | Free CD-IELTS Simulator',
     metaDescription:
-      'Take a free computer-based IELTS mock test online in Nepal. Real IELTS exam simulator with answers, instant band score, reading mock test, listening mock test & writing practice for Nepalese students.',
+      'Take a free computer-based IELTS mock test online in Nepal with real CD-IELTS interface, instant band score, reading, listening & writing practice.',
     metaKeywords:
       'computer based IELTS mock test, best computer based IELTS, computer based IELTS preparation, computer delivered IELTS practice test, free IELTS mock test online, IELTS mock test online free, IELTS full mock test online, IELTS mock exam online, IELTS mock test with answers, IELTS mock test with score, IELTS reading mock test, IELTS listening mock test, IELTS online test practice, IELTS exam simulator, real IELTS exam practice online, IELTS practice test for Nepalese students',
     intro:
@@ -63,9 +63,9 @@ export const seoGuidesData = {
     h1Prefix: 'Best ',
     h1Highlight: 'IELTS Classes in Kathmandu',
     h1Suffix: ' — Putalisadak',
-    metaTitle: 'Best IELTS Classes in Kathmandu & Putalisadak | Jawaaf Consulting Academy',
+    metaTitle: 'Best IELTS Classes in Kathmandu & Putalisadak | Jawaaf IELTS',
     metaDescription:
-      'Join the best IELTS institute in Kathmandu at New Plaza, Putalisadak. Morning & evening IELTS classes in Kathmandu, best IELTS teachers, physical computer lab & online IELTS coaching in Nepal.',
+      'Join the best IELTS institute in Kathmandu at New Plaza, Putalisadak. Morning & evening IELTS classes, expert teachers & computer lab coaching.',
     metaKeywords:
       'best IELTS in Kathmandu, IELTS classes in Kathmandu, IELTS preparation Kathmandu, IELTS coaching in Kathmandu, IELTS institute Kathmandu, best IELTS classes in Kathmandu, IELTS classes in Putalisadak, IELTS institute in Putalisadak, IELTS classes near New Plaza, IELTS preparation in Putalisadak, best IELTS teacher in Kathmandu, IELTS morning classes Kathmandu, IELTS evening classes Kathmandu, best IELTS institute in Nepal',
     intro:
@@ -121,9 +121,9 @@ export const seoGuidesData = {
     h1Prefix: 'Best Website for ',
     h1Highlight: 'Online IELTS Classes in Nepal',
     h1Suffix: '',
-    metaTitle: 'Best Website for Online IELTS Classes in Nepal | Jawaaf IELTS Lab',
+    metaTitle: 'Best Online IELTS Classes in Nepal | Jawaaf IELTS Lab',
     metaDescription:
-      'Study with the best website for IELTS classes in Nepal. Jawaaf IELTS offers recorded Band 8+ video classes, full CD-IELTS mock tests, Listening, Reading & Writing evaluation anywhere in Nepal.',
+      'Study on Nepal’s best online IELTS classes platform. Access Band 8+ video classes, full CD-IELTS mock tests & expert writing evaluation from home.',
     metaKeywords:
       'best website for IELTS classes in Nepal, best online IELTS classes Nepal, online IELTS preparation Nepal, IELTS recorded video classes Nepal, self-paced IELTS course Nepal, Jawaaf IELTS',
     intro:
@@ -179,9 +179,9 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS Preparation for ',
     h1Highlight: 'Visa Processing in Nepal',
     h1Suffix: '',
-    metaTitle: 'IELTS Preparation for Visa Processing (Australia & UK) | Jawaaf IELTS Nepal',
+    metaTitle: 'IELTS Visa Preparation in Nepal (Australia & UK) | Jawaaf IELTS',
     metaDescription:
-      'Meet IELTS band score requirements for Australia student visa, UK student visa, Canada & New Zealand. Visa processing IELTS preparation in Nepal by Jawaaf Consulting Academy, Putalisadak.',
+      'Meet IELTS band score requirements for Australia & UK student visas, Canada and New Zealand with targeted IELTS coaching in Putalisadak, Kathmandu.',
     metaKeywords:
       'visa processing IELTS preparation Nepal, IELTS band score requirements for Australia, IELTS score for UK student visa, IELTS for Australia student visa Nepal, IELTS for Canada PR Nepal, Jawaaf Consulting Academy visa guidance',
     intro:
@@ -237,9 +237,9 @@ export const seoGuidesData = {
     h1Prefix: 'Best ',
     h1Highlight: 'IELTS Recorded Video Courses',
     h1Suffix: ' in Nepal',
-    metaTitle: 'Best IELTS Recorded Video Courses in Nepal | All 4 Modules — Jawaaf IELTS',
+    metaTitle: 'Best IELTS Recorded Video Courses in Nepal | Jawaaf IELTS',
     metaDescription:
-      'Access the best IELTS video courses and recorded classes in Nepal. Master Listening, Reading, Writing Task 1 & 2, and Speaking with Band 8+ recorded lectures anytime on Jawaaf IELTS.',
+      'Watch Band 8+ IELTS recorded video courses in Nepal. Master Listening, Reading, Writing Task 1 & 2, and Speaking anytime on Jawaaf IELTS Lab.',
     metaKeywords:
       'IELTS video courses, best IELTS video courses Nepal, all recorded IELTS courses, Band 8+ IELTS recorded classes, online IELTS video lectures Nepal, self-paced IELTS course',
     intro:
@@ -295,9 +295,9 @@ export const seoGuidesData = {
     h1Prefix: 'Real ',
     h1Highlight: 'IELTS Mock Exam & Best Practice Platform',
     h1Suffix: ' in Nepal',
-    metaTitle: 'Real IELTS Mock Exam & Best IELTS Practice Platform in Nepal | Jawaaf IELTS',
+    metaTitle: 'Real IELTS Mock Exam & Practice Platform Nepal | Jawaaf IELTS',
     metaDescription:
-      'Take a real IELTS mock exam on Nepal’s best IELTS practice platform. Full-length timed tests, authentic exam questions, instant band scoring & performance analytics on jawaafielts.com.',
+      'Take a real IELTS mock exam on Nepal’s best IELTS practice platform with timed sections, exam questions, instant band score & analytics.',
     metaKeywords:
       'real IELTS mock exam, best IELTS practice platform, IELTS exam questions, full length IELTS mock test Nepal, online IELTS exam simulator, Jawaaf IELTS practice platform',
     intro:
@@ -353,9 +353,9 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS ',
     h1Highlight: 'Practice Tests & Individual Questions',
     h1Suffix: ' Online',
-    metaTitle: 'IELTS Practice Tests, Reading, Listening & Writing Questions | Jawaaf IELTS',
+    metaTitle: 'IELTS Practice Tests & Exam Questions Online | Jawaaf IELTS',
     metaDescription:
-      'Practice IELTS reading test with answers, IELTS listening test with answers, writing task 1 samples, task 2 topics, essay evaluation & Band 7 writing samples online in Nepal.',
+      'Practice IELTS reading & listening tests with answers, writing task 1 samples, task 2 topics & Band 7 essay evaluation online in Nepal.',
     metaKeywords:
       'IELTS practice test, IELTS practice test online, IELTS reading practice test, IELTS reading mock test, IELTS reading test with answers, IELTS reading practice online, IELTS reading tips Nepal, IELTS listening practice test, IELTS listening mock test, IELTS listening test with answers, IELTS listening practice online, IELTS listening tips Nepal, IELTS writing task 1 samples, IELTS writing task 2 topics, IELTS essay evaluation, IELTS writing band 7 sample, IELTS writing practice',
     intro:
@@ -411,7 +411,7 @@ export const seoGuidesData = {
     h1Prefix: 'Online ',
     h1Highlight: 'IELTS Speaking Booking',
     h1Suffix: ' & Mock Interviews',
-    metaTitle: 'IELTS Speaking Practice, Cue Cards, Test Questions & Booking | Jawaaf IELTS',
+    metaTitle: 'Online IELTS Speaking Mock Test & Cue Cards | Jawaaf IELTS',
     metaDescription:
       'Book 1-on-1 online IELTS speaking mock tests in Nepal. Practice real IELTS speaking test questions, cue cards & get expert IELTS speaking tips in Nepal.',
     metaKeywords:
@@ -469,9 +469,9 @@ export const seoGuidesData = {
     h1Prefix: 'How to Prepare for ',
     h1Highlight: 'IELTS in Nepal',
     h1Suffix: ' — Complete 2026 Guide',
-    metaTitle: 'How to Prepare for IELTS in Nepal | Exam Fee, Registration & Band 7+ Guide',
+    metaTitle: 'How to Prepare for IELTS in Nepal | Fee, Dates & Band 7+ Guide',
     metaDescription:
-      'Step-by-step guide on IELTS preparation in Nepal for beginners & Nepali students: IELTS exam fee in Nepal, registration process, how to get Band 7+, and IELTS preparation at home.',
+      'Complete guide to IELTS preparation in Nepal: IELTS exam fee, registration process, how to get Band 7+, and how to prepare for IELTS at home.',
     metaKeywords:
       'how to prepare for IELTS in Nepal, IELTS preparation in Nepal, IELTS preparation for Nepali students, IELTS exam fee in Nepal, IELTS registration process Nepal, IELTS preparation at home Nepal, how to get band 7 in IELTS, IELTS preparation for beginners, IELTS classes in Nepal',
     intro:
@@ -527,9 +527,9 @@ export const seoGuidesData = {
     h1Prefix: 'Computer-Based IELTS vs ',
     h1Highlight: 'Paper-Based IELTS',
     h1Suffix: ' in Nepal',
-    metaTitle: 'Computer-Based IELTS vs Paper-Based IELTS in Nepal | Which Should You Choose?',
+    metaTitle: 'Computer-Based IELTS vs Paper-Based IELTS Nepal | Jawaaf IELTS',
     metaDescription:
-      'Compare Computer-Based IELTS vs Paper-Based IELTS in Nepal: result speed, typing vs handwriting, headphones listening, split-screen reading, and where to practice CD-IELTS free online.',
+      'Compare Computer-Based vs Paper-Based IELTS in Nepal: fast results, typing vs handwriting, headphones listening & free CD-IELTS mock tests.',
     metaKeywords:
       'computer based IELTS vs paper based IELTS, computer based IELTS preparation, computer delivered IELTS practice test, IELTS exam simulator, IELTS mock test online free, best computer based IELTS',
     intro:
@@ -585,9 +585,9 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS Reading ',
     h1Highlight: 'Practice Test & Mock Exam',
     h1Suffix: ' Online With Answers',
-    metaTitle: 'IELTS Reading Practice Test & Mock Test With Answers | Reading Tips Nepal',
+    metaTitle: 'IELTS Reading Practice Test & Answers | Reading Tips Nepal',
     metaDescription:
-      'Practice IELTS reading mock tests online with answers and instant band scores. Master True/False/Not Given, Matching Headings, and proven IELTS reading tips in Nepal on Jawaaf IELTS.',
+      'Practice IELTS reading mock tests online with answers and instant band scores. Master True/False/Not Given, Matching Headings & reading tips in Nepal.',
     metaKeywords:
       'IELTS reading, IELTS reading practice test, IELTS reading mock test, IELTS reading test with answers, IELTS reading practice online, IELTS reading tips Nepal',
     intro:
@@ -643,9 +643,9 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS Listening ',
     h1Highlight: 'Practice Test & Mock Exam',
     h1Suffix: ' Online With Audio',
-    metaTitle: 'IELTS Listening Practice Test & Mock Test With Answers | Listening Tips Nepal',
+    metaTitle: 'IELTS Listening Practice Test With Audio & Answers | Nepal',
     metaDescription:
-      'Take IELTS listening practice tests and mock exams online with continuous audio & answers. Improve concentration and learn IELTS listening tips in Nepal on Jawaaf IELTS.',
+      'Take IELTS listening practice tests and mock exams online with continuous audio & answers. Boost focus with IELTS listening tips on Jawaaf IELTS.',
     metaKeywords:
       'IELTS listening, IELTS listening practice test, IELTS listening mock test, IELTS listening test with answers, IELTS listening practice online, IELTS listening tips Nepal',
     intro:
@@ -701,7 +701,7 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS Writing ',
     h1Highlight: 'Practice & Essay Evaluation',
     h1Suffix: ' (Task 1 & Task 2)',
-    metaTitle: 'IELTS Writing Practice, Task 1 Samples, Task 2 Topics & Essay Evaluation | Jawaaf IELTS',
+    metaTitle: 'IELTS Writing Practice, Samples & Essay Evaluation | Nepal',
     metaDescription:
       'Practice IELTS Writing Task 1 samples and Task 2 essay topics with expert IELTS essay evaluation and Band 7+ writing samples on Jawaaf IELTS in Nepal.',
     metaKeywords:
@@ -759,9 +759,9 @@ export const seoGuidesData = {
     h1Prefix: 'IELTS Speaking ',
     h1Highlight: 'Practice, Cue Cards & Mock Tests',
     h1Suffix: ' in Nepal',
-    metaTitle: 'IELTS Speaking Practice, Test Questions, Cue Cards & Mock Test | Tips Nepal',
+    metaTitle: 'IELTS Speaking Practice, Cue Cards & Mock Test | Tips Nepal',
     metaDescription:
-      'Practice IELTS speaking online with real IELTS speaking test questions, cue cards, 1-on-1 live speaking mock tests & expert IELTS speaking tips in Nepal on Jawaaf IELTS.',
+      'Practice IELTS speaking online with real test questions, cue cards, 1-on-1 live speaking mock tests & expert speaking tips on Jawaaf IELTS Nepal.',
     metaKeywords:
       'IELTS speaking, IELTS speaking practice, IELTS speaking test questions, IELTS speaking cue cards, IELTS speaking mock test, IELTS speaking tips Nepal',
     intro:

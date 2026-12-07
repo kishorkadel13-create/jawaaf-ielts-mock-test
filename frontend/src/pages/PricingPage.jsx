@@ -179,10 +179,10 @@ export default function PricingPage() {
   return (
     <>
       <Helmet>
-        <title>Pricing &amp; Packages — Jawaaf IELTS Lab | Online IELTS Preparation Course Fee Nepal</title>
+        <title>Pricing &amp; Packages — Jawaaf IELTS Lab | IELTS Course Fee Nepal</title>
         <meta
           name="description"
-          content="Affordable IELTS course fees in Nepal. Online Pro Access (NPR 6,500 | 90 Days) and Premium IELTS Mentorship with physical coaching in Putalisadak Kathmandu (NPR 10,000 | 90 Days). Real CD-IELTS mock tests, Band 8+ video classes & AI evaluation."
+          content="Affordable IELTS course fees in Nepal: Online Pro Access (NPR 6,500) & Premium Mentorship in Putalisadak (NPR 10,000) with CD-IELTS mock tests."
         />
         <meta
           name="keywords"

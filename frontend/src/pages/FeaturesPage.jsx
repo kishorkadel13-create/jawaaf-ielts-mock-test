@@ -199,10 +199,10 @@ export default function FeaturesPage() {
   return (
     <>
       <Helmet>
-        <title>Features — Jawaaf IELTS Lab | Best Online IELTS Mock Test & Preparation in Nepal</title>
+        <title>Features — Jawaaf IELTS Lab | Online IELTS Prep in Nepal</title>
         <meta
           name="description"
-          content="Explore Jawaaf IELTS Lab's full features: computer-based IELTS mock tests, IELTS listening practice with audio, academic reading practice, writing task 1 & 2 evaluation, speaking mock tests, recorded video classes, and AI-integrated preparation — trusted by 50,000+ Nepali students."
+          content="Explore Jawaaf IELTS Lab: computer-based IELTS mock tests, listening audio practice, academic reading, writing evaluation & recorded video classes."
         />
         <meta
           name="keywords"
