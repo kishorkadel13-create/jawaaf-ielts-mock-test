@@ -525,6 +525,80 @@ export default function FeaturesPage() {
           </div>
         </section>
 
+        {/* ── SPECIALIZED MODULES & PUTALISADAK RESOURCES ── */}
+        <section className="py-12 md:py-16 bg-[#F4F7FB] border-t border-slate-200/80">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="border-l-4 border-[#1E3A6E] pl-4 mb-8">
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-[#EE6055] mb-1">
+                Putalisadak, Kathmandu • 100% Online Across Nepal
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#05162E] tracking-tight">
+                Unlimited Mock Tests, Recorded Video Classes &amp; Individual Feedback
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed">
+                Prepare on our authentic Computer-Based IELTS (computer base mock test) simulator with unlimited mock tests, unlimited practice tests, recently asked exam questions, Band 8+ recorded video classes, and individual feedback on Speaking and Writing — online or at our IELTS classes in Putalisadak near New Plaza.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[
+                {
+                  title: 'Computer-Based IELTS Mock Test',
+                  desc: 'Real CD-IELTS split-screen Reading, locked Listening & Writing timer.',
+                  to: '/computer-based-ielts-mock-test',
+                },
+                {
+                  title: 'Unlimited Mock & Practice Tests',
+                  desc: '90 days of unlimited full mock tests and section-wise practice tests.',
+                  to: '/unlimited-ielts-mock-test-and-practice',
+                },
+                {
+                  title: 'Individual Speaking & Writing Feedback',
+                  desc: 'Line-by-line essay corrections and 1-on-1 live speaking critiques.',
+                  to: '/individual-ielts-speaking-writing-feedback',
+                },
+                {
+                  title: 'Recently Asked Exam Questions',
+                  desc: 'Updated IELTS Reading, Listening, Writing & cue card exam sets.',
+                  to: '/recently-asked-ielts-exam-questions',
+                },
+                {
+                  title: 'Recorded Video Classes',
+                  desc: 'Self-paced Band 8+ recorded video courses for all 4 IELTS modules.',
+                  to: '/ielts-recorded-video-courses',
+                },
+                {
+                  title: 'IELTS Classes in Putalisadak',
+                  desc: 'Physical coaching & computer lab near New Plaza, Kathmandu.',
+                  to: '/ielts-classes-in-putalisadak',
+                },
+              ].map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm hover:border-[#1E3A6E]/40 hover:shadow-md transition-all"
+                >
+                  <h3 className="text-sm font-extrabold text-[#05162E] group-hover:text-[#1E3A6E] transition-colors flex items-center justify-between gap-2">
+                    <span>{item.title}</span>
+                    <ArrowRight className="h-4 w-4 text-[#EE6055] shrink-0 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                </Link>
+              ))}
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-slate-200/80 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#1E3A6E]">
+              <Link to="/ielts-reading-practice-test" className="hover:text-[#EE6055]">Reading Practice</Link>
+              <Link to="/ielts-listening-practice-test" className="hover:text-[#EE6055]">Listening Practice</Link>
+              <Link to="/ielts-writing-practice-evaluation" className="hover:text-[#EE6055]">Writing Evaluation</Link>
+              <Link to="/ielts-speaking-practice-mock-test" className="hover:text-[#EE6055]">Speaking Mock Test</Link>
+              <Link to="/online-ielts-speaking-booking" className="hover:text-[#EE6055]">Speaking Booking</Link>
+              <Link to="/ielts-visa-preparation-nepal" className="hover:text-[#EE6055]">Visa Preparation</Link>
+              <Link to="/how-to-prepare-for-ielts-in-nepal" className="hover:text-[#EE6055]">IELTS Guide Nepal</Link>
+            </div>
+          </div>
+        </section>
+
         {/* ── CTA BANNER ── */}
         <section className="bg-gradient-to-r from-[#EE6055] to-[#d94f46] py-14 md:py-16">
           <div className="max-w-4xl mx-auto px-6 text-center">
