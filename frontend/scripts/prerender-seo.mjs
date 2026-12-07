@@ -26,9 +26,9 @@ const coreStaticRoutes = [
   {
     slug: 'features',
     canonicalSlug: 'features',
-    title: 'Features — Jawaaf IELTS Lab | Best Online IELTS Mock Test & Preparation in Nepal',
+    title: 'Features — Jawaaf IELTS Lab | Online IELTS Prep in Nepal',
     description:
-      'Explore Jawaaf IELTS Lab features: computer-based IELTS mock tests, listening audio practice, academic reading, writing evaluation, 1-on-1 speaking & recorded video classes.',
+      'Explore Jawaaf IELTS Lab: computer-based IELTS mock tests, listening audio practice, academic reading, writing evaluation & recorded video classes.',
     keywords:
       'IELTS mock test in Nepal, online IELTS preparation Nepal, computer based IELTS mock test Nepal, best IELTS coaching online Nepal, IELTS listening practice, IELTS writing evaluation',
     h1: 'Complete Computer-Based IELTS Mock Test & Practice Features in Nepal',
@@ -45,9 +45,9 @@ const coreStaticRoutes = [
   {
     slug: 'pricing',
     canonicalSlug: 'pricing',
-    title: 'Pricing & Packages — Jawaaf IELTS Lab | Online IELTS Preparation Course Fee Nepal',
+    title: 'Pricing & Packages — Jawaaf IELTS Lab | IELTS Course Fee Nepal',
     description:
-      'Affordable IELTS course fees in Nepal. Online Pro Access (NPR 6,500 | 90 Days) and Premium IELTS Mentorship with Putalisadak physical coaching (NPR 10,000 | 90 Days).',
+      'Affordable IELTS course fees in Nepal: Online Pro Access (NPR 6,500) & Premium Mentorship in Putalisadak (NPR 10,000) with CD-IELTS mock tests.',
     keywords:
       'IELTS preparation course fee in Nepal, IELTS course price Kathmandu, IELTS mock test price Nepal, Online Pro Access IELTS, Premium IELTS Mentorship Nepal',
     h1: 'Affordable IELTS Preparation Packages & Mock Test Pricing in Nepal',
@@ -62,9 +62,9 @@ const coreStaticRoutes = [
   {
     slug: 'about-us',
     canonicalSlug: 'about-us',
-    title: 'About Us — Jawaaf IELTS Lab | Powered by Jawaaf Consulting Academy',
+    title: 'About Us — Jawaaf IELTS Lab | Jawaaf Consulting Academy Nepal',
     description:
-      'Discover the story and mission behind Jawaaf IELTS Lab — Nepal’s trusted computer-delivered IELTS mock test & preparation platform powered by Jawaaf Consulting Academy, Putalisadak.',
+      'Meet Jawaaf IELTS Lab by Jawaaf Consulting Academy, Putalisadak, Kathmandu — Nepal’s trusted computer-based IELTS mock test & preparation platform.',
     keywords:
       'About Jawaaf IELTS Lab, Jawaaf Consulting Academy Putalisadak, best IELTS institute in Kathmandu, online IELTS preparation Nepal',
     h1: 'About Jawaaf IELTS Lab — Built for Nepali IELTS Aspirants',
@@ -79,9 +79,9 @@ const coreStaticRoutes = [
   {
     slug: 'about',
     canonicalSlug: 'about-us',
-    title: 'About Us — Jawaaf IELTS Lab | Powered by Jawaaf Consulting Academy',
+    title: 'About Us — Jawaaf IELTS Lab | Jawaaf Consulting Academy Nepal',
     description:
-      'Discover the story and mission behind Jawaaf IELTS Lab — Nepal’s trusted computer-delivered IELTS mock test & preparation platform powered by Jawaaf Consulting Academy, Putalisadak.',
+      'Meet Jawaaf IELTS Lab by Jawaaf Consulting Academy, Putalisadak, Kathmandu — Nepal’s trusted computer-based IELTS mock test & preparation platform.',
     keywords:
       'About Jawaaf IELTS Lab, Jawaaf Consulting Academy Putalisadak, best IELTS institute in Kathmandu',
     h1: 'About Jawaaf IELTS Lab — Jawaaf Consulting Academy, Putalisadak',
@@ -95,9 +95,9 @@ const coreStaticRoutes = [
   {
     slug: 'contact',
     canonicalSlug: 'contact',
-    title: 'Contact Jawaaf IELTS – Putalisadak, Kathmandu | 01-4547115',
+    title: 'Contact Jawaaf IELTS | Putalisadak, Kathmandu (01-4547115)',
     description:
-      'Contact Jawaaf IELTS powered by Jawaaf Consulting Academy Pvt. Ltd., New Plaza, Putalisadak, Kathmandu, Nepal. Call 01-4547115 or email myjawaafofficial@gmail.com.',
+      'Contact Jawaaf Consulting Academy at New Plaza, Putalisadak, Kathmandu. Call 01-4547115 or email myjawaafofficial@gmail.com for IELTS mock tests.',
     keywords:
       'Contact Jawaaf IELTS, Jawaaf Consulting Academy Putalisadak, IELTS mock test support Nepal, 01-4547115, myjawaafofficial@gmail.com',
     h1: 'Contact Jawaaf IELTS — Putalisadak, Kathmandu',
@@ -112,9 +112,9 @@ const coreStaticRoutes = [
   {
     slug: 'contact-us',
     canonicalSlug: 'contact',
-    title: 'Contact Jawaaf IELTS – Putalisadak, Kathmandu | 01-4547115',
+    title: 'Contact Jawaaf IELTS | Putalisadak, Kathmandu (01-4547115)',
     description:
-      'Contact Jawaaf IELTS powered by Jawaaf Consulting Academy Pvt. Ltd., New Plaza, Putalisadak, Kathmandu, Nepal. Call 01-4547115 or email myjawaafofficial@gmail.com.',
+      'Contact Jawaaf Consulting Academy at New Plaza, Putalisadak, Kathmandu. Call 01-4547115 or email myjawaafofficial@gmail.com for IELTS mock tests.',
     keywords: 'Contact Jawaaf IELTS, Putalisadak Kathmandu IELTS, 01-4547115',
     h1: 'Contact Jawaaf IELTS — Putalisadak, Kathmandu',
     intro:
@@ -144,9 +144,9 @@ const coreStaticRoutes = [
   {
     slug: 'register',
     canonicalSlug: 'register',
-    title: 'Create Student Account — Jawaaf IELTS Lab | Free IELTS Demo Test',
+    title: 'Create Account — Jawaaf IELTS Lab | Free IELTS Demo Test',
     description:
-      'Register free on Jawaaf IELTS Lab to take your computer-based IELTS demo mock test, access Reading/Listening/Writing practice, and book 1-on-1 Speaking mocks.',
+      'Register free on Jawaaf IELTS Lab for your computer-based IELTS demo mock test, Reading/Listening/Writing practice & 1-on-1 Speaking mock booking.',
     keywords: 'Jawaaf IELTS register, free IELTS account Nepal, online IELTS mock test signup',
     h1: 'Register Free on Jawaaf IELTS Lab',
     intro:
@@ -223,38 +223,41 @@ function renderHtml(templateHtml, page) {
   const canonicalUrl = `${BASE_URL}/${page.canonicalSlug}`;
   let html = templateHtml;
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`);
   html = html.replace(
-    /<meta name="description"\s+content="[^"]*"\s*\/>/,
-    `<meta name="description"\n    content="${escapeHtml(page.description)}" />`
+    /<title data-static-seo="true">[\s\S]*?<\/title>/,
+    `<title data-static-seo="true">${escapeHtml(page.title)}</title>`
   );
   html = html.replace(
-    /<meta name="keywords"\s+content="[^"]*"\s*\/>/,
-    `<meta name="keywords"\n    content="${escapeHtml(page.keywords)}" />`
+    /<meta data-static-seo="true" name="description"\s+content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" name="description"\n    content="${escapeHtml(page.description)}" />`
   );
   html = html.replace(
-    /<link rel="canonical" href="[^"]*"\s*\/>/,
-    `<link rel="canonical" href="${canonicalUrl}" />`
+    /<meta data-static-seo="true" name="keywords"\s+content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" name="keywords"\n    content="${escapeHtml(page.keywords)}" />`
   );
   html = html.replace(
-    /<meta property="og:url" content="[^"]*"\s*\/>/,
-    `<meta property="og:url" content="${canonicalUrl}" />`
+    /<link data-static-seo="true" rel="canonical" href="[^"]*"\s*\/>/,
+    `<link data-static-seo="true" rel="canonical" href="${canonicalUrl}" />`
   );
   html = html.replace(
-    /<meta property="og:title" content="[^"]*"\s*\/>/,
-    `<meta property="og:title" content="${escapeHtml(page.title)}" />`
+    /<meta data-static-seo="true" property="og:url" content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" property="og:url" content="${canonicalUrl}" />`
   );
   html = html.replace(
-    /<meta property="og:description"\s+content="[^"]*"\s*\/>/,
-    `<meta property="og:description"\n    content="${escapeHtml(page.description)}" />`
+    /<meta data-static-seo="true" property="og:title" content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" property="og:title" content="${escapeHtml(page.title)}" />`
   );
   html = html.replace(
-    /<meta name="twitter:title" content="[^"]*"\s*\/>/,
-    `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`
+    /<meta data-static-seo="true" property="og:description"\s+content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" property="og:description"\n    content="${escapeHtml(page.description)}" />`
   );
   html = html.replace(
-    /<meta name="twitter:description"\s+content="[^"]*"\s*\/>/,
-    `<meta name="twitter:description"\n    content="${escapeHtml(page.description)}" />`
+    /<meta data-static-seo="true" name="twitter:title" content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" name="twitter:title" content="${escapeHtml(page.title)}" />`
+  );
+  html = html.replace(
+    /<meta data-static-seo="true" name="twitter:description"\s+content="[^"]*"\s*\/>/,
+    `<meta data-static-seo="true" name="twitter:description"\n    content="${escapeHtml(page.description)}" />`
   );
 
   if (page.faqs && page.faqs.length > 0) {

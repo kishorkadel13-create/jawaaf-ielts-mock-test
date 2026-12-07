@@ -217,10 +217,10 @@ export default function ContactPage() {
   return (
     <>
       <Helmet>
-        <title>Contact Jawaaf IELTS – We&apos;re Here to Help | Putalisadak, Kathmandu</title>
+        <title>Contact Jawaaf IELTS | Putalisadak, Kathmandu (01-4547115)</title>
         <meta
           name="description"
-          content="Get in touch with Jawaaf IELTS powered by Jawaaf Consulting Academy Pvt. Ltd., New Plaza, Putalisadak, Kathmandu, Nepal. Call 01-4547115 or email myjawaafofficial@gmail.com for IELTS mock tests and preparation support."
+          content="Contact Jawaaf Consulting Academy at New Plaza, Putalisadak, Kathmandu. Call 01-4547115 or email myjawaafofficial@gmail.com for IELTS mock tests."
         />
         <meta
           name="keywords"

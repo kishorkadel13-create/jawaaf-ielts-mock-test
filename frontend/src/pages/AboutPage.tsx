@@ -191,10 +191,10 @@ export default function AboutPage() {
   return (
     <>
       <Helmet>
-        <title>About Us — Jawaaf IELTS Lab | Powered by Jawaaf Consulting Academy</title>
+        <title>About Us — Jawaaf IELTS Lab | Jawaaf Consulting Academy Nepal</title>
         <meta
           name="description"
-          content="Discover the story, mission, and vision behind Jawaaf IELTS Lab — Nepal's trusted computer-delivered IELTS mock test & preparation platform powered by Jawaaf Consulting Academy, Putalisadak, Kathmandu."
+          content="Meet Jawaaf IELTS Lab by Jawaaf Consulting Academy, Putalisadak, Kathmandu — Nepal's trusted computer-based IELTS mock test & preparation platform."
         />
         <meta
           name="keywords"

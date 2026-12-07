@@ -48,10 +48,10 @@ export default function LandingPage() {
   return (
     <>
       <Helmet>
-        <title>Jawaaf IELTS Lab | #1 Online IELTS Mock Test &amp; Preparation in Nepal</title>
+        <title>Jawaaf IELTS Lab | Online IELTS Mock Test &amp; Prep in Nepal</title>
         <meta
           name="description"
-          content="Nepal's leading online computer-based IELTS mock test & preparation platform. Take CD-IELTS practice tests, expert writing evaluation, listening audio labs, 1-on-1 speaking & visa-processing IELTS prep by Jawaaf Consulting Academy, Putalisadak, Kathmandu."
+          content="Take free computer-based IELTS mock tests in Nepal with instant band scores, writing evaluation, video courses &amp; 1-on-1 speaking practice."
         />
         <meta
           name="keywords"
