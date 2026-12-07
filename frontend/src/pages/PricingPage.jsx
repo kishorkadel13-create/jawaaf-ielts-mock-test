@@ -70,7 +70,7 @@ export default function PricingPage() {
         '@id': 'https://jawaafielts.com/#organization',
         'name': 'Jawaaf Consulting Academy',
         'url': 'https://jawaafielts.com',
-        'logo': 'https://jawaafielts.com/favicon.svg',
+        'logo': 'https://jawaafielts.com/favicon-192x192.png',
         'description': "Nepal's premier IELTS preparation academy and online computer-based IELTS testing portal.",
         'address': {
           '@type': 'PostalAddress',
@@ -79,31 +79,63 @@ export default function PricingPage() {
           'addressRegion': 'Bagmati',
           'addressCountry': 'NP'
         },
-        'telephone': '+977-01-4647115'
+        'telephone': '+977-1-4547115'
       },
       {
-        '@type': 'Product',
-        'name': 'Jawaaf IELTS Lab — Online Pro Access – Complete IELTS Preparation Course',
+        '@type': 'Course',
+        'name': 'Jawaaf IELTS Lab — Online Pro Access (Complete IELTS Preparation Course)',
         'description': '90 Days full access to online IELTS classes, recorded video lessons, full-length IELTS mock tests and realistic computer-delivered IELTS practice for Academic and General Training.',
-        'offers': {
-          '@type': 'Offer',
-          'price': '6500',
-          'priceCurrency': 'NPR',
-          'availability': 'https://schema.org/InStock',
-          'url': 'https://jawaafielts.com/pricing'
-        }
+        'provider': {
+          '@type': 'EducationalOrganization',
+          '@id': 'https://jawaafielts.com/#organization',
+          'name': 'Jawaaf Consulting Academy',
+          'sameAs': 'https://jawaafielts.com'
+        },
+        'offers': [
+          {
+            '@type': 'Offer',
+            'category': 'Paid',
+            'price': 6500,
+            'priceCurrency': 'NPR',
+            'availability': 'https://schema.org/InStock',
+            'url': 'https://jawaafielts.com/pricing'
+          }
+        ],
+        'hasCourseInstance': [
+          {
+            '@type': 'CourseInstance',
+            'courseMode': 'Online',
+            'courseWorkload': 'P90D'
+          }
+        ]
       },
       {
-        '@type': 'Product',
-        'name': 'Jawaaf IELTS Lab — Premium IELTS Mentorship – Online & Physical IELTS Preparation',
+        '@type': 'Course',
+        'name': 'Jawaaf IELTS Lab — Premium IELTS Mentorship (Online & Physical Coaching)',
         'description': '90 Days full access to online IELTS platform combined with scheduled physical IELTS classes, experienced instructor guidance and personalised learning support at Putalisadak, Kathmandu.',
-        'offers': {
-          '@type': 'Offer',
-          'price': '10000',
-          'priceCurrency': 'NPR',
-          'availability': 'https://schema.org/InStock',
-          'url': 'https://jawaafielts.com/pricing'
-        }
+        'provider': {
+          '@type': 'EducationalOrganization',
+          '@id': 'https://jawaafielts.com/#organization',
+          'name': 'Jawaaf Consulting Academy',
+          'sameAs': 'https://jawaafielts.com'
+        },
+        'offers': [
+          {
+            '@type': 'Offer',
+            'category': 'Paid',
+            'price': 10000,
+            'priceCurrency': 'NPR',
+            'availability': 'https://schema.org/InStock',
+            'url': 'https://jawaafielts.com/pricing'
+          }
+        ],
+        'hasCourseInstance': [
+          {
+            '@type': 'CourseInstance',
+            'courseMode': 'Blended',
+            'courseWorkload': 'P90D'
+          }
+        ]
       },
       {
         '@type': 'FAQPage',
