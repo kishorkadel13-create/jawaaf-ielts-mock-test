@@ -170,13 +170,13 @@ export default function AboutPage() {
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
     name: 'About Jawaaf IELTS Lab — Powered by Jawaaf Consulting Academy',
-    url: 'https://lab.jawaaf.com/about-us',
+    url: 'https://jawaafielts.com/about-us',
     description:
       "Learn about Jawaaf IELTS Lab, Nepal's computer-based IELTS preparation platform powered by Jawaaf Consulting Academy in Putalisadak, Kathmandu.",
     mainEntity: {
       '@type': 'EducationalOrganization',
       name: 'Jawaaf Consulting Academy',
-      url: 'https://jawaaf.com',
+      url: 'https://jawaafielts.com',
       address: {
         '@type': 'PostalAddress',
         streetAddress: 'Putalisadak, New Plaza',
@@ -201,13 +201,14 @@ export default function AboutPage() {
           content="About Jawaaf IELTS Lab, Jawaaf Consulting Academy Putalisadak, best IELTS institute in Kathmandu, online IELTS preparation Nepal, CD-IELTS mock test Nepal"
         />
         <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://lab.jawaaf.com/about-us" />
+        <link rel="canonical" href="https://jawaafielts.com/about-us" />
         <meta property="og:title" content="About Us — Jawaaf IELTS Lab Nepal" />
         <meta
           property="og:description"
           content="Built by educators, powered by technology. Learn how Jawaaf IELTS Lab and Jawaaf Consulting Academy help Nepali students achieve Band 8+."
         />
-        <meta property="og:url" content="https://lab.jawaaf.com/about-us" />
+        <meta property="og:url" content="https://jawaafielts.com/about-us" />
+        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
       </Helmet>

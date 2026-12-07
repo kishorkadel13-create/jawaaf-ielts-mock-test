@@ -7,6 +7,7 @@ const loadFeaturesPage = () => import('../pages/FeaturesPage');
 const loadPricingPage = () => import('../pages/PricingPage');
 const loadAboutPage = () => import('../pages/AboutPage');
 const loadContactPage = () => import('../pages/ContactPage');
+const loadSeoGuidePage = () => import('../pages/SeoGuidePage');
 const loadLoginPage = () => import('../pages/LoginPage');
 const loadRegisterPage = () => import('../pages/RegisterPage');
 const loadVerifyEmailPage = () => import('../pages/VerifyEmailPage');
@@ -47,6 +48,7 @@ const FeaturesPage = lazy(loadFeaturesPage);
 const PricingPage = lazy(loadPricingPage);
 const AboutPage = lazy(loadAboutPage);
 const ContactPage = lazy(loadContactPage);
+const SeoGuidePage = lazy(loadSeoGuidePage);
 const LoginPage = lazy(loadLoginPage);
 const RegisterPage = lazy(loadRegisterPage);
 const VerifyEmailPage = lazy(loadVerifyEmailPage);
@@ -112,6 +114,10 @@ export default function AppRoutes() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/contact-us" element={<ContactPage />} />
+      <Route path="/computer-based-ielts-mock-test" element={<SeoGuidePage slug="computer-based-ielts-mock-test" />} />
+      <Route path="/ielts-classes-in-kathmandu" element={<SeoGuidePage slug="ielts-classes-in-kathmandu" />} />
+      <Route path="/best-online-ielts-classes-nepal" element={<SeoGuidePage slug="best-online-ielts-classes-nepal" />} />
+      <Route path="/ielts-visa-preparation-nepal" element={<SeoGuidePage slug="ielts-visa-preparation-nepal" />} />
       <Route path="/demo-exam" element={<ExamInterface />} />
       <Route path="/demo-result" element={<DemoResultPage />} />
       <Route path="/login" element={<LoginPage />} />

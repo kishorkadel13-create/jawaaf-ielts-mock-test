@@ -67,10 +67,10 @@ export default function PricingPage() {
     '@graph': [
       {
         '@type': 'EducationalOrganization',
-        '@id': 'https://jawaaf.com/#organization',
+        '@id': 'https://jawaafielts.com/#organization',
         'name': 'Jawaaf Consulting Academy',
-        'url': 'https://jawaaf.com',
-        'logo': 'https://jawaaf.com/jawaaf-logo.png',
+        'url': 'https://jawaafielts.com',
+        'logo': 'https://jawaafielts.com/favicon.svg',
         'description': "Nepal's premier IELTS preparation academy and online computer-based IELTS testing portal.",
         'address': {
           '@type': 'PostalAddress',
@@ -90,7 +90,7 @@ export default function PricingPage() {
           'price': '6500',
           'priceCurrency': 'NPR',
           'availability': 'https://schema.org/InStock',
-          'url': 'https://jawaaf.com/pricing'
+          'url': 'https://jawaafielts.com/pricing'
         }
       },
       {
@@ -102,7 +102,7 @@ export default function PricingPage() {
           'price': '10000',
           'priceCurrency': 'NPR',
           'availability': 'https://schema.org/InStock',
-          'url': 'https://jawaaf.com/pricing'
+          'url': 'https://jawaafielts.com/pricing'
         }
       },
       {
@@ -189,13 +189,14 @@ export default function PricingPage() {
           content="IELTS preparation course fee in Nepal, IELTS course price Kathmandu, IELTS mock test price Nepal, Online Pro Access IELTS, Premium IELTS Mentorship Nepal, 90 days IELTS preparation fee Nepal, IELTS Putalisadak fee, computer based IELTS mock test price, IELTS academic and general training price Nepal"
         />
         <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://lab.jawaaf.com/pricing" />
+        <link rel="canonical" href="https://jawaafielts.com/pricing" />
         <meta property="og:title" content="Pricing &amp; Subscription Packages — Jawaaf IELTS Lab Nepal" />
         <meta
           property="og:description"
           content="Choose your IELTS plan: Online Pro Access (Rs. 6,500 | 90 Days) or Premium IELTS Mentorship with Physical Coaching at Putalisadak (Rs. 10,000 | 90 Days)."
         />
-        <meta property="og:url" content="https://lab.jawaaf.com/pricing" />
+        <meta property="og:url" content="https://jawaafielts.com/pricing" />
+        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
       </Helmet>

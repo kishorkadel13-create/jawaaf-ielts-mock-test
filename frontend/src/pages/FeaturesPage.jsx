@@ -209,10 +209,11 @@ export default function FeaturesPage() {
           content="IELTS mock test in Nepal, online IELTS preparation Nepal, computer based IELTS mock test Nepal, best IELTS coaching online Nepal, free IELTS mock test online Nepal, IELTS listening practice test with audio and answers, IELTS academic reading practice test online, IELTS writing task 1 and task 2 practice with evaluation, 1-on-1 IELTS speaking mock test, IELTS recorded video classes Nepal, Band 8+ IELTS strategy classes online, IELTS writing correction service Nepal, expert IELTS instructor feedback, Jawaaf IELTS Lab, Jawaaf Consulting Academy IELTS, IELTS preparation in Putalisadak Kathmandu, IELTS mock test price in Nepal, visa processing IELTS preparation Nepal"
         />
         <meta name="robots" content="index, follow" />
-        <link rel="canonical" href="https://lab.jawaaf.com/features" />
+        <link rel="canonical" href="https://jawaafielts.com/features" />
         <meta property="og:title" content="Features — Jawaaf IELTS Lab | Nepal's #1 IELTS Preparation Platform" />
         <meta property="og:description" content="Full-length IELTS mock tests, listening practice with audio, writing evaluation by experts, speaking mock tests, Band 8+ video classes — everything for IELTS success in Nepal." />
-        <meta property="og:url" content="https://lab.jawaaf.com/features" />
+        <meta property="og:url" content="https://jawaafielts.com/features" />
+        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
         <meta property="og:type" content="website" />
       </Helmet>
 

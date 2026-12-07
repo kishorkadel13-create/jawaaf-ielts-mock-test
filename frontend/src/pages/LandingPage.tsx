@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
 import {
   Menu,
@@ -45,7 +46,27 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white overflow-x-hidden" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
+    <>
+      <Helmet>
+        <title>Jawaaf IELTS Lab | #1 Online IELTS Mock Test &amp; Preparation in Nepal</title>
+        <meta
+          name="description"
+          content="Nepal's leading online computer-based IELTS mock test & preparation platform. Take CD-IELTS practice tests, expert writing evaluation, listening audio labs, 1-on-1 speaking & visa-processing IELTS prep by Jawaaf Consulting Academy, Putalisadak, Kathmandu."
+        />
+        <meta
+          name="keywords"
+          content="IELTS Nepal, computer based IELTS mock test Nepal, online IELTS preparation Nepal, IELTS mock test Kathmandu, free IELTS demo test Nepal, visa processing IELTS preparation Nepal, Jawaaf IELTS, Jawaaf Consulting Academy Putalisadak"
+        />
+        <link rel="canonical" href="https://jawaafielts.com/" />
+        <meta property="og:title" content="Jawaaf IELTS Lab | #1 Online IELTS Mock Test & Preparation in Nepal" />
+        <meta
+          property="og:description"
+          content="Experience the real computer-based IELTS CBT interface with timed mock tests, instant band scoring, writing feedback, and 1-on-1 speaking practice."
+        />
+        <meta property="og:url" content="https://jawaafielts.com/" />
+        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
+      </Helmet>
+      <div className="min-h-screen bg-white overflow-x-hidden" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
 
       {/* ═══════════════════════════════════════════════════
           NAVBAR
@@ -382,6 +403,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-    </div>
+      </div>
+    </>
   );
 }
