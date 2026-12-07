@@ -184,7 +184,12 @@ export default function AboutPage() {
         addressRegion: 'Bagmati',
         addressCountry: 'NP',
       },
-      telephone: '+977-01-4567115',
+      telephone: '+977-1-4547115',
+      sameAs: [
+        'https://www.youtube.com/@JAWAAF',
+        'https://www.facebook.com/myjawaaf',
+        'https://www.tiktok.com/@jawaaf.edu',
+      ],
     },
   };
 

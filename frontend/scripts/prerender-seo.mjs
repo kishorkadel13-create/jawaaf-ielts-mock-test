@@ -215,6 +215,10 @@ function buildRootShell({ h1, intro, bullets = [], faqs = [] }) {
         <h2 style="font-size:18px;color:#1E3A6E;margin-bottom:10px;">Explore Jawaaf IELTS Nepal Resources</h2>
         <ul style="padding-left:20px;color:#334155;">${navLinksHtml}</ul>
       </section>
+      <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:14px;color:#475569;">
+        <p style="margin:0 0 8px;">Jawaaf Consulting Academy Pvt. Ltd. • New Plaza, Putalisadak, Kathmandu, Nepal • Tel: 01-4547115 • Email: myjawaafofficial@gmail.com</p>
+        <p style="margin:0;">Official Channels: <a href="https://www.youtube.com/@JAWAAF" rel="noopener noreferrer">YouTube</a> · <a href="https://www.facebook.com/myjawaaf" rel="noopener noreferrer">Facebook</a> · <a href="https://www.tiktok.com/@jawaaf.edu" rel="noopener noreferrer">TikTok</a></p>
+      </footer>
     </main>
   </div>`;
 }

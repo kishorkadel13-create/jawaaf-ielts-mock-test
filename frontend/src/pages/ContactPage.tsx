@@ -192,6 +192,11 @@ export default function ContactPage() {
         url: 'https://jawaafielts.com',
         email: 'myjawaafofficial@gmail.com',
         telephone: '01-4547115',
+        sameAs: [
+          'https://www.youtube.com/@JAWAAF',
+          'https://www.facebook.com/myjawaaf',
+          'https://www.tiktok.com/@jawaaf.edu',
+        ],
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'New Plaza, Putalisadak',
@@ -466,6 +471,38 @@ export default function ContactPage() {
                             Organization
                           </p>
                           <p className="text-sm font-bold text-[#05162E]">Jawaaf Consulting Academy Pvt. Ltd.</p>
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/70">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                          Official Social Channels
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <a
+                            href="https://www.youtube.com/@JAWAAF"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                          >
+                            YouTube <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <a
+                            href="https://www.facebook.com/myjawaaf"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                          >
+                            Facebook <ExternalLink className="h-3 w-3" />
+                          </a>
+                          <a
+                            href="https://www.tiktok.com/@jawaaf.edu"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                          >
+                            TikTok <ExternalLink className="h-3 w-3" />
+                          </a>
                         </div>
                       </div>
                     </div>

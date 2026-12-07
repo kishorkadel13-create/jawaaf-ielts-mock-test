@@ -44,6 +44,11 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
         url: 'https://jawaafielts.com',
         telephone: '01-4547115',
         email: 'myjawaafofficial@gmail.com',
+        sameAs: [
+          'https://www.youtube.com/@JAWAAF',
+          'https://www.facebook.com/myjawaaf',
+          'https://www.tiktok.com/@jawaaf.edu',
+        ],
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'New Plaza, Putalisadak',
