@@ -118,6 +118,16 @@ export default function AppRoutes() {
       <Route path="/ielts-classes-in-kathmandu" element={<SeoGuidePage slug="ielts-classes-in-kathmandu" />} />
       <Route path="/best-online-ielts-classes-nepal" element={<SeoGuidePage slug="best-online-ielts-classes-nepal" />} />
       <Route path="/ielts-visa-preparation-nepal" element={<SeoGuidePage slug="ielts-visa-preparation-nepal" />} />
+      <Route path="/ielts-recorded-video-courses" element={<SeoGuidePage slug="ielts-recorded-video-courses" />} />
+      <Route path="/real-ielts-mock-exam-practice-platform" element={<SeoGuidePage slug="real-ielts-mock-exam-practice-platform" />} />
+      <Route path="/ielts-practice-tests-and-questions" element={<SeoGuidePage slug="ielts-practice-tests-and-questions" />} />
+      <Route path="/online-ielts-speaking-booking" element={<SeoGuidePage slug="online-ielts-speaking-booking" />} />
+      <Route path="/how-to-prepare-for-ielts-in-nepal" element={<SeoGuidePage slug="how-to-prepare-for-ielts-in-nepal" />} />
+      <Route path="/computer-based-ielts-vs-paper-based-ielts" element={<SeoGuidePage slug="computer-based-ielts-vs-paper-based-ielts" />} />
+      <Route path="/ielts-reading-practice-test" element={<SeoGuidePage slug="ielts-reading-practice-test" />} />
+      <Route path="/ielts-listening-practice-test" element={<SeoGuidePage slug="ielts-listening-practice-test" />} />
+      <Route path="/ielts-writing-practice-evaluation" element={<SeoGuidePage slug="ielts-writing-practice-evaluation" />} />
+      <Route path="/ielts-speaking-practice-mock-test" element={<SeoGuidePage slug="ielts-speaking-practice-mock-test" />} />
       <Route path="/demo-exam" element={<ExamInterface />} />
       <Route path="/demo-result" element={<DemoResultPage />} />
       <Route path="/login" element={<LoginPage />} />
