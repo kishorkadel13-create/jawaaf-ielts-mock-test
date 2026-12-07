@@ -65,6 +65,7 @@ import tfngMasteryRoutes from './src/routes/tfngMasteryRoutes.js';
 import notificationRoutes from './src/routes/notificationRoutes.js';
 import visaPromotionRoutes from './src/routes/visaPromotionRoutes.js';
 import speakingRoutes from './src/routes/speakingRoutes.js';
+import contactRoutes from './src/routes/contactRoutes.js';
 
 // Base Status Route
 app.get('/api/status', (req, res) => {
@@ -86,6 +87,7 @@ app.use('/api/mastery/tfng', tfngMasteryRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/visa-promotions', visaPromotionRoutes);
 app.use('/api/speaking', speakingRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Centralized Error Handling Middleware
 app.use((err, req, res, next) => {

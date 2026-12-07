@@ -5,6 +5,8 @@ import ProtectedRoute from './ProtectedRoute';
 const loadLandingPage = () => import('../pages/LandingPage');
 const loadFeaturesPage = () => import('../pages/FeaturesPage');
 const loadPricingPage = () => import('../pages/PricingPage');
+const loadAboutPage = () => import('../pages/AboutPage');
+const loadContactPage = () => import('../pages/ContactPage');
 const loadLoginPage = () => import('../pages/LoginPage');
 const loadRegisterPage = () => import('../pages/RegisterPage');
 const loadVerifyEmailPage = () => import('../pages/VerifyEmailPage');
@@ -43,6 +45,8 @@ const loadTeacherDashboardPage = () => import('../pages/admin/TeacherDashboardPa
 const LandingPage = lazy(loadLandingPage);
 const FeaturesPage = lazy(loadFeaturesPage);
 const PricingPage = lazy(loadPricingPage);
+const AboutPage = lazy(loadAboutPage);
+const ContactPage = lazy(loadContactPage);
 const LoginPage = lazy(loadLoginPage);
 const RegisterPage = lazy(loadRegisterPage);
 const VerifyEmailPage = lazy(loadVerifyEmailPage);
@@ -104,6 +108,10 @@ export default function AppRoutes() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/features" element={<FeaturesPage />} />
       <Route path="/pricing" element={<PricingPage />} />
+      <Route path="/about-us" element={<AboutPage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/contact-us" element={<ContactPage />} />
       <Route path="/demo-exam" element={<ExamInterface />} />
       <Route path="/demo-result" element={<DemoResultPage />} />
       <Route path="/login" element={<LoginPage />} />

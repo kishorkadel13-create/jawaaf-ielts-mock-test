@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
+import PublicSubpageHeader from '../components/PublicSubpageHeader';
 import {
   ArrowLeft,
   ArrowRight,
@@ -213,37 +214,7 @@ export default function PricingPage() {
 
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
             {/* Top Navigation & Brand Header */}
-            <header className="flex items-center justify-between gap-4 mb-6 sm:mb-8 pb-4 border-b border-white/15">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-2 text-white hover:text-white text-xs sm:text-sm font-semibold transition-all bg-white/10 hover:bg-white/20 px-3.5 py-2 rounded-xl border border-white/20 backdrop-blur-md shadow-sm"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to Home</span>
-              </Link>
-
-              {/* Jawaaf Logo */}
-              <Link to="/" className="flex items-center group transition-transform hover:scale-[1.02]">
-                <JawaafLogo isWhite={true} className="h-8 sm:h-10 md:h-11 w-auto drop-shadow-md" />
-              </Link>
-
-              <div className="flex items-center gap-2.5">
-                <Link
-                  to="/features"
-                  className="text-white/80 hover:text-white text-xs sm:text-sm font-semibold transition-all px-3 py-1.5 rounded-lg hover:bg-white/10 hidden sm:inline-flex"
-                >
-                  Features
-                </Link>
-                <Link
-                  to="/demo-exam"
-                  className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#EE6055] via-[#f06e64] to-[#d94f46] hover:brightness-110 px-4 py-2 rounded-xl shadow-lg shadow-[#EE6055]/30 transition-all border border-white/20"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Free Demo Mock Test</span>
-                  <span className="sm:hidden">Try Free</span>
-                </Link>
-              </div>
-            </header>
+            <PublicSubpageHeader />
 
             {/* ── CARD 1: HERO CONTAINER (Top Card with Mascot - Matches Features Page) ── */}
             <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#163D78] via-[#1B4B91] to-[#103063] border border-white/20 p-6 sm:p-8 md:p-10 shadow-[0_25px_60px_-15px_rgba(5,20,50,0.5)]">
