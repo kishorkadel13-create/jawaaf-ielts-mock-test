@@ -190,7 +190,10 @@ export default function MockTestsPage() {
   const [tests, setTests] = useState<MockTest[]>(cachedLibrary?.tests || []);
   const [loading, setLoading] = useState(!cachedLibrary);
   const [startingTestId, setStartingTestId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'mock' | 'practice'>(searchParams.get('mode') === 'practice' ? 'practice' : 'mock');
+  const isRecentMode = searchParams.get('mode') === 'recent';
+  const [activeTab, setActiveTab] = useState<'mock' | 'practice'>(
+    searchParams.get('mode') === 'practice' || searchParams.get('mode') === 'recent' ? 'practice' : 'mock'
+  );
   const [practiceType, setPracticeType] = useState<'reading' | 'listening' | 'writing' | null>(null);
   const [writingPracticeType, setWritingPracticeType] = useState<'task1' | 'task2' | 'combo' | null>(null);
   const [readingCategory, setReadingCategory] = useState<ReadingCategoryKey>('complete');
@@ -250,7 +253,8 @@ export default function MockTestsPage() {
   }, []);
 
   useEffect(() => {
-    const nextTab = searchParams.get('mode') === 'practice' ? 'practice' : 'mock';
+    const modeParam = searchParams.get('mode');
+    const nextTab = modeParam === 'practice' || modeParam === 'recent' ? 'practice' : 'mock';
     setActiveTab(nextTab);
     if (nextTab === 'mock') {
       setPracticeType(null);
@@ -306,8 +310,25 @@ export default function MockTestsPage() {
     return <BookOpen className="h-3 w-3" />;
   };
 
+  const getRecentlyAskedMeta = (test: MockTest) => {
+    try {
+      if (test.description && test.description.trim().startsWith('{')) {
+        const parsed = JSON.parse(test.description);
+        return {
+          isRecentlyAsked: Boolean(parsed.is_recently_asked),
+          askedDate: parsed.asked_date ? String(parsed.asked_date) : '',
+        };
+      }
+    } catch (e) {}
+    return { isRecentlyAsked: false, askedDate: '' };
+  };
+
   const mockTests = tests.filter(test => (test.sections?.length || 0) > 1);
-  const practiceTests = tests.filter(test => (test.sections?.length || 0) <= 1);
+  const practiceTests = tests.filter(test => {
+    if ((test.sections?.length || 0) > 1) return false;
+    if (isRecentMode) return getRecentlyAskedMeta(test).isRecentlyAsked;
+    return true;
+  });
   const getReadingPassageFromLabel = (labelText: string): 1 | 2 | 3 | null => {
     const label = labelText.toLowerCase();
     const match = label.match(/passage\s*([123])/i);
@@ -2025,9 +2046,11 @@ export default function MockTestsPage() {
                       <ArrowLeft className="h-4 w-4" /> {practiceType === 'writing' && writingPracticeType ? 'Back to writing types' : 'Back to practice sections'}
                     </button>
                     <h2 className="text-[26px] font-black text-[#05162E] capitalize">
+                      {isRecentMode ? 'Recently Asked ' : ''}
                       {practiceType === 'writing' && writingPracticeType
                         ? writingPracticeCards.find(card => card.type === writingPracticeType)?.title
-                        : practiceType} Practice Tests
+                        : practiceType}{' '}
+                      {isRecentMode ? 'Questions' : 'Practice Tests'}
                     </h2>
                     <p className="text-[14px] text-slate-500 mt-1">Choose one test to open its questions and start practicing.</p>
                   </div>
@@ -2053,6 +2076,18 @@ export default function MockTestsPage() {
                               {sectionIcon(type)} {type}
                             </span>
                           ))}
+                          {(() => {
+                            const meta = getRecentlyAskedMeta(test);
+                            if (!meta.isRecentlyAsked) return null;
+                            const formatted = meta.askedDate
+                              ? new Date(`${meta.askedDate}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                              : '';
+                            return (
+                              <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-extrabold rounded-md uppercase tracking-wider">
+                                {formatted ? `Asked: ${formatted}` : 'Recently Asked'}
+                              </span>
+                            );
+                          })()}
                         </div>
 
                         {test.is_locked ? (

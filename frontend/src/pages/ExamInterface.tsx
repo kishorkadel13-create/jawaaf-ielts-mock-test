@@ -875,7 +875,22 @@ export default function ExamInterface() {
           >
             <div className="min-w-0">
               <h2 className="truncate text-[15px] font-black tracking-wide">{activeTest?.title || 'Listening Test'}</h2>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/65">Audio Readiness Check</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/65">
+                Audio Readiness Check
+                {(() => {
+                  try {
+                    const desc = activeTest?.description;
+                    if (desc && desc.trim().startsWith('{')) {
+                      const p = JSON.parse(desc);
+                      if (p.is_recently_asked && p.asked_date) {
+                        const d = new Date(`${p.asked_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        return ` • Exam Date: ${d}`;
+                      }
+                    }
+                  } catch {}
+                  return '';
+                })()}
+              </p>
             </div>
             <div className="hidden sm:flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/85">
               <Headphones className="h-4 w-4 text-emerald-300" /> IELTS Listening
@@ -1122,7 +1137,22 @@ export default function ExamInterface() {
             <Award className="h-5 w-5 text-[#1E3A6E] shrink-0" />
             <div className="min-w-0">
               <h1 className="truncate text-sm font-extrabold tracking-wide text-white">{activeTest.title}</h1>
-              <span className="text-[10px] text-slate-500 font-semibold uppercase">{activeSection?.type} Section</span>
+              <span className="text-[10px] text-slate-400 font-semibold uppercase">
+                {activeSection?.type} Section
+                {(() => {
+                  try {
+                    const desc = activeTest?.description;
+                    if (desc && desc.trim().startsWith('{')) {
+                      const p = JSON.parse(desc);
+                      if (p.is_recently_asked && p.asked_date) {
+                        const d = new Date(`${p.asked_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        return ` • Asked: ${d}`;
+                      }
+                    }
+                  } catch {}
+                  return '';
+                })()}
+              </span>
             </div>
           </div>
 

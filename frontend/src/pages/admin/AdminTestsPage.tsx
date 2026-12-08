@@ -57,6 +57,8 @@ export default function AdminTestsPage() {
   const [starRating, setStarRating] = useState(4);
   const [isDemo, setIsDemo] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
+  const [isRecentlyAsked, setIsRecentlyAsked] = useState(false);
+  const [askedDate, setAskedDate] = useState('');
   const [duration, setDuration] = useState(60);
   const [sectionTemplate, setSectionTemplate] = useState<SectionTemplate>('full_mock');
   const [submitting, setSubmitting] = useState(false);
@@ -163,6 +165,8 @@ export default function AdminTestsPage() {
     setIsWritingTask2Edit(false);
     setIsDemo(false);
     setIsPublished(false);
+    setIsRecentlyAsked(false);
+    setAskedDate('');
     setSectionTemplate(template);
     setDuration(getDefaultDurationForTemplate(template));
     setIsModalOpen(true);
@@ -196,6 +200,8 @@ export default function AdminTestsPage() {
     let isTask2 = false;
     let parsedCover = '';
     let parsedStars = 4;
+    let parsedRecentlyAsked = false;
+    let parsedAskedDate = '';
 
     try {
       if (parsedDesc.trim().startsWith('{')) {
@@ -214,6 +220,12 @@ export default function AdminTestsPage() {
         }
         if (parsed.star_rating !== undefined) {
           parsedStars = parsed.star_rating;
+        }
+        if (parsed.is_recently_asked) {
+          parsedRecentlyAsked = true;
+        }
+        if (parsed.asked_date) {
+          parsedAskedDate = String(parsed.asked_date);
         }
       }
     } catch (e) {}
@@ -242,6 +254,8 @@ export default function AdminTestsPage() {
     setIsWritingTask2Edit(isTask2);
     setCoverImageUrl(parsedCover);
     setStarRating(parsedStars);
+    setIsRecentlyAsked(parsedRecentlyAsked);
+    setAskedDate(parsedAskedDate);
     
     setIsDemo(test.is_demo);
     setIsPublished(test.is_published);
@@ -259,13 +273,20 @@ export default function AdminTestsPage() {
       const isWritingTask2 = sectionTemplate === 'writing_task_2' || (modalMode === 'edit' && isWritingTask2Edit);
       const isReadingPractice = createContext === 'practice' && sectionTemplate.startsWith('reading');
       
-      const finalDescription = isWritingTask1 
-        ? JSON.stringify({ text: description, chartCategory })
+      const baseDescObj = isWritingTask1
+        ? { text: description, chartCategory }
         : isWritingTask2
-          ? JSON.stringify({ text: description, essayCategory, difficulty })
+          ? { text: description, essayCategory, difficulty }
           : isReadingPractice
-            ? JSON.stringify({ text: description, cover_image_url: coverImageUrl, star_rating: starRating, section_template: sectionTemplate, difficulty })
-            : description;
+            ? { text: description, cover_image_url: coverImageUrl, star_rating: starRating, section_template: sectionTemplate, difficulty }
+            : { text: description };
+
+      const finalDescription = (isWritingTask1 || isWritingTask2 || isReadingPractice || isRecentlyAsked)
+        ? JSON.stringify({
+            ...baseDescObj,
+            ...(isRecentlyAsked ? { is_recently_asked: true, asked_date: askedDate || '' } : {}),
+          })
+        : description;
 
       const payload = {
         title,
@@ -924,6 +945,38 @@ export default function AdminTestsPage() {
                         <p className="text-[11px] text-slate-500 mt-0.5">Make this test visible as soon as it is saved.</p>
                       </div>
                     </label>
+
+                    <div className="p-3 border border-slate-100 rounded-xl bg-[#F8FAFC]/60 space-y-3">
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <div className="pt-0.5">
+                          <input
+                            type="checkbox"
+                            checked={isRecentlyAsked}
+                            onChange={(e) => setIsRecentlyAsked(e.target.checked)}
+                            className="rounded text-[#EE6055] focus:ring-[#EE6055] bg-white border-slate-300 h-5 w-5"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[13px] font-extrabold text-[#05162E]">Mark as Recently Asked Exam Question</span>
+                          <p className="text-[11px] text-slate-500 mt-0.5">Shows inside students&apos; Recently Asked Exam Questions tab with exam date.</p>
+                        </div>
+                      </label>
+
+                      {isRecentlyAsked && (
+                        <div className="pl-8">
+                          <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider mb-1.5">
+                            Exam / Asked Date
+                          </label>
+                          <input
+                            type="date"
+                            value={askedDate}
+                            onChange={(e) => setAskedDate(e.target.value)}
+                            required={isRecentlyAsked}
+                            className="w-full sm:w-56 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-semibold text-[#05162E] focus:border-[#1E3A6E] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="sticky bottom-0 -mx-4 mt-2 flex flex-col-reverse gap-3 border-t border-slate-100 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 lg:-mx-7 lg:px-7">
