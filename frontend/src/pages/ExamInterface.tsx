@@ -901,23 +901,6 @@ export default function ExamInterface() {
       onCut={blockClipboard}
       onPaste={blockClipboard}
     >
-      {/* Mobile warning banner — compact at top */}
-      {isMobileDevice && (
-        <div className="fixed top-0 left-0 right-0 z-40 bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-3 sm:py-4 text-center lg:hidden">
-          <div className="max-w-sm mx-auto flex items-start gap-2">
-            <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <span className="text-sm">⚠️</span>
-            </div>
-            <div className="flex-1">
-              <p className="text-[11px] sm:text-[12px] font-bold text-amber-800 mb-0.5">Best Experience on Desktop</p>
-              <p className="text-[10px] sm:text-[11px] text-amber-700 leading-tight">
-                Real exam works best on computer. Continue on mobile at your own risk.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {startGateRequired && !examStartedByStudent && (
         <div className="relative z-[100] bg-[#F8FAFC] text-[#05162E] flex flex-col">
           {/* Compact header */}
