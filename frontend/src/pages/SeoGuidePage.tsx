@@ -92,8 +92,8 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
         {/* ── HERO CANVAS ── */}
         <section className="relative bg-gradient-to-br from-[#0B2558] via-[#133A7C] to-[#0A1E45] py-8 sm:py-12 md:py-16 overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
-          <div className="absolute -top-24 -right-24 w-[520px] h-[520px] rounded-full bg-sky-400/20 blur-[130px] pointer-events-none" />
-          <div className="absolute top-1/4 -left-24 w-[460px] h-[460px] rounded-full bg-[#EE6055]/25 blur-[140px] pointer-events-none" />
+          <div className="absolute -top-24 -right-24 w-[520px] h-[520px] sm:w-[320px] sm:h-[320px] md:w-[480px] md:h-[480px] rounded-full bg-sky-400/20 blur-[130px] pointer-events-none" />
+          <div className="absolute top-1/4 -left-24 w-[460px] h-[460px] sm:w-[280px] sm:h-[280px] md:w-[440px] md:h-[440px] rounded-full bg-[#EE6055]/25 blur-[140px] pointer-events-none" />
 
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
             <PublicSubpageHeader />

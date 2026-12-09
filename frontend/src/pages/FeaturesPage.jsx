@@ -242,9 +242,9 @@ export default function FeaturesPage() {
           <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
           {/* Luminous atmospheric glowing lights (royal sapphire, warm coral, cyan) */}
-          <div className="absolute -top-24 -right-24 w-[550px] h-[550px] rounded-full bg-sky-400/20 blur-[130px] pointer-events-none" />
-          <div className="absolute top-1/4 -left-24 w-[480px] h-[480px] rounded-full bg-[#EE6055]/25 blur-[140px] pointer-events-none" />
-          <div className="absolute bottom-10 right-1/3 w-[450px] h-[350px] rounded-full bg-blue-300/15 blur-[110px] pointer-events-none" />
+          <div className="absolute -top-24 -right-24 w-[550px] h-[550px] sm:w-[350px] sm:h-[350px] md:w-[500px] md:h-[500px] rounded-full bg-sky-400/20 blur-[130px] pointer-events-none" />
+          <div className="absolute top-1/4 -left-24 w-[480px] h-[480px] sm:w-[300px] sm:h-[300px] md:w-[450px] md:h-[450px] rounded-full bg-[#EE6055]/25 blur-[140px] pointer-events-none" />
+          <div className="absolute bottom-10 right-1/3 w-[450px] h-[350px] sm:w-[250px] sm:h-[200px] md:w-[400px] md:h-[300px] rounded-full bg-blue-300/15 blur-[110px] pointer-events-none" />
 
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
             {/* Top Navigation & Brand Header */}

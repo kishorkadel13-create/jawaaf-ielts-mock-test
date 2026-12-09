@@ -55,7 +55,7 @@ export default function PublicSubpageHeader() {
 
           <Link
             to="/demo-exam"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#EE6055] via-[#f06e64] to-[#d94f46] hover:brightness-110 px-4 py-2 rounded-xl shadow-lg shadow-[#EE6055]/30 transition-all border border-white/20 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-[#EE6055] via-[#f06e64] to-[#d94f46] hover:brightness-110 px-5 py-3 rounded-xl shadow-lg shadow-[#EE6055]/30 transition-all border border-white/20 whitespace-nowrap"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Free Demo Mock Test</span>
@@ -87,7 +87,7 @@ export default function PublicSubpageHeader() {
                 key={item.label}
                 to={item.to}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition-all ${
+                className={`text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition-all ${
                   isActive
                     ? 'bg-white/20 text-white border border-white/25 font-bold'
                     : 'bg-white/10 text-white/85 hover:text-white hover:bg-white/15'
