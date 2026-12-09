@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
+import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import {
   Headphones, BookOpen, PenLine, Mic2, Video, MessageSquareText,
   CheckCircle, ChevronDown, ChevronUp, Star, Award, Clock, BarChart3,
@@ -670,6 +671,7 @@ export default function FeaturesPage() {
             </div>
           </div>
         </footer>
+        <PublicMobileBottomNav />
       </div>
     </>
   );

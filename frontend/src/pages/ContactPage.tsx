@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
+import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import { api } from '../services/api';
 import {
   AlertCircle,
@@ -993,6 +994,7 @@ export default function ContactPage() {
             </div>
           </div>
         </footer>
+        <PublicMobileBottomNav />
       </div>
     </>
   );

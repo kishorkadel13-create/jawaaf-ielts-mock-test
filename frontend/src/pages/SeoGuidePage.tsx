@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
+import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import JawaafLogo from '../components/JawaafLogo';
 import { seoGuides } from '../data/seoGuides';
 import {
@@ -285,6 +286,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
             </div>
           </div>
         </footer>
+        <PublicMobileBottomNav />
       </div>
     </>
   );

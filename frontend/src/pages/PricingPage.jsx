@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
+import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import {
   ArrowLeft,
   ArrowRight,
@@ -1466,6 +1467,7 @@ export default function PricingPage() {
             </div>
           </div>
         </footer>
+        <PublicMobileBottomNav />
       </div>
     </>
   );
