@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { api } from '../services/api';
-import { useQueryClient } from '@tanstack/react-query';
 import StudentSidebar from '../components/StudentSidebar';
 import WritingTask1Practice from '../components/WritingTask1Practice';
 import WritingTask2Practice from '../components/WritingTask2Practice';
@@ -270,19 +269,10 @@ export default function MockTestsPage() {
     }
   }, [practiceType]);
 
-  const queryClient = useQueryClient();
-
   const handleStartTest = async (testId: string) => {
     try {
       setStartingTestId(testId);
       const { data } = await api.post('/attempts/start', { mock_test_id: testId });
-
-      // Prefetch test data so exam loads instantly on arrival (React Query cache)
-      queryClient.prefetchQuery({
-        queryKey: ['test', data.attempt.mock_test_id],
-        queryFn: () =>
-          api.get(`/tests/${data.attempt.mock_test_id}`).then((res) => res.data),
-      });
 
       // Navigate to the beautiful full-screen computer-based mock exam interface
       navigate(`/attempts/${data.attempt.id}/exam`);

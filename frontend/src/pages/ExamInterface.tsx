@@ -3,7 +3,6 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useExamStore } from '../store/examStore';
 import { useAuthStore } from '../store/authStore';
 import { api } from '../services/api';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QuestionRenderer } from '../components/QuestionRenderer';
 import { SummaryCompletionGroup, isSummaryCompletionQuestion } from '../components/SummaryCompletionGroup';
 import { ListeningMatchingTextGroup, isListeningMatchingTextBlock, isListeningMatchingTextQuestion } from '../components/ListeningMatchingTextGroup';
@@ -149,7 +148,6 @@ export default function ExamInterface() {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const queryClient = useQueryClient();
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [activeWritingTaskIndex, setActiveWritingTaskIndex] = useState(0);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -207,98 +205,68 @@ export default function ExamInterface() {
   }, [isPartDropdownOpen]);
 
   // Load attempt and test on mount
-  // React Query: cached test data for faster exam loads (no design change)
-  const demoTestQuery = useQuery({
-    queryKey: ['demo-test'],
-    queryFn: async () => {
-      const { data } = await api.get('/tests/public/demo');
-      return data;
-    },
-    enabled: isDemoMode,
-  });
-
-  const attemptQuery = useQuery({
-    queryKey: ['attempt', id],
-    queryFn: async () => {
-      try {
-        const { data } = await api.get(`/attempts/${id}/review`);
-        return data.attempt;
-      } catch {
-        const { data: list } = await api.get('/attempts/history');
-        const current = list.find((a: any) => a.id === id);
-        return current;
-      }
-    },
-    enabled: !isDemoMode && !!id,
-  });
-
-  const testQuery = useQuery({
-    queryKey: ['test', attemptQuery.data?.mock_test_id],
-    queryFn: async () => {
-      const { data } = await api.get(`/tests/${attemptQuery.data.mock_test_id}`);
-      return data;
-    },
-    enabled: !isDemoMode && !!attemptQuery.data?.mock_test_id,
-  });
-
-  // Derived loading state from queries (replaces manual setLoading)
-  const queryIsLoading = isDemoMode
-    ? demoTestQuery.isLoading
-    : attemptQuery.isLoading || testQuery.isLoading;
-  const queryError = isDemoMode
-    ? demoTestQuery.error
-    : attemptQuery.error || testQuery.error;
-
-  const test = isDemoMode ? demoTestQuery.data : testQuery.data;
-  const attemptObj = isDemoMode
-    ? { id: 'demo', mock_test_id: demoTestQuery.data?.id }
-    : attemptQuery.data;
-
-  // Initialize exam when data loads (replaces fetchExamDetails useEffect)
   useEffect(() => {
-    if (!test || !attemptObj || queryIsLoading) return;
+    const fetchExamDetails = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
 
-    try {
-      // Map DB types back to UI 13-types for student view
-      if (test.sections) {
-        test.sections.forEach((sec: any) => {
-          sec.question_groups?.forEach((grp: any) => {
-            grp.questions?.forEach((q: any) => {
-              if (q.extra_data_json?.original_type) {
-                q.question_type = q.extra_data_json.original_type;
-              }
-              normalizeMatchingQuestionType(q, grp.instruction || '');
+        let test: any = null;
+        let attemptObj: any = null;
+
+        if (isDemoMode) {
+          const { data } = await api.get('/tests/public/demo');
+          test = data;
+          attemptObj = { id: 'demo', mock_test_id: test.id };
+        } else {
+          // 1. Fetch active attempt
+          const { data: attempt } = await api.get(`/attempts/${id}/review`).catch(async () => {
+            // If no review exists, it means the attempt is in progress. Fetching current active attempt state.
+            const { data: list } = await api.get('/attempts/history');
+            const current = list.find((a: any) => a.id === id);
+            return { data: { attempt: current } } as any;
+          });
+          attemptObj = attempt.attempt;
+
+          // 2. Fetch full test details
+          const { data: testData } = await api.get(`/tests/${attemptObj.mock_test_id}`);
+          test = testData;
+        }
+
+        // Map DB types back to UI 13-types for student view
+        if (test.sections) {
+          test.sections.forEach((sec: any) => {
+            sec.question_groups?.forEach((grp: any) => {
+              grp.questions?.forEach((q: any) => {
+                if (q.extra_data_json?.original_type) {
+                  q.question_type = q.extra_data_json.original_type;
+                }
+                normalizeMatchingQuestionType(q, grp.instruction || '');
+              });
             });
           });
-        });
+        }
+
+        const firstSection = test.sections?.[0];
+        const firstSectionNeedsAudio = firstSection?.type === 'listening';
+
+        // 3. Initialize Zustand store. Listening tests wait for audio preload before the clock starts.
+        startExam(test, attemptObj, null, { isActive: !firstSectionNeedsAudio });
+        setStartGateRequired(firstSectionNeedsAudio);
+        setExamStartedByStudent(!firstSectionNeedsAudio);
+        setLoading(false);
+      } catch (err) {
+        console.error('Failed to initialize exam interface:', err);
+        setLoadError('Could not load the exam because the connection or session was interrupted.');
+        setLoading(false);
       }
+    };
+    fetchExamDetails();
 
-      const firstSection = test.sections?.[0];
-      const firstSectionNeedsAudio = firstSection?.type === 'listening';
-
-      // Initialize Zustand store. Listening tests wait for audio preload before the clock starts.
-      startExam(test, attemptObj, null, { isActive: !firstSectionNeedsAudio });
-      setStartGateRequired(firstSectionNeedsAudio);
-      setExamStartedByStudent(!firstSectionNeedsAudio);
-      setLoading(false);
-    } catch (err) {
-      console.error('Failed to initialize exam interface:', err);
-      setLoadError('Could not load the exam because the connection or session was interrupted.');
-      setLoading(false);
-    }
-  }, [test, attemptObj, queryIsLoading, startExam, resetExam]);
-
-  // Error handling from queries
-  useEffect(() => {
-    if (queryError && !queryIsLoading) {
-      setLoadError('Could not load the exam because the connection or session was interrupted.');
-      setLoading(false);
-    }
-  }, [queryError, queryIsLoading]);
-
-  return () => {
-    resetExam();
-  };
+    return () => {
+      resetExam();
+    };
+  }, [id, startExam, resetExam, isDemoMode]);
 
   // Unified Countdown timer loop
   useEffect(() => {
