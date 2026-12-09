@@ -207,7 +207,7 @@ export default function MockTestsPage() {
 
   const [completedTestIds, setCompletedTestIds] = useState<Set<string>>(new Set(cachedLibrary?.completedIds || []));
 
-  // Desktop-only: mock tests and practice must be taken on computer/laptop
+  // Mobile detection for warning banner (does NOT block access)
   const [isMobileDevice, setIsMobileDevice] = useState(false);
   useEffect(() => {
     const checkMobile = () => {
@@ -219,54 +219,6 @@ export default function MockTestsPage() {
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
-
-  if (isMobileDevice) {
-    return (
-      <div className="min-h-screen bg-[#0B2558] flex flex-col items-center justify-center p-6 sm:p-12 text-center">
-        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 sm:p-12 border border-slate-200">
-          <div className="w-16 h-16 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center mx-auto mb-6">
-            <span className="text-2xl">💻</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#05162E] mb-4">
-            Desktop Required
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-8">
-            IELTS mock tests and practice questions can only be taken on a
-            <strong className="text-[#1E3A6E]">computer or desktop</strong> for the real
-            exam simulation experience.
-          </p>
-          <div className="space-y-3 text-xs sm:text-sm">
-            <p className="text-slate-500 flex items-center gap-2">
-              <span>📱</span>
-              Mobile phones are not supported for full mock exams or practice.
-            </p>
-            <p className="text-slate-500 flex items-center gap-2">
-              <span>🖥️</span>
-              Please use a laptop or desktop computer.
-            </p>
-            <p className="text-slate-500 flex items-center gap-2">
-              <span>⏱️</span>
-              Real exam conditions require a proper keyboard and screen.
-            </p>
-          </div>
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <button
-              onClick={() => window.location.href = '/'}
-              className="inline-flex items-center gap-2 bg-[#1E3A6E] hover:bg-[#0B2558] text-white font-extrabold px-6 py-3 rounded-xl transition-all shadow-sm hover:shadow-md text-sm sm:text-sm"
-            >
-              Go to Homepage
-            </button>
-            <button
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 border border-slate-200 bg-white px-6 py-3 rounded-xl transition-all hover:bg-slate-50 text-slate-700 font-bold text-sm sm:text-sm"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -907,6 +859,26 @@ export default function MockTestsPage() {
 
   return (
     <div className="flex min-h-screen overflow-x-hidden bg-[#F8FAFC] pb-24 font-sans lg:h-screen lg:overflow-hidden lg:pb-0" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
+      {/* Mobile warning banner — does NOT block access, just advises desktop for best experience */}
+      {isMobileDevice && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-amber-50 border-b border-amber-200 p-4 sm:p-6 text-center lg:hidden">
+          <div className="max-w-xl mx-auto flex items-start gap-3">
+            <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+              <span className="text-xl">⚠️</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm sm:text-base font-bold text-amber-800 mb-1">
+                Best Experience on Desktop
+              </p>
+              <p className="text-xs sm:text-sm text-amber-700">
+                Real IELTS exam simulation works best on a computer or laptop with a
+                proper keyboard and screen. You can still practice on mobile, but for
+                the full timed mock exam experience, please use a desktop.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
       <StudentSidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
 
       <main className="min-w-0 flex-1 overflow-x-hidden lg:h-screen lg:overflow-y-auto">
