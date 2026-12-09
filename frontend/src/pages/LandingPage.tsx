@@ -220,7 +220,7 @@ export default function LandingPage() {
             <div
               className="h-[360px] w-full max-w-[900px] overflow-hidden rounded-[22px] bg-white sm:h-[420px] lg:h-[480px] lg:w-[min(58vw,900px)] lg:shrink-0 lg:rounded-[28px]"
               style={{
-                transform: 'perspective(900px) rotateY(-8deg) rotateX(3deg)',
+                transform: typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'perspective(900px) rotateY(-8deg) rotateX(3deg)' : 'none',
                 transformOrigin: 'right center',
                 boxShadow: '-16px 32px 72px rgba(15,23,42,0.22), 0 8px 32px rgba(15,23,42,0.10)',
               }}
@@ -396,8 +396,8 @@ export default function LandingPage() {
               <div className="h-11 w-11 rounded-xl bg-[#EFF4FB] text-[#1E3A6E] flex items-center justify-center mb-4 group-hover:bg-[#1E3A6E] group-hover:text-white transition-colors duration-300">
                 {f.icon}
               </div>
-              <h3 className="text-[11.5px] font-black text-[#05162E] leading-snug">{f.title}</h3>
-              <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">{f.desc}</p>
+              <h3 className="text-[11.5px] sm:text-[13px] font-black text-[#05162E] leading-snug">{f.title}</h3>
+              <p className="mt-1.5 text-[10.5px] sm:text-[11.5px] leading-relaxed text-slate-500">{f.desc}</p>
             </div>
           ))}
         </div>

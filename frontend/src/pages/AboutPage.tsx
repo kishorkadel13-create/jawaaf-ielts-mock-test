@@ -426,7 +426,7 @@ export default function AboutPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     {item.badge && (
-                      <p className="text-[11px] font-black uppercase tracking-[0.16em] text-[#EE6055]">
+                      <p className="text-[11px] sm:text-[12px] font-black uppercase tracking-[0.16em] text-[#EE6055]">
                         {item.badge}
                       </p>
                     )}

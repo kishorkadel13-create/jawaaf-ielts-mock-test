@@ -410,7 +410,7 @@ export default function ContactPage() {
                           <MapPin className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Address</p>
+                          <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400">Address</p>
                           <p className="text-sm font-bold text-[#05162E]">
                             New Plaza, Putalisadak, Kathmandu, Nepal
                           </p>
@@ -422,7 +422,7 @@ export default function ContactPage() {
                           <Phone className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Phone</p>
+                          <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400">Phone</p>
                           <a
                             href="tel:014547115"
                             className="text-sm font-bold text-[#05162E] hover:text-[#EE6055] transition-colors"
@@ -437,7 +437,7 @@ export default function ContactPage() {
                           <Mail className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Email</p>
+                          <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400">Email</p>
                           <a
                             href="mailto:myjawaafofficial@gmail.com"
                             className="text-sm font-bold text-[#1E3A6E] hover:text-[#EE6055] transition-colors break-all"
@@ -452,7 +452,7 @@ export default function ContactPage() {
                           <Globe className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Website</p>
+                          <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400">Website</p>
                           <a
                             href="https://jawaafielts.com"
                             target="_blank"
@@ -469,7 +469,7 @@ export default function ContactPage() {
                           <Building2 className="h-5 w-5" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                          <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400">
                             Organization
                           </p>
                           <p className="text-sm font-bold text-[#05162E]">Jawaaf Consulting Academy Pvt. Ltd.</p>
@@ -477,7 +477,7 @@ export default function ContactPage() {
                       </div>
 
                       <div className="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/70">
-                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
+                        <p className="text-[11px] sm:text-[12px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">
                           Official Social Channels
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -485,7 +485,7 @@ export default function ContactPage() {
                             href="https://www.youtube.com/@JAWAAF"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
                           >
                             YouTube <ExternalLink className="h-3 w-3" />
                           </a>
@@ -493,7 +493,7 @@ export default function ContactPage() {
                             href="https://www.facebook.com/myjawaaf"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
                           >
                             Facebook <ExternalLink className="h-3 w-3" />
                           </a>
@@ -501,7 +501,7 @@ export default function ContactPage() {
                             href="https://www.tiktok.com/@jawaaf.edu"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm font-bold text-[#1E3A6E] hover:border-[#EE6055] hover:text-[#EE6055] transition-colors"
                           >
                             TikTok <ExternalLink className="h-3 w-3" />
                           </a>

@@ -423,10 +423,10 @@ export default function PricingPage() {
               <div>
                 {/* Header Badges */}
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <span className="text-xs font-black uppercase tracking-wider text-[#1E3A6E] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
+                  <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#1E3A6E] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
                     90 Days Online Plan
                   </span>
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
                     <Clock className="h-3.5 w-3.5 text-slate-400" />
                     <span>90 Days Full Access</span>
                   </div>
@@ -441,16 +441,16 @@ export default function PricingPage() {
                 </p>
 
                 {/* Short Description */}
-                <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
                   Prepare for IELTS with Jawaaf&apos;s comprehensive online platform. Designed for Academic and General Training with online classes, recorded video lessons, full-length mock tests, and realistic computer-delivered practice from anywhere.
                 </p>
 
                 {/* Price & Primary Top Action */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-2xl border border-slate-200/70 mb-5">
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-xs font-bold text-slate-400">NPR</span>
+                    <span className="text-xs sm:text-sm font-bold text-slate-400">NPR</span>
                     <span className="text-3xl sm:text-4xl font-black text-[#05162E] tracking-tight">6,500</span>
-                    <span className="text-[11px] text-slate-500 font-medium">/ 90 Days (~Rs. 72/day)</span>
+                    <span className="text-[11px] sm:text-[12px] text-slate-500 font-medium">/ 90 Days (~Rs. 72/day)</span>
                   </div>
                   <Link
                     to="/register"
@@ -463,7 +463,7 @@ export default function PricingPage() {
                 {/* Section Header */}
                 <div className="flex items-center gap-2 mb-3.5 pb-2 border-b border-slate-100">
                   <Sparkles className="h-3.5 w-3.5 text-[#EE6055]" />
-                  <p className="text-xs font-black uppercase tracking-wider text-[#1E3A6E]">
+                  <p className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#1E3A6E]">
                     WHAT&apos;S INCLUDED IN THE ONLINE IELTS PREPARATION PLAN:
                   </p>
                 </div>
@@ -473,13 +473,13 @@ export default function PricingPage() {
                   {/* 1. Listening */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <Headphones className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">1. Listening Practice &amp; Mocks</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Full-length Listening mock tests</span>
@@ -503,13 +503,13 @@ export default function PricingPage() {
                   {/* 2. Reading */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <BookOpen className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">2. Reading Practice (Acad &amp; GT)</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Complete Academic &amp; General modules</span>
@@ -533,13 +533,13 @@ export default function PricingPage() {
                   {/* 3. Writing */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <FileText className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">3. Writing Practice &amp; AI Evaluation</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Academic &amp; GT Task 1 and Task 2</span>
@@ -563,13 +563,13 @@ export default function PricingPage() {
                   {/* 4. Speaking */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <MessageSquare className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">4. Speaking Preparation</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Speaking Part 1, Part 2 &amp; Part 3 prep</span>
@@ -593,13 +593,13 @@ export default function PricingPage() {
                   {/* 5. Video Classes */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <Play className="h-3.5 w-3.5 fill-[#1E3A6E]" />
                         </span>
                         <span className="leading-snug">5. Video Classes &amp; Courses</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Recorded classes for Listening &amp; Reading</span>
@@ -623,13 +623,13 @@ export default function PricingPage() {
                   {/* 6. Full Mock Tests */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <Award className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">6. Full Mock &amp; Practice Tests</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Complete IELTS mock examinations</span>
@@ -653,13 +653,13 @@ export default function PricingPage() {
                   {/* 7. Analytics */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <BarChart3 className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">7. AI Performance Analytics</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Analyse IELTS practice performance</span>
@@ -683,13 +683,13 @@ export default function PricingPage() {
                   {/* 8. Simulator */}
                   <div className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-white hover:border-[#1E3A6E]/30 hover:shadow-sm transition-all flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs mb-1.5 pb-1 border-b border-slate-200/50">
+                      <div className="flex items-center gap-2 font-bold text-[#05162E] text-xs sm:text-sm mb-1.5 pb-1 border-b border-slate-200/50">
                         <span className="p-1 rounded-md bg-[#1E3A6E]/10 text-[#1E3A6E]">
                           <Laptop className="h-3.5 w-3.5" />
                         </span>
                         <span className="leading-snug">8. CD-IELTS Computer Simulator</span>
                       </div>
-                      <ul className="space-y-1 text-[11px] text-slate-600 leading-snug">
+                      <ul className="space-y-1 text-[11px] sm:text-[12px] text-slate-600 leading-snug">
                         <li className="flex items-start gap-1.5">
                           <span className="text-[#1E3A6E] font-bold">•</span>
                           <span>Computer-delivered exam interface</span>

@@ -435,7 +435,7 @@ export default function FeaturesPage() {
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <h3 className="font-bold text-[#05162E] text-base leading-snug">{f.title}</h3>
                       {f.badge && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider bg-[#EE6055]/10 text-[#EE6055] border border-[#EE6055]/20 px-2 py-0.5 rounded-full shrink-0">
+                        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-[#EE6055]/10 text-[#EE6055] border border-[#EE6055]/20 px-2 py-0.5 rounded-full shrink-0">
                           {f.badge}
                         </span>
                       )}
