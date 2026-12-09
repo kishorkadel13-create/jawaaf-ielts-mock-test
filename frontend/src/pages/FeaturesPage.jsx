@@ -141,7 +141,7 @@ const faqs = [
   },
   {
     q: 'Where to take free IELTS mock test in Kathmandu?',
-    a: 'Jawaaf IELTS Lab (by Jawaaf Consulting Academy, Putalisadak, Kathmandu) offers free IELTS mock tests online. Every new student gets 1 free demo mock test immediately after registration — no credit card required. You can also visit our centre at Putalisadak, Kathmandu (01-4647115) for in-person guidance.',
+    a: 'Jawaaf IELTS Lab (by Jawaaf Consulting Academy, Putalisadak, Kathmandu) offers free IELTS mock tests online. Every new student gets 1 free demo mock test immediately after registration — no credit card required. You can also visit our centre at New Plaza, Putalisadak, Kathmandu (01-4547115) for in-person guidance.',
   },
   {
     q: 'What is the best website for IELTS writing evaluation in Nepal?',
@@ -153,11 +153,27 @@ const faqs = [
   },
   {
     q: 'What is the IELTS mock test price in Nepal?',
-    a: 'Jawaaf IELTS Lab offers a free demo mock test for all new students. Premium access includes unlimited full-length mock tests, section-wise practice, writing evaluation, and video classes at affordable pricing for Nepali students. Contact us at 01-4647115 or visit Putalisadak, Kathmandu for current pricing details.',
+    a: 'Jawaaf IELTS Lab offers a free demo mock test for all new students. Premium access includes unlimited full-length mock tests, section-wise practice, writing evaluation, and video classes at affordable pricing for Nepali students. Contact us at 01-4547115 or visit New Plaza, Putalisadak, Kathmandu for current pricing details.',
   },
   {
     q: 'Is Jawaaf IELTS Lab good for visa processing IELTS preparation?',
     a: 'Yes! Jawaaf Consulting Academy has been helping Nepali students achieve the required IELTS band scores for visa applications to Australia, Canada, UK, and New Zealand for years. Our targeted preparation program focuses on the specific band score your visa type requires — with both online mock tests and expert instructor guidance available from our Putalisadak centre.',
+  },
+  {
+    q: 'Can I start IELTS preparation from basic English at Jawaaf IELTS Lab?',
+    a: 'Yes! If you are new to English, we start from Pre-IELTS basic English foundation — grammar, vocabulary, and sentence building — before moving into full IELTS Listening, Reading, Writing, and Speaking modules. This is ideal for students targeting Band 7+ who need to strengthen basics first.',
+  },
+  {
+    q: 'Does Jawaaf IELTS have recently asked exam questions for practice?',
+    a: 'Yes! Our question bank includes recently asked IELTS exam questions across Reading, Listening, Writing Task 1 & 2, and Speaking cue cards, updated regularly so you practice what is actually tested in Nepal and abroad.',
+  },
+  {
+    q: 'Do I get one-to-one feedback and guidance on Speaking and Writing?',
+    a: 'Yes! Every student gets one-to-one feedback on Writing Task 1 & Task 2 essays and live 1-on-1 Speaking mock interviews with certified instructors. You also get personal guidance to fix your weak areas and reach Band 7+ faster.',
+  },
+  {
+    q: 'Are classes available both physically in Kathmandu and online 24/7?',
+    a: 'Yes! You can join physical IELTS classes at our Putalisadak, Kathmandu centre (near New Plaza) OR study 100% online 24/7 from anywhere in Nepal with recorded video classes, unlimited mock tests, and one-to-one instructor support.',
   },
 ];
 
@@ -617,10 +633,10 @@ export default function FeaturesPage() {
                 Start Free Mock Test <ArrowRight className="h-4 w-4" />
               </Link>
               <a
-                href="tel:014647115"
+                href="tel:014547115"
                 className="inline-flex items-center gap-2 bg-white/15 border border-white/30 text-white font-semibold px-7 py-3 rounded-xl hover:bg-white/25 transition-colors text-sm"
               >
-                📞 Call 01-4647115
+                📞 Call 01-4547115
               </a>
             </div>
           </div>
@@ -632,7 +648,7 @@ export default function FeaturesPage() {
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
               <div>
                 <p className="text-white font-bold text-base">Jawaaf Consulting Academy</p>
-                <p className="text-blue-300 text-sm mt-0.5">Putalisadak, Kathmandu, Nepal | 01-4647115</p>
+                <p className="text-blue-300 text-sm mt-0.5">New Plaza, Putalisadak, Kathmandu, Nepal | 01-4547115</p>
               </div>
               <div className="flex flex-wrap justify-center gap-5 text-sm text-blue-300">
                 <Link to="/" className="hover:text-white transition-colors">Home</Link>

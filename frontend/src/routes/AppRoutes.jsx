@@ -132,6 +132,10 @@ export default function AppRoutes() {
       <Route path="/unlimited-ielts-mock-test-and-practice" element={<SeoGuidePage slug="unlimited-ielts-mock-test-and-practice" />} />
       <Route path="/individual-ielts-speaking-writing-feedback" element={<SeoGuidePage slug="individual-ielts-speaking-writing-feedback" />} />
       <Route path="/ielts-classes-in-putalisadak" element={<SeoGuidePage slug="ielts-classes-in-putalisadak" />} />
+      <Route path="/pre-ielts-basic-english-nepal" element={<SeoGuidePage slug="pre-ielts-basic-english-nepal" />} />
+      <Route path="/ielts-band-7-plus-nepal" element={<SeoGuidePage slug="ielts-band-7-plus-nepal" />} />
+      <Route path="/ielts-latest-video-classes-nepal" element={<SeoGuidePage slug="ielts-latest-video-classes-nepal" />} />
+      <Route path="/physical-online-ielts-classes-nepal" element={<SeoGuidePage slug="physical-online-ielts-classes-nepal" />} />
       <Route path="/demo-exam" element={<ExamInterface />} />
       <Route path="/demo-result" element={<DemoResultPage />} />
       <Route path="/login" element={<LoginPage />} />

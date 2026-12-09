@@ -205,7 +205,7 @@ export default function PricingPage() {
     },
     {
       q: 'Where is Jawaaf Consulting Academy physically located in Kathmandu?',
-      a: 'We are conveniently located at the educational hub of Nepal: Putalisadak, Kathmandu (opposite to Star Mall / near Kumari Bank). You can visit our office Sunday to Friday, 7:00 AM to 6:00 PM, or call us at 01-4647115.'
+      a: 'We are conveniently located at the educational hub of Nepal: New Plaza, Putalisadak, Kathmandu. You can visit our office Sunday to Friday, 7:00 AM to 6:00 PM, or call us at 01-4547115.'
     },
     {
       q: 'Can I test the platform for free before enrolling?',
@@ -1293,7 +1293,7 @@ export default function PricingPage() {
                       <div className="w-14 h-1 bg-[#EE6055] rounded-full mt-2 mb-3"></div>
 
                       <p className="text-xs sm:text-[13px] text-blue-100/90 leading-relaxed max-w-sm">
-                        Opposite to Star Mall / near Kumari Bank, Putalisadak, Kathmandu, Nepal. Our counselors and IELTS trainers are ready to guide you.
+                        New Plaza, Putalisadak, Kathmandu, Nepal. Our counselors and IELTS trainers are ready to guide you.
                       </p>
 
                       <div className="border-t border-white/15 my-3.5"></div>
@@ -1305,7 +1305,7 @@ export default function PricingPage() {
                             <Phone className="h-3.5 w-3.5" />
                           </div>
                           <span className="font-semibold text-white tracking-wide">
-                            01-4567115 | +977-9812311390
+                            01-4547115
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
@@ -1426,7 +1426,7 @@ export default function PricingPage() {
                   Jawaaf Consulting Academy is Nepal&apos;s leading IELTS preparation academy and testing lab. We help Nepali students achieve Band 7.5+ and fulfill their study abroad and visa dreams.
                 </p>
                 <p className="text-xs text-slate-400">
-                  📍 Putalisadak, Kathmandu, Nepal | 📞 01-4647115
+                  📍 New Plaza, Putalisadak, Kathmandu, Nepal | 📞 01-4547115
                 </p>
               </div>
 
@@ -1447,7 +1447,7 @@ export default function PricingPage() {
                   <li><Link to="/demo-exam" className="hover:text-white transition-colors">Take Free Demo Mock</Link></li>
                   <li><Link to="/register" className="hover:text-white transition-colors">Create Free Account</Link></li>
                   <li><Link to="/login" className="hover:text-white transition-colors">Student Login</Link></li>
-                  <li><a href="tel:014647115" className="hover:text-white transition-colors">Call Support: 01-4647115</a></li>
+                  <li><a href="tel:014547115" className="hover:text-white transition-colors">Call Support: 01-4547115</a></li>
                 </ul>
               </div>
             </div>

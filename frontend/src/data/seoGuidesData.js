@@ -76,7 +76,7 @@ export const seoGuidesData = {
     highlights: [
       {
         title: 'Prime Putalisadak Location',
-        desc: 'Conveniently situated at New Plaza, Putalisadak (opposite Star Mall / near Kumari Bank), open Sunday to Friday.',
+        desc: 'Conveniently situated at New Plaza, Putalisadak, Kathmandu, open Sunday to Friday.',
       },
       {
         title: 'Silent Computer Mock Test Lab',
@@ -102,7 +102,7 @@ export const seoGuidesData = {
     faqs: [
       {
         q: 'Where are Jawaaf IELTS classes located in Kathmandu?',
-        a: 'Jawaaf Consulting Academy Pvt. Ltd. is located at New Plaza, Putalisadak, Kathmandu, Nepal (opposite Star Mall / near Kumari Bank). Call 01-4547115 for class timings.',
+        a: 'Jawaaf Consulting Academy Pvt. Ltd. is located at New Plaza, Putalisadak, Kathmandu, Nepal. Call 01-4547115 for class timings.',
       },
       {
         q: 'What is the fee for IELTS classes in Kathmandu at Jawaaf?',
@@ -1039,6 +1039,242 @@ export const seoGuidesData = {
       {
         q: 'What is the fee for physical IELTS classes in Putalisadak?',
         a: 'Premium IELTS Mentorship (90 Days Physical Putalisadak Classes + Complete Online Lab) costs NPR 10,000, while Online Pro Access is NPR 6,500.',
+      },
+    ],
+  },
+
+  'pre-ielts-basic-english-nepal': {
+    slug: 'pre-ielts-basic-english-nepal',
+    eyebrow: 'Pre-IELTS Foundation • Basic English Course Nepal',
+    h1Prefix: 'Pre-IELTS ',
+    h1Highlight: 'Basic English Course',
+    h1Suffix: ' in Nepal — Start from Scratch',
+    metaTitle: 'Pre-IELTS Basic English Course Nepal | Start IELTS from Scratch',
+    metaDescription:
+      'Learn basic English grammar, vocabulary, and speaking from scratch before IELTS preparation. Pre-IELTS foundation course in Nepal by Jawaaf IELTS Lab for Band 7+ aspirants.',
+    metaKeywords:
+      'pre-IELTS basic English course Nepal, basic English for IELTS Nepal, IELTS foundation course Nepal, learn English from scratch Nepal, IELTS preparation for beginners Nepal, basic English speaking Nepal, Jawaaf IELTS basic English, English grammar for IELTS Nepal',
+    intro:
+      'Not confident in English yet? Jawaaf IELTS Lab offers a Pre-IELTS Basic English course designed for Nepali students who want to start from zero — grammar, vocabulary, sentence formation, and daily speaking — before jumping into full IELTS Listening, Reading, Writing, and Speaking modules.',
+    whyHeading: 'Why Start with Pre-IELTS Basic English at Jawaaf?',
+    whySubheading:
+      'Strong English basics make IELTS Band 7+ achievable. We build your foundation first, then move you into computer-based IELTS mock tests and practice.',
+    highlights: [
+      {
+        title: 'Basic English Grammar & Vocabulary',
+        desc: 'Learn tenses, parts of speech, sentence structure, and essential vocabulary needed before IELTS preparation begins.',
+      },
+      {
+        title: 'Daily Speaking & Listening Practice',
+        desc: 'Simple English conversations and listening drills to build confidence for the real IELTS Speaking and Listening tests.',
+      },
+      {
+        title: 'Pathway to IELTS Band 7+',
+        desc: 'After completing basic English, transition smoothly into our full IELTS Academic or General Training preparation program.',
+      },
+      {
+        title: 'Online 24/7 or Putalisadak Classes',
+        desc: 'Study basic English online anytime from anywhere in Nepal, or attend physical classes at our Putalisadak, Kathmandu centre.',
+      },
+    ],
+    checklistHeading: 'What You Learn in Pre-IELTS Basic English',
+    checklist: [
+      'English grammar fundamentals (tenses, articles, prepositions)',
+      'Everyday vocabulary and word building',
+      'Basic sentence formation and speaking',
+      'Listening to simple English conversations',
+      'Reading short passages and understanding meaning',
+      'Transition plan to full IELTS mock tests and practice',
+    ],
+    faqs: [
+      {
+        q: 'Can I join Pre-IELTS basic English if I know almost no English?',
+        a: 'Yes! This course is designed for absolute beginners. We start from basic grammar and vocabulary and build up step by step before IELTS modules.',
+      },
+      {
+        q: 'How long is the Pre-IELTS basic English course?',
+        a: 'The foundation course runs alongside your IELTS preparation plan. You can complete basic English modules at your own pace online 24/7 or attend scheduled classes in Putalisadak, Kathmandu.',
+      },
+      {
+        q: 'Will basic English help me reach Band 7+ in IELTS?',
+        a: 'Yes. Strong English basics are the foundation for Band 7+. Once you complete Pre-IELTS, you move into full computer-based mock tests, writing evaluation, and speaking practice.',
+      },
+    ],
+  },
+
+  'ielts-band-7-plus-nepal': {
+    slug: 'ielts-band-7-plus-nepal',
+    eyebrow: 'Target Band 7.5+ • Focused IELTS Preparation Nepal',
+    h1Prefix: 'IELTS ',
+    h1Highlight: 'Band 7+ Preparation',
+    h1Suffix: ' in Nepal — Crack Your Target Score',
+    metaTitle: 'IELTS Band 7+ Preparation Nepal | Target 7.5 Score',
+    metaDescription:
+      'Achieve IELTS Band 7+ in Nepal with focused preparation, unlimited mock tests, one-to-one feedback, and Band 8+ video classes by Jawaaf IELTS Lab.',
+    metaKeywords:
+      'IELTS Band 7 preparation Nepal, IELTS Band 7.5 Nepal, how to get Band 7 in IELTS Nepal, IELTS Band 8 preparation Nepal, IELTS target band 7 Nepal, IELTS 7+ score Nepal, Jawaaf IELTS Band 7, IELTS Academic Band 7 Nepal',
+    intro:
+      'Dreaming of Band 7, 7.5, or 8.0 for Australia, Canada, UK, or New Zealand? Jawaaf IELTS Lab provides a complete Band 7+ roadmap — unlimited computer-based mock tests, section-wise practice, one-to-one writing and speaking feedback, and latest video classes — so Nepali students hit their target band faster.',
+    whyHeading: 'How Jawaaf Helps You Reach Band 7+',
+    whySubheading:
+      'Identify weak modules, fix recurring mistakes, and practice under real exam conditions until your score stabilizes at Band 7 or higher.',
+    highlights: [
+      {
+        title: 'Unlimited Full-Length Mock Tests',
+        desc: 'Take computer-based IELTS mock tests repeatedly under real 3-hour timed conditions to build Band 7+ stamina.',
+      },
+      {
+        title: 'One-to-One Writing & Speaking Feedback',
+        desc: 'Get line-by-line essay corrections and live 1-on-1 speaking interviews to fix the exact errors holding you at Band 6.5.',
+      },
+      {
+        title: 'Band 8+ Recorded Video Classes',
+        desc: 'Watch proven strategy videos for Listening, Reading, Writing Task 1 & 2, and Speaking — taught by experienced Putalisadak instructors.',
+      },
+      {
+        title: 'Weak-Area Diagnostics & Analytics',
+        desc: 'Track every attempt, see which question types cost you marks, and focus your study where it raises your band fastest.',
+      },
+    ],
+    checklistHeading: 'Band 7+ Preparation Includes',
+    checklist: [
+      'Unlimited Academic & General Training mock tests',
+      'Section-wise Listening, Reading, Writing, Speaking practice',
+      'One-to-one feedback on Writing and Speaking',
+      'Recently asked IELTS exam questions and cue cards',
+      'Latest Band 8+ recorded video classes',
+      'Online 24/7 access or physical classes in Putalisadak, Kathmandu',
+    ],
+    faqs: [
+      {
+        q: 'Can I get Band 7+ in IELTS with online preparation in Nepal?',
+        a: 'Yes! Thousands of Nepali students reach Band 7+ using Jawaaf IELTS Lab online — unlimited mock tests, video classes, and one-to-one instructor feedback from anywhere in Nepal.',
+      },
+      {
+        q: 'How many mock tests should I take for Band 7+?',
+        a: 'We recommend at least 2 full-length computer-based mock tests per week plus daily section-wise practice until your score consistently reaches Band 7 or higher.',
+      },
+      {
+        q: 'Is one-to-one speaking feedback included for Band 7+ students?',
+        a: 'Yes! Premium students get 5 one-to-one speaking mock sessions, and all students can book live 1-on-1 speaking feedback with certified instructors.',
+      },
+    ],
+  },
+
+  'ielts-latest-video-classes-nepal': {
+    slug: 'ielts-latest-video-classes-nepal',
+    eyebrow: 'Latest Recorded Videos • Band 8+ Strategy Nepal',
+    h1Prefix: 'Latest ',
+    h1Highlight: 'IELTS Video Classes',
+    h1Suffix: ' in Nepal — Recorded & Updated',
+    metaTitle: 'Latest IELTS Video Classes Nepal | Recorded Band 8+ Courses',
+    metaDescription:
+      'Watch the latest IELTS recorded video classes in Nepal. Band 8+ strategy videos for Listening, Reading, Writing Task 1 & 2, and Speaking by Jawaaf IELTS Lab.',
+    metaKeywords:
+      'latest IELTS video classes Nepal, IELTS recorded video classes Nepal, Band 8+ IELTS video courses, IELTS video lectures Nepal, IELTS speaking video classes Nepal, IELTS writing video course Nepal, Jawaaf IELTS video classes, online IELTS video lessons Nepal',
+    intro:
+      'Jawaaf IELTS Lab keeps adding the latest IELTS video classes — Band 8+ strategy lessons, newly updated speaking cue cards, recent writing task 2 topics, and current reading/listening techniques — so Nepali students always study with up-to-date material.',
+    whyHeading: 'Learn from the Latest IELTS Video Classes',
+    whySubheading:
+      'Self-paced recorded videos you can watch 24/7 on laptop, tablet, or mobile — from Kathmandu, Pokhara, Butwal, Chitwan, Dharan, or abroad.',
+    highlights: [
+      {
+        title: 'Latest Band 8+ Strategy Videos',
+        desc: 'Regularly updated video lessons covering the most recent IELTS trends, question types, and examiner expectations.',
+      },
+      {
+        title: 'All 4 IELTS Modules Covered',
+        desc: 'Listening, Reading, Writing Task 1 & 2, and Speaking — each broken into clear, step-by-step recorded classes.',
+      },
+      {
+        title: 'Watch Anytime, Anywhere in Nepal',
+        desc: 'Access recorded videos 24/7 from any device — perfect for students who cannot attend physical classes in Putalisadak.',
+      },
+      {
+        title: 'Integrated with Mock Tests',
+        desc: 'Apply what you learn in each video directly inside our computer-based mock tests and section-wise practice.',
+      },
+    ],
+    checklistHeading: 'Inside the Latest Video Course Library',
+    checklist: [
+      'Latest IELTS speaking cue cards and Part 3 discussion videos',
+      'Recent Writing Task 1 graphs, maps, and Task 2 essay tutorials',
+      'Updated Reading strategies: TFNG, Matching Headings, Summary Completion',
+      'Current Listening techniques for all 4 sections',
+      'Band 8+ vocabulary and grammar lessons',
+      'Available both online and as backup for Putalisadak physical students',
+    ],
+    faqs: [
+      {
+        q: 'Are the IELTS video classes updated with latest exam trends?',
+        a: 'Yes! Jawaaf IELTS Lab regularly adds latest video classes covering recent speaking cue cards, writing task 2 topics, and updated reading/listening strategies.',
+      },
+      {
+        q: 'Can I watch IELTS video classes on my mobile phone?',
+        a: 'Yes! All recorded video classes are mobile-friendly and accessible 24/7 from any device with internet across Nepal.',
+      },
+      {
+        q: 'Are latest video classes included in both Online Pro and Premium plans?',
+        a: 'Yes! Both Online Pro Access (NPR 6,500) and Premium IELTS Mentorship (NPR 10,000) include 90 days of unlimited access to all recorded video classes.',
+      },
+    ],
+  },
+
+  'physical-online-ielts-classes-nepal': {
+    slug: 'physical-online-ielts-classes-nepal',
+    eyebrow: 'Physical Putalisadak Classes + Online 24/7 Nepal',
+    h1Prefix: 'Physical & Online ',
+    h1Highlight: 'IELTS Classes',
+    h1Suffix: ' in Nepal — Hybrid Learning',
+    metaTitle: 'Physical & Online IELTS Classes Nepal | Putalisadak Kathmandu',
+    metaDescription:
+      'Join physical IELTS classes at Putalisadak, Kathmandu or study online 24/7. Hybrid IELTS preparation with computer-based mock tests, recorded videos, and one-to-one feedback.',
+    metaKeywords:
+      'physical IELTS classes Kathmandu Nepal, online IELTS classes 24/7 Nepal, IELTS classes Putalisadak, hybrid IELTS preparation Nepal, Jawaaf IELTS physical online classes, IELTS coaching near New Plaza Kathmandu, online IELTS classes Nepal 24 hours',
+    intro:
+      'Jawaaf IELTS Lab gives you the best of both worlds — attend physical IELTS classes at our Putalisadak, Kathmandu centre (near New Plaza) OR study 100% online 24/7 from anywhere in Nepal. Both options include computer-based mock tests, recorded video classes, and one-to-one instructor feedback.',
+    whyHeading: 'Choose Physical Classes or Online 24/7 — Your Choice',
+    whySubheading:
+      'Hybrid IELTS learning designed for Nepali students — classroom mentorship in Putalisadak or flexible online access from home.',
+    highlights: [
+      {
+        title: 'Physical IELTS Classes in Putalisadak',
+        desc: 'Face-to-face morning and evening classroom sessions at New Plaza, Putalisadak, Kathmandu with certified instructors and silent computer lab access.',
+      },
+      {
+        title: 'Online IELTS Classes 24/7',
+        desc: 'Study recorded video classes, take computer-based mock tests, and practice section-wise — anytime, from any city in Nepal or abroad.',
+      },
+      {
+        title: 'One-to-One Feedback in Both Modes',
+        desc: 'Get individual writing corrections and live 1-on-1 speaking feedback whether you study physically in Putalisadak or 100% online.',
+      },
+      {
+        title: 'Same Curriculum, Same Quality',
+        desc: 'Physical and online students get identical Band 8+ video classes, unlimited mock tests, and recently asked exam questions.',
+      },
+    ],
+    checklistHeading: 'Hybrid IELTS Class Details',
+    checklist: [
+      'Address: New Plaza, Putalisadak, Kathmandu, Nepal',
+      'Phone: 01-4547115 | Email: myjawaafofficial@gmail.com',
+      'Physical classes: Sunday–Friday, 7:00 AM – 6:00 PM',
+      'Online access: 24/7 from laptop, tablet, or mobile',
+      'Premium Mentorship (Physical + Online): NPR 10,000 for 90 days',
+      'Online Pro Access (100% Online): NPR 6,500 for 90 days',
+    ],
+    faqs: [
+      {
+        q: 'Can I switch between physical and online IELTS classes at Jawaaf?',
+        a: 'Yes! Premium Mentorship students can attend physical classes in Putalisadak and also use the online portal 24/7 — both are included in one package.',
+      },
+      {
+        q: 'Are online IELTS classes available at night in Nepal?',
+        a: 'Yes! Our online portal is open 24/7. You can watch recorded video classes and take mock tests at any time, even late at night.',
+      },
+      {
+        q: 'Where is the physical IELTS centre in Kathmandu?',
+        a: 'Jawaaf Consulting Academy is at New Plaza, Putalisadak, Kathmandu. Call 01-4547115 to visit.',
       },
     ],
   },

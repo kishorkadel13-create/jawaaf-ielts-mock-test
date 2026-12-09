@@ -687,7 +687,7 @@ export default function AboutPage() {
                       <div className="w-14 h-1 bg-[#EE6055] rounded-full mt-2 mb-3" />
 
                       <p className="text-xs sm:text-[13px] text-blue-100/90 leading-relaxed max-w-sm">
-                        New Plaza, Opposite to Star Mall / near Kumari Bank, Putalisadak, Kathmandu, Nepal. Walk in for
+                        New Plaza, Putalisadak, Kathmandu, Nepal. Walk in for
                         counseling, lab practice, or demo guidance.
                       </p>
 
@@ -699,7 +699,7 @@ export default function AboutPage() {
                             <Phone className="h-3.5 w-3.5" />
                           </div>
                           <span className="font-semibold text-white tracking-wide">
-                            01-4567115 | +977-9812311390
+                            01-4547115
                           </span>
                         </div>
                         <div className="flex items-center gap-3">
@@ -800,7 +800,7 @@ export default function AboutPage() {
                   Jawaaf Consulting Academy is Nepal&apos;s leading IELTS preparation academy and testing lab. We help
                   Nepali students achieve Band 7.5+ and fulfill their study abroad and visa dreams.
                 </p>
-                <p className="text-xs text-slate-400">Putalisadak, Kathmandu, Nepal | 01-4567115</p>
+                <p className="text-xs text-slate-400">New Plaza, Putalisadak, Kathmandu, Nepal | 01-4547115</p>
               </div>
 
               <div>
@@ -853,8 +853,8 @@ export default function AboutPage() {
                     </Link>
                   </li>
                   <li>
-                    <a href="tel:014567115" className="hover:text-white transition-colors">
-                      Call Support: 01-4567115
+                    <a href="tel:014547115" className="hover:text-white transition-colors">
+                      Call Support: 01-4547115
                     </a>
                   </li>
                 </ul>

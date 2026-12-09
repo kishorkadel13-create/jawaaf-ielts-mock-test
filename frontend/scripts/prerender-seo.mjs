@@ -303,6 +303,43 @@ function renderHtml(templateHtml, page) {
   return html;
 }
 
+function generateSitemap(allPages) {
+  const BASE_URL = 'https://jawaafielts.com';
+  const today = new Date().toISOString().split('T')[0];
+
+  // Deduplicate by canonicalSlug to avoid duplicate URLs (e.g. /about & /about-us)
+  const seen = new Set();
+  const uniquePages = [];
+  for (const page of allPages) {
+    const key = page.canonicalSlug || page.slug;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uniquePages.push(page);
+  }
+
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+  xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
+
+  for (const page of uniquePages) {
+    const loc = `${BASE_URL}/${page.canonicalSlug || page.slug}`;
+    const changefreq = page.slug === '/' ? 'weekly' : 'weekly';
+    const priority = page.slug === '/' ? '1.0' : '0.95';
+
+    xml += `  <url>\n`;
+    xml += `    <loc>${escapeHtml(loc)}</loc>\n`;
+    xml += `    <lastmod>${today}</lastmod>\n`;
+    xml += `    <changefreq>${changefreq}</changefreq>\n`;
+    xml += `    <priority>${priority}</priority>\n`;
+    xml += `  </url>\n`;
+  }
+
+  xml += `</urlset>\n`;
+
+  const outPath = path.join(DIST_DIR, 'sitemap.xml');
+  fs.writeFileSync(outPath, xml, 'utf8');
+  console.log(`[prerender-seo] Generated sitemap.xml with ${uniquePages.length} URLs in ${DIST_DIR}`);
+}
+
 function main() {
   const indexPath = path.join(DIST_DIR, 'index.html');
   if (!fs.existsSync(indexPath)) {
@@ -327,6 +364,8 @@ function main() {
     const outPath = path.join(DIST_DIR, `${page.slug}.html`);
     fs.writeFileSync(outPath, renderHtml(templateHtml, page), 'utf8');
   }
+
+  generateSitemap(allPages);
 
   console.log(`[prerender-seo] Generated ${allPages.length} static SEO HTML files in ${DIST_DIR}`);
 }
