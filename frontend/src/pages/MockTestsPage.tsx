@@ -207,6 +207,67 @@ export default function MockTestsPage() {
 
   const [completedTestIds, setCompletedTestIds] = useState<Set<string>>(new Set(cachedLibrary?.completedIds || []));
 
+  // Desktop-only: mock tests and practice must be taken on computer/laptop
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+  useEffect(() => {
+    const checkMobile = () => {
+      const ua = navigator.userAgent;
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      setIsMobileDevice(isMobile);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  if (isMobileDevice) {
+    return (
+      <div className="min-h-screen bg-[#0B2558] flex flex-col items-center justify-center p-6 sm:p-12 text-center">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl p-8 sm:p-12 border border-slate-200">
+          <div className="w-16 h-16 rounded-full bg-amber-100 border border-amber-200 flex items-center justify-center mx-auto mb-6">
+            <span className="text-2xl">💻</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#05162E] mb-4">
+            Desktop Required
+          </h1>
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed mb-8">
+            IELTS mock tests and practice questions can only be taken on a
+            <strong className="text-[#1E3A6E]">computer or desktop</strong> for the real
+            exam simulation experience.
+          </p>
+          <div className="space-y-3 text-xs sm:text-sm">
+            <p className="text-slate-500 flex items-center gap-2">
+              <span>📱</span>
+              Mobile phones are not supported for full mock exams or practice.
+            </p>
+            <p className="text-slate-500 flex items-center gap-2">
+              <span>🖥️</span>
+              Please use a laptop or desktop computer.
+            </p>
+            <p className="text-slate-500 flex items-center gap-2">
+              <span>⏱️</span>
+              Real exam conditions require a proper keyboard and screen.
+            </p>
+          </div>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onClick={() => window.location.href = '/'}
+              className="inline-flex items-center gap-2 bg-[#1E3A6E] hover:bg-[#0B2558] text-white font-extrabold px-6 py-3 rounded-xl transition-all shadow-sm hover:shadow-md text-sm sm:text-sm"
+            >
+              Go to Homepage
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-2 border border-slate-200 bg-white px-6 py-3 rounded-xl transition-all hover:bg-slate-50 text-slate-700 font-bold text-sm sm:text-sm"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   useEffect(() => {
     if (!profile?.id) return;
 
