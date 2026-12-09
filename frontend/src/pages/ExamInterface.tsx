@@ -895,8 +895,8 @@ export default function ExamInterface() {
 
   return (
     <div
-      className="fixed inset-0 z-0 flex flex-col bg-[#F8FAFC] select-none"
-      style={{ height: '100dvh', width: '100vw', overflow: 'hidden' }}
+      className="fixed inset-0 z-0 flex flex-col bg-[#F8FAFC] select-none sm:overflow-y-auto"
+      style={{ height: '100dvh', width: '100vw', overflow: isMobileDevice ? 'auto' : 'hidden' }}
       onCopy={currentSectionTypeForClipboard === 'writing' ? blockClipboard : undefined}
       onCut={blockClipboard}
       onPaste={blockClipboard}
@@ -931,8 +931,8 @@ export default function ExamInterface() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-5 py-6 md:px-10 md:py-10">
-            <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 md:px-10 md:py-10">
+            <div className="mx-auto grid w-full max-w-6xl gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
                 <div className="flex flex-col items-center text-center gap-5">
                   <div className="h-20 w-20 rounded-2xl bg-[#EFF4FB] border border-[#2C4B78]/20 text-[#2C4B78] flex items-center justify-center shadow-sm">
