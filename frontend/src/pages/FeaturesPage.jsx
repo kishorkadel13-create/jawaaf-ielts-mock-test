@@ -278,7 +278,7 @@ export default function FeaturesPage() {
 
                   {/* Subtext */}
                   <p className="mt-4 text-blue-50 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl font-normal drop-shadow-sm">
-                    Complete IELTS preparation platform with <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">real CD-IELTS mock tests</strong>, <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Band 8+ recorded video classes</strong>, and <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">certified teacher writing &amp; speaking feedback</strong>.
+                    Complete IELTS preparation platform with <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">real CD-IELTS mock tests</strong>, <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Band 8+ recorded video classes</strong>, and <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">certified teacher writing &amp; speaking feedback</strong>. Start from <Link to="/pre-ielts-basic-english-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">basic English</Link> or aim for <Link to="/ielts-band-7-plus-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">Band 7+</Link> with us.
                   </p>
 
                   {/* CTA Actions */}

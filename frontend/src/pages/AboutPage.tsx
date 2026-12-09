@@ -270,7 +270,7 @@ export default function AboutPage() {
                     <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">
                       expert mentor feedback
                     </strong>{' '}
-                    from Putalisadak, Kathmandu to every corner of the country.
+                    from Putalisadak, Kathmandu to every corner of the country. Join our <Link to="/physical-online-ielts-classes-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">physical &amp; online classes</Link> or start with <Link to="/pre-ielts-basic-english-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">basic English</Link>.
                   </p>
 
                   <div className="mt-7 flex flex-wrap items-center gap-3.5">

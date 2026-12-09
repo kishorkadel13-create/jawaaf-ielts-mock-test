@@ -283,7 +283,7 @@ export default function PricingPage() {
 
                   {/* Subtext */}
                   <p className="mt-4 text-blue-50 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl font-normal drop-shadow-sm">
-                    Choose between <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Online Pro Access (90 Days)</strong> or <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Premium Mentorship (90 Days)</strong> with physical coaching at Putalisadak, Kathmandu. Covers both Academic and General Training.
+                    Choose between <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Online Pro Access (90 Days)</strong> or <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Premium Mentorship (90 Days)</strong> with physical coaching at Putalisadak, Kathmandu. Covers both Academic and General Training. View our <Link to="/physical-online-ielts-classes-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">hybrid class options</Link> or target <Link to="/ielts-band-7-plus-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">Band 7+</Link> preparation.
                   </p>
 
                   {/* CTA Actions */}
