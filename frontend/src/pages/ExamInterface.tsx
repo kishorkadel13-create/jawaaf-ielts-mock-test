@@ -194,9 +194,14 @@ export default function ExamInterface() {
   const [audioCheckComplete, setAudioCheckComplete] = useState(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
+  const [isAdvancingSection, setIsAdvancingSection] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [isPartDropdownOpen, setIsPartDropdownOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const sectionSecondsRef = useRef<number | null>(null);
+  const sectionTransitionInProgressRef = useRef(false);
+  const expiredSectionIdRef = useRef<string | null>(null);
+  const isFullMockAttempt = (activeTest?.sections?.length || 0) > 1;
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -260,13 +265,40 @@ export default function ExamInterface() {
           });
         }
 
+        if (Array.isArray(test.sections) && test.sections.length > 1) {
+          const sectionOrder: Record<string, number> = { listening: 0, reading: 1, writing: 2 };
+          test = {
+            ...test,
+            sections: test.sections
+              .map((section: any, index: number) => ({ section, index }))
+              .sort((a: any, b: any) => (
+                (sectionOrder[a.section.type] ?? 3) - (sectionOrder[b.section.type] ?? 3)
+                || a.index - b.index
+              ))
+              .map(({ section }: any) => section)
+          };
+        }
+
         const firstSection = test.sections?.[0];
         const firstSectionNeedsAudio = firstSection?.type === 'listening';
 
         // 3. Initialize Zustand store. Listening tests wait for audio preload before the clock starts.
         startExam(test, attemptObj, null, { isActive: !firstSectionNeedsAudio });
-        setStartGateRequired(firstSectionNeedsAudio);
-        setExamStartedByStudent(!firstSectionNeedsAudio);
+        let restoredSectionIndex = useExamStore.getState().activeSectionIndex;
+        const restoredAnswers = useExamStore.getState().answers;
+        // A cached section index without any saved answers is stale navigation state.
+        // Start that empty mock attempt from its first section instead of dropping the student into Writing.
+        if (
+          test.sections?.length > 1 &&
+          restoredSectionIndex > 0 &&
+          Object.keys(restoredAnswers || {}).length === 0
+        ) {
+          useExamStore.getState().setActiveSection(0);
+          restoredSectionIndex = 0;
+        }
+        const shouldShowListeningGate = firstSectionNeedsAudio && restoredSectionIndex === 0;
+        setStartGateRequired(shouldShowListeningGate);
+        setExamStartedByStudent(!shouldShowListeningGate);
         setLoading(false);
       } catch (err) {
         console.error('Failed to initialize exam interface:', err);
@@ -283,12 +315,12 @@ export default function ExamInterface() {
 
   // Unified Countdown timer loop
   useEffect(() => {
-    if (!isActive || isFinished) return;
+    if (!isActive || isFinished || isFullMockAttempt) return;
     const interval = setInterval(() => {
       tick();
     }, 1000);
     return () => clearInterval(interval);
-  }, [isActive, isFinished, tick]);
+  }, [isActive, isFinished, isFullMockAttempt, tick]);
 
   // Unified Autosave loop (every 10 seconds)
   useEffect(() => {
@@ -511,7 +543,8 @@ export default function ExamInterface() {
   }, [showClipboardWarning]);
 
   const activeSection = activeTest?.sections?.[activeSectionIndex];
-  const isFullMock = (activeTest?.sections?.length || 0) > 1;
+  const showExamUI = !(startGateRequired && !examStartedByStudent);
+  const isFullMock = isFullMockAttempt;
   const isLastSection = activeSectionIndex >= ((activeTest?.sections?.length || 1) - 1);
   const nextSection = activeTest?.sections?.[activeSectionIndex + 1];
   const activeGroups = activeSection?.question_groups || [];
@@ -563,32 +596,41 @@ export default function ExamInterface() {
   }, []);
 
   const completeCurrentSection = useCallback(async (automatic = false) => {
+    if (sectionTransitionInProgressRef.current || isSubmitting || isFinished) return;
+
     if (!isLastSection) {
       if (!automatic) {
         const confirmSection = window.confirm(`Submit ${activeSection?.type || 'this'} section and continue to ${nextSection?.type || 'the next'} section? You can continue the same mock attempt.`);
         if (!confirmSection) return;
       }
 
-      await autosave();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setActiveSection(activeSectionIndex + 1);
-      setActiveQuestionId(null);
-      setActiveWritingTaskIndex(0);
-      return;
-    }
-
-    if (!automatic) {
+    } else if (!automatic) {
       const confirmSubmit = window.confirm('Are you sure you want to submit your test? This will send your answers for scoring and teacher review.');
       if (!confirmSubmit) return;
     }
 
-    await submitExam();
-    if (isDemoMode) {
-      navigate('/demo-result');
-    } else {
-      navigate(`/attempts/${id}/result`);
+    sectionTransitionInProgressRef.current = true;
+    setIsAdvancingSection(true);
+    try {
+      if (!isLastSection) {
+        await autosave();
+        if (attemptId !== 'demo' && useExamStore.getState().autosaveStatus === 'error') {
+          throw new Error('The current section could not be saved.');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setActiveSection(activeSectionIndex + 1);
+        setActiveQuestionId(null);
+        setActiveWritingTaskIndex(0);
+        return;
+      }
+
+      await submitExam();
+    } catch (error) {
+      sectionTransitionInProgressRef.current = false;
+      setIsAdvancingSection(false);
+      throw error;
     }
-  }, [activeSection?.type, activeSectionIndex, autosave, id, isLastSection, navigate, nextSection?.type, setActiveSection, submitExam, isDemoMode]);
+  }, [activeSection?.type, activeSectionIndex, attemptId, autosave, isFinished, isLastSection, isSubmitting, nextSection?.type, setActiveSection, submitExam]);
 
   const handleSubmit = async () => {
     try {
@@ -626,28 +668,38 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (!activeSection) return;
-    setSectionSecondsRemaining(getSectionDurationMinutes(activeSection) * 60);
+    const sectionSeconds = getSectionDurationMinutes(activeSection) * 60;
+    sectionSecondsRef.current = sectionSeconds;
+    setSectionSecondsRemaining(sectionSeconds);
+    sectionTransitionInProgressRef.current = false;
+    expiredSectionIdRef.current = null;
+    setIsAdvancingSection(false);
   }, [activeSection?.id, activeSection, getSectionDurationMinutes]);
 
   useEffect(() => {
-    if (!isFullMock || !isActive || isFinished || sectionSecondsRemaining === null) return;
+    if (!isFullMock || !isActive || isFinished || !activeSection?.id) return;
 
     const interval = setInterval(() => {
-      setSectionSecondsRemaining(current => {
-        if (current === null) return current;
-        if (current <= 1) {
+      const current = sectionSecondsRef.current;
+      if (current === null) return;
+      if (current <= 1) {
+        sectionSecondsRef.current = 0;
+        setSectionSecondsRemaining(0);
+        if (expiredSectionIdRef.current !== activeSection.id && !sectionTransitionInProgressRef.current) {
+          expiredSectionIdRef.current = activeSection.id;
           clearInterval(interval);
           completeCurrentSection(true).catch((err) => {
             console.error('Automatic section submission failed:', err);
           });
-          return 0;
         }
-        return current - 1;
-      });
+        return;
+      }
+      sectionSecondsRef.current = current - 1;
+      setSectionSecondsRemaining(current - 1);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [completeCurrentSection, isActive, isFinished, isFullMock, sectionSecondsRemaining]);
+  }, [activeSection?.id, completeCurrentSection, isActive, isFinished, isFullMock]);
 
   useEffect(() => {
     if (isFinished) {
@@ -686,6 +738,7 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (!examStartedByStudent || activeSection?.type !== 'listening' || !listeningAudioUrl || !audioRef.current || isFinished) return;
+    if (!audioRef.current.paused) return;
 
     const playPromise = audioRef.current.play();
     if (playPromise) {
@@ -883,6 +936,10 @@ export default function ExamInterface() {
   const handleStartExam = () => {
     if (activeSection?.type === 'listening' && (!listeningAudioUrl || !audioReady)) return;
     stopAudioCheck(false);
+    if (activeSection?.type === 'listening' && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      startLockedAudio();
+    }
     beginExam();
     setExamStartedByStudent(true);
   };
@@ -901,8 +958,39 @@ export default function ExamInterface() {
       onCut={blockClipboard}
       onPaste={blockClipboard}
     >
+      {listeningAudioUrl && (
+        <audio
+          ref={audioRef}
+          src={listeningAudioUrl}
+          preload="auto"
+          controls={false}
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          onCanPlayThrough={handleAudioReady}
+          onProgress={handleAudioReady}
+          onLoadedData={handleAudioReady}
+          onWaiting={() => setAudioLoadingMessage('Buffering listening audio...')}
+          onError={() => {
+            setAudioLoadError('Listening audio could not be loaded. Ask the admin to upload the file again.');
+            setAudioReady(false);
+          }}
+          onTimeUpdate={updateAudioProgress}
+          onEnded={() => setAudioPlaying(false)}
+          onRateChange={() => {
+            if (audioRef.current && audioRef.current.playbackRate !== 1) {
+              audioRef.current.playbackRate = 1;
+            }
+          }}
+          onPause={() => {
+            if (examStartedByStudent && !audioRef.current?.ended && !isFinished) {
+              audioRef.current?.play().catch(() => setAudioAutoplayBlocked(true));
+            }
+          }}
+          className="hidden"
+        />
+      )}
+
       {startGateRequired && !examStartedByStudent && (
-        <div className="relative z-[100] bg-[#F8FAFC] text-[#05162E] flex flex-col">
+        <div className="absolute inset-0 z-[100] flex flex-col overflow-hidden bg-[#F8FAFC] text-[#05162E]">
           {/* Compact header */}
           <div
             className="h-[56px] sm:h-[64px] text-white px-4 sm:px-6 flex items-center justify-between shrink-0 border-b border-[#294b77]/40"
@@ -936,8 +1024,8 @@ export default function ExamInterface() {
           </div>
 
           {/* Scrollable content — full screen questions below audio */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 md:px-10 md:py-10">
-            <div className="mx-auto w-full max-w-6xl gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 md:px-10 md:py-10">
+            <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 md:p-6">
                 <div className="flex flex-col items-center text-center gap-3 sm:gap-4">
                   <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-[#EFF4FB] border border-[#2C4B78]/20 text-[#2C4B78] flex items-center justify-center shadow-sm">
@@ -1022,7 +1110,7 @@ export default function ExamInterface() {
               </section>
 
               <aside
-                className="text-white rounded-2xl border border-[#294b77]/30 shadow-sm p-4 sm:p-5 md:p-6 lg:hidden"
+                className="text-white rounded-2xl border border-[#294b77]/30 shadow-sm p-4 sm:p-5 md:p-6"
                 style={{ background: 'linear-gradient(to right, #294b77 0%, #294b77 100%)' }}
               >
                 <div className="mb-3 sm:mb-4 flex items-start gap-2">
@@ -1057,8 +1145,10 @@ export default function ExamInterface() {
         </div>
       )}
 
-      {/* 1. Header Toolbar */}
-      {activeSection?.type === 'listening' ? (
+      {/* 1. Header Toolbar — only renders once the audio check is cleared */}
+      {showExamUI && (
+        <>
+        {activeSection?.type === 'listening' ? (
         <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-[#0B1528] px-4 py-2.5 sm:px-6 shadow-md text-slate-200">
           {/* Left: Brand Logo + Test Name */}
           <div className="flex min-w-0 items-center gap-3">
@@ -1162,11 +1252,11 @@ export default function ExamInterface() {
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isAdvancingSection}
               className="flex items-center gap-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors active:scale-95 disabled:opacity-60"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span>{isSubmitting ? 'Ending...' : 'End Test'}</span>
+              <span>{isSubmitting ? 'Ending...' : isAdvancingSection ? 'Saving...' : 'End Test'}</span>
             </button>
           </div>
         </header>
@@ -1252,16 +1342,18 @@ export default function ExamInterface() {
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isAdvancingSection}
               className="flex min-h-10 items-center justify-center rounded-xl bg-[#1E3A6E] px-3 text-[12px] font-black text-white shadow-sm disabled:opacity-60 sm:hidden"
             >
-              {isSubmitting ? 'Submitting...' : 'Submit'}
+              {isSubmitting ? 'Submitting...' : isAdvancingSection ? 'Saving...' : 'Submit'}
             </button>
           </div>
         </header>
       )}
+      </>
+      )}
 
-      {(autosaveStatus === 'error' || reconnectMessage) && (
+      {showExamUI && (autosaveStatus === 'error' || reconnectMessage) && (
         <div className="z-20 flex shrink-0 flex-col gap-2 border-b border-amber-200 bg-amber-50 px-4 py-3 text-[#05162E] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-start gap-2">
             <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -1286,8 +1378,10 @@ export default function ExamInterface() {
         </div>
       )}
 
-      {/* 2. Main CBT Split Screen Layout */}
-      {activeSection?.type === 'listening' ? (
+      {/* 2. Main CBT Split Screen Layout — only renders once the audio check is cleared */}
+      {showExamUI && (
+        <>
+        {activeSection?.type === 'listening' ? (
         <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F4F7FB] pb-20 lg:flex-row lg:overflow-hidden lg:pb-0">
           {/* LEFT: Audio Deck Card - compact on mobile */}
           <div className="w-full lg:w-[44%] xl:w-[40%] flex-shrink-0 flex flex-col p-3 sm:p-4 lg:p-6 lg:pr-3">
@@ -1302,36 +1396,6 @@ export default function ExamInterface() {
                   <p className="text-[9px] sm:text-[10px] text-blue-200/80 mt-0.5">You will hear a recording. Answer questions below.</p>
                 </div>
               </div>
-
-              {/* Hidden HTML5 Audio Element */}
-              <audio
-                ref={audioRef}
-                src={listeningAudioUrl}
-                preload="auto"
-                controls={false}
-                controlsList="nodownload noplaybackrate noremoteplayback"
-                onCanPlayThrough={handleAudioReady}
-                onProgress={handleAudioReady}
-                onLoadedData={handleAudioReady}
-                onWaiting={() => setAudioLoadingMessage('Buffering listening audio...')}
-                onError={() => {
-                  setAudioLoadError('Listening audio could not be loaded. Ask the admin to upload the file again.');
-                  setAudioReady(false);
-                }}
-                onTimeUpdate={updateAudioProgress}
-                onEnded={() => setAudioPlaying(false)}
-                onRateChange={() => {
-                  if (audioRef.current && audioRef.current.playbackRate !== 1) {
-                    audioRef.current.playbackRate = 1;
-                  }
-                }}
-                onPause={() => {
-                  if (examStartedByStudent && !audioRef.current?.ended && !isFinished) {
-                    audioRef.current?.play().catch(() => setAudioAutoplayBlocked(true));
-                  }
-                }}
-                className="hidden"
-              />
 
               {/* Center Player Widget */}
               <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 flex flex-col items-center text-center">
@@ -1585,34 +1649,6 @@ export default function ExamInterface() {
                       <span className="text-[11px] text-slate-500 font-bold uppercase tracking-widest block">
                         {audioAutoplayBlocked ? 'Browser blocked autoplay' : 'Audio playing automatically'}
                       </span>
-                      <audio
-                        ref={audioRef}
-                        src={listeningAudioUrl}
-                        preload="auto"
-                        controls={false}
-                        controlsList="nodownload noplaybackrate noremoteplayback"
-                        onCanPlayThrough={handleAudioReady}
-                        onProgress={handleAudioReady}
-                        onLoadedData={handleAudioReady}
-                        onWaiting={() => setAudioLoadingMessage('Buffering listening audio...')}
-                        onError={() => {
-                          setAudioLoadError('Listening audio could not be loaded. Ask the admin to upload the file again.');
-                          setAudioReady(false);
-                        }}
-                        onTimeUpdate={updateAudioProgress}
-                        onEnded={() => setAudioPlaying(false)}
-                        onRateChange={() => {
-                          if (audioRef.current && audioRef.current.playbackRate !== 1) {
-                            audioRef.current.playbackRate = 1;
-                          }
-                        }}
-                        onPause={() => {
-                          if (examStartedByStudent && !audioRef.current?.ended && !isFinished) {
-                            audioRef.current?.play().catch(() => setAudioAutoplayBlocked(true));
-                          }
-                        }}
-                        className="hidden"
-                      />
                       <div className="relative w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
                           style={{ width: `${audioProgress}%` }}
@@ -1942,9 +1978,13 @@ export default function ExamInterface() {
 
         </div>
       )}
+        </>
+      )}
 
-      {/* 3. Bottom Palette Navigation Dock */}
-      {activeSection?.type === 'listening' ? (
+      {/* 3. Bottom Palette Navigation Dock — only renders once the audio check is cleared */}
+      {showExamUI && (
+        <>
+        {activeSection?.type === 'listening' ? (
         <footer className="sticky bottom-0 z-30 bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 sm:py-3 shrink-0 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
           {/* Left: Two Rows of Question Number Chips */}
           <div className="flex flex-col gap-1.5 overflow-x-auto py-0.5">
@@ -2027,6 +2067,7 @@ export default function ExamInterface() {
             <div className="flex items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
+                disabled={isSubmitting || isAdvancingSection}
                 onClick={() => {
                   if (activeQuestionId) toggleFlag(activeQuestionId);
                 }}
@@ -2048,9 +2089,9 @@ export default function ExamInterface() {
                     handleSubmit();
                   }
                 }}
-                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
+                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:cursor-wait disabled:opacity-60 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
               >
-                <span>Next</span>
+                <span>{isAdvancingSection ? 'Saving...' : 'Next'}</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
@@ -2118,12 +2159,14 @@ export default function ExamInterface() {
 
           <button
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isAdvancingSection}
             className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#1E3A6E] px-8 py-3 text-[14px] font-black uppercase tracking-wide text-white shadow-md transition-all hover:bg-[#162d57] sm:w-auto"
           >
-            <CheckCircle2 className="h-5 w-5" /> {submitButtonLabel}
+            <CheckCircle2 className="h-5 w-5" /> {isAdvancingSection ? 'Saving section...' : submitButtonLabel}
           </button>
         </footer>
+      )}
+        </>
       )}
 
     </div>
