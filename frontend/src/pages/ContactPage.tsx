@@ -324,6 +324,8 @@ export default function ContactPage() {
                       src="/images/feedback/writing-feedback-overall-mascot-natural.png"
                       alt="Jawaaf IELTS Support Mascot"
                       className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
+                      loading="lazy"
+                      decoding="async"
                     />
                     <div className="w-[88%] h-4 bg-[#051533]/80 blur-md rounded-full -mt-3 relative z-0 pointer-events-none" />
                   </div>

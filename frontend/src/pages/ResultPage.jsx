@@ -244,6 +244,8 @@ export default function ResultPage({ writingTaskType = null }) {
                       src="/images/feedback/writing-feedback-hero-mascot-natural.png"
                       alt="Jawaaf feedback mascot"
                       className="-mt-5 h-48 w-48 object-contain drop-shadow-[0_14px_18px_rgba(15,42,76,0.12)] xl:h-52 xl:w-52"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
 

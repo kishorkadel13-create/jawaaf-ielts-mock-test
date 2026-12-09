@@ -308,6 +308,7 @@ export default function FeaturesPage() {
                       src="/images/feedback/writing-feedback-overall-mascot-natural.png"
                       alt="Jawaaf IELTS Mascot"
                       className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
+                      decoding="async"
                     />
 
                     {/* Natural Grounding Contact Shadow under the wooden desk */}

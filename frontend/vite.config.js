@@ -16,4 +16,38 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    cssCodeSplit: true,
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor';
+            }
+            if (id.includes('lucide-react') || id.includes('framer-motion')) {
+              return 'ui';
+            }
+            if (id.includes('@supabase/supabase-js')) {
+              return 'supabase';
+            }
+            if (id.includes('@tanstack/react-query') || id.includes('axios')) {
+              return 'query';
+            }
+            if (id.includes('pdfjs-dist')) {
+              return 'pdf';
+            }
+            if (id.includes('react-hook-form') || id.includes('@hookform/resolvers') || id.includes('zod')) {
+              return 'form';
+            }
+          }
+        },
+        chunkFileNames: (chunkInfo) => {
+          const facadeModuleId = chunkInfo.facadeModuleId?.split('/').pop() || 'chunk'
+          return `assets/${facadeModuleId}-[hash].js`
+        },
+      },
+    },
+  },
 })

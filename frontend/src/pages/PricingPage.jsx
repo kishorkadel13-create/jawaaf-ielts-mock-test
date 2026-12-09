@@ -310,6 +310,7 @@ export default function PricingPage() {
                       src="/images/feedback/writing-feedback-overall-mascot-natural.png"
                       alt="Jawaaf IELTS Mascot"
                       className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
+                      decoding="async"
                     />
                     <div className="w-[88%] h-4 bg-[#051533]/80 blur-md rounded-full -mt-3 relative z-0 pointer-events-none" />
                   </div>
@@ -1255,6 +1256,8 @@ export default function PricingPage() {
                     src="/images/payment%20modes/himal_temple_background.png"
                     alt="Nepal Himalaya and Pagoda Temples"
                     className="w-full h-full object-contain object-bottom-right opacity-95 [mask-image:linear-gradient(to_bottom,black_75%,transparent_100%)]"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
 
@@ -1274,6 +1277,7 @@ export default function PricingPage() {
                       alt="Jawaaf Consulting Academy Putalisadak Office Building"
                       className="w-full h-full object-cover object-[62%_center] hover:scale-105 transition-transform duration-700"
                       loading="lazy"
+                      decoding="async"
                     />
                   </div>
 
