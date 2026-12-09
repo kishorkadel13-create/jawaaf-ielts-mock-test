@@ -901,68 +901,90 @@ export default function ExamInterface() {
       onCut={blockClipboard}
       onPaste={blockClipboard}
     >
-      {startGateRequired && !examStartedByStudent && (
-        <div className="fixed inset-0 z-[100] bg-[#F8FAFC] text-[#05162E] flex flex-col">
-          <div
-            className="h-[72px] text-white px-6 md:px-10 flex items-center justify-between shrink-0 border-b border-[#294b77]/40"
-            style={{ background: 'linear-gradient(to right, #294b77 0%, #294b77 100%)' }}
-          >
-            <div className="min-w-0">
-              <h2 className="truncate text-[15px] font-black tracking-wide">{activeTest?.title || 'Listening Test'}</h2>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/65">
-                Audio Readiness Check
-                {(() => {
-                  try {
-                    const desc = activeTest?.description;
-                    if (desc && desc.trim().startsWith('{')) {
-                      const p = JSON.parse(desc);
-                      if (p.is_recently_asked && p.asked_date) {
-                        const d = new Date(`${p.asked_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                        return ` • Exam Date: ${d}`;
-                      }
-                    }
-                  } catch {}
-                  return '';
-                })()}
+      {/* Mobile warning banner — compact at top */}
+      {isMobileDevice && (
+        <div className="fixed top-0 left-0 right-0 z-40 bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-3 sm:py-4 text-center lg:hidden">
+          <div className="max-w-sm mx-auto flex items-start gap-2">
+            <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-sm">⚠️</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-[11px] sm:text-[12px] font-bold text-amber-800 mb-0.5">Best Experience on Desktop</p>
+              <p className="text-[10px] sm:text-[11px] text-amber-700 leading-tight">
+                Real exam works best on computer. Continue on mobile at your own risk.
               </p>
             </div>
-            <div className="hidden sm:flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/85">
-              <Headphones className="h-4 w-4 text-emerald-300" /> IELTS Listening
+          </div>
+        </div>
+      )}
+
+      {startGateRequired && !examStartedByStudent && (
+        <div className="relative z-[100] bg-[#F8FAFC] text-[#05162E] flex flex-col">
+          {/* Compact header */}
+          <div
+            className="h-[56px] sm:h-[64px] text-white px-4 sm:px-6 flex items-center justify-between shrink-0 border-b border-[#294b77]/40"
+            style={{ background: 'linear-gradient(to right, #294b77 0%, #294b77 100%)' }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <JawaafLogo isWhite className="h-7 sm:h-8 w-auto shrink-0" />
+              <div className="min-w-0">
+                <h2 className="truncate text-[13px] sm:text-[15px] font-black tracking-wide">{activeTest?.title || 'Listening Test'}</h2>
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-white/65 mt-0.5">
+                  Audio Readiness Check
+                  {(() => {
+                    try {
+                      const desc = activeTest?.description;
+                      if (desc && desc.trim().startsWith('{')) {
+                        const p = JSON.parse(desc);
+                        if (p.is_recently_asked && p.asked_date) {
+                          const d = new Date(`${p.asked_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                          return ` • Exam Date: ${d}`;
+                        }
+                      }
+                    } catch {}
+                    return '';
+                  })()}
+                </p>
+              </div>
+            </div>
+            <div className="hidden sm:flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[10px] sm:text-[11px] font-bold text-white/85">
+              <Headphones className="h-3 sm:h-4 w-3 sm:w-4 text-emerald-300" /> IELTS Listening
             </div>
           </div>
 
+          {/* Scrollable content — full screen questions below audio */}
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 md:px-10 md:py-10">
-            <div className="mx-auto grid w-full max-w-6xl gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-              <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8">
-                <div className="flex flex-col items-center text-center gap-5">
-                  <div className="h-20 w-20 rounded-2xl bg-[#EFF4FB] border border-[#2C4B78]/20 text-[#2C4B78] flex items-center justify-center shadow-sm">
-                    <Headphones className="h-10 w-10" />
+            <div className="mx-auto w-full max-w-6xl gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+              <section className="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5 md:p-6">
+                <div className="flex flex-col items-center text-center gap-3 sm:gap-4">
+                  <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-[#EFF4FB] border border-[#2C4B78]/20 text-[#2C4B78] flex items-center justify-center shadow-sm">
+                    <Headphones className="h-8 sm:h-10 w-8 sm:w-10" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">Before You Begin</p>
-                    <h1 className="mt-2 text-[26px] md:text-[32px] font-black text-[#05162E]">Listening Audio Check</h1>
-                    <p className="mt-3 max-w-2xl text-[14px] font-semibold leading-7 text-slate-500">
+                    <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Before You Begin</p>
+                    <h1 className="mt-1 sm:mt-2 text-[22px] sm:text-[26px] md:text-[32px] font-black text-[#05162E] leading-tight">Listening Audio Check</h1>
+                    <p className="mt-2 sm:mt-3 text-[12px] sm:text-[13px] font-semibold leading-relaxed text-slate-600">
                       Your exam will unlock only after the complete listening track is ready. Once you start, the recording plays continuously like the official computer-based test.
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-8 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5">
-                  <div className="flex items-start justify-between gap-4">
+                <div className="mt-3 sm:mt-4 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-3 sm:gap-4">
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Audio Status</p>
-                      <p className={`mt-1 text-[13px] font-black ${audioLoadError ? 'text-[#EE6055]' : audioReady ? 'text-[#2C4B78]' : 'text-[#1E3A6E]'}`}>
+                      <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400">Audio Status</p>
+                      <p className={`mt-1 text-[12px] sm:text-[13px] font-black ${audioLoadError ? 'text-[#EE6055]' : audioReady ? 'text-[#2C4B78]' : 'text-[#1E3A6E]'}`}>
                         {audioLoadError || (listeningAudioUrl ? audioLoadingMessage : 'Listening audio has not been uploaded.')}
                       </p>
                     </div>
-                    <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${audioReady ? 'bg-[#EFF4FB] text-[#2C4B78]' : audioLoadError ? 'bg-[#FFF3F2] text-[#EE6055]' : 'bg-[#EFF4FB] text-[#1E3A6E]'
+                    <div className={`h-8 sm:h-9 w-8 sm:w-9 rounded-xl flex items-center justify-center shrink-0 ${audioReady ? 'bg-[#EFF4FB] text-[#2C4B78]' : audioLoadError ? 'bg-[#FFF3F2] text-[#EE6055]' : 'bg-[#EFF4FB] text-[#1E3A6E]'
                       }`}>
-                      {listeningAudioUrl && !audioReady && !audioLoadError && <Loader2 className="h-4 w-4 animate-spin" />}
-                      {audioReady && <CheckCircle2 className="h-5 w-5" />}
-                      {audioLoadError && <ClipboardX className="h-5 w-5" />}
+                      {listeningAudioUrl && !audioReady && !audioLoadError && <Loader2 className="h-3 sm:h-4 w-3 sm:w-4 animate-spin" />}
+                      {audioReady && <CheckCircle2 className="h-3 sm:h-4 w-3 sm:w-4" />}
+                      {audioLoadError && <ClipboardX className="h-3 sm:h-4 w-3 sm:w-4" />}
                     </div>
                   </div>
-                  <div className="mt-4 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div className="mt-2 sm:mt-3 h-2 sm:h-2.5 rounded-full bg-slate-200 overflow-hidden">
                     <div
                       style={{ width: `${audioReady ? 100 : Math.max(audioProgress, 8)}%` }}
                       className="h-full bg-[#2C4B78] transition-all duration-300"
@@ -970,11 +992,11 @@ export default function ExamInterface() {
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-[#294b77]/15 bg-white p-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-3 sm:mt-4 rounded-2xl border border-[#294b77]/15 bg-white p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Headphone Check</p>
-                      <p className="mt-1 text-[13px] font-black text-[#05162E]">
+                      <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400">Headphone Check</p>
+                      <p className="mt-1 text-[12px] sm:text-[13px] font-black text-[#05162E]">
                         {audioCheckPlaying
                           ? 'Playing a 15-second audio sample...'
                           : audioCheckComplete
@@ -986,48 +1008,48 @@ export default function ExamInterface() {
                       type="button"
                       onClick={audioCheckPlaying ? () => stopAudioCheck(false) : startAudioCheck}
                       disabled={!audioReady}
-                      className="w-full sm:w-auto px-4 py-2.5 bg-[#EEF4FB] hover:bg-[#E5EEF9] disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-[#294b77] rounded-xl text-[12px] font-black flex items-center justify-center gap-2 border border-[#294b77]/10"
+                      className="w-full sm:w-auto px-3 sm:px-4 py-2 sm:py-2.5 bg-[#EEF4FB] hover:bg-[#E5EEF9] disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-[#294b77] rounded-xl text-[11px] sm:text-[12px] font-black flex items-center justify-center gap-1 sm:gap-1.5 border border-[#294b77]/10"
                     >
-                      {audioCheckPlaying ? <Volume2 className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                      {audioCheckPlaying ? <Volume2 className="h-3 sm:h-4 w-3 sm:w-4" /> : <Play className="h-3 sm:h-4 w-3 sm:w-4 fill-current" />}
                       {audioCheckPlaying ? 'Stop Check' : 'Play Audio Check'}
                     </button>
                   </div>
-                  <div className="mt-4 h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div className="mt-2 sm:mt-3 h-2 sm:h-2.5 rounded-full bg-slate-200 overflow-hidden">
                     <div
                       style={{ width: `${audioCheckProgress}%` }}
                       className="h-full bg-[#EE6055] transition-all duration-300"
                     />
                   </div>
-                  <p className="mt-2 text-[11px] font-bold text-slate-400">
+                  <p className="mt-2 text-[10px] sm:text-[11px] font-bold text-slate-500">
                     This check does not start the timer. The exam recording will restart from the beginning after Start Exam.
                   </p>
                 </div>
 
-                <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <div className="mt-3 sm:mt-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={handleStartExam}
                     disabled={!listeningAudioUrl || !audioReady}
-                    className="w-full sm:w-auto px-8 py-3 bg-[#2C4B78] hover:bg-[#1E3A6E] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-[13px] font-black flex items-center justify-center gap-2 shadow-sm shadow-[#2C4B78]/20"
+                    className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-3 bg-[#2C4B78] hover:bg-[#1E3A6E] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-[12px] sm:text-[13px] font-black flex items-center justify-center gap-1 sm:gap-2 shadow-sm shadow-[#2C4B78]/20"
                   >
-                    <Play className="h-4 w-4 fill-current" /> Start Exam
+                    <Play className="h-3 sm:h-4 w-3 sm:w-4 fill-current" /> Start Exam
                   </button>
-                  <p className="text-[11px] font-bold text-slate-400">The timer starts after this button is pressed.</p>
+                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-400">The timer starts after this button is pressed.</p>
                 </div>
               </section>
 
               <aside
-                className="text-white rounded-2xl border border-[#294b77]/30 shadow-sm p-6 md:p-7"
+                className="text-white rounded-2xl border border-[#294b77]/30 shadow-sm p-4 sm:p-5 md:p-6 lg:hidden"
                 style={{ background: 'linear-gradient(to right, #294b77 0%, #294b77 100%)' }}
               >
-                <div className="mb-6 flex items-center gap-3">
-                  <div className="h-10 w-1.5 rounded-full bg-[#EE6055]" />
+                <div className="mb-3 sm:mb-4 flex items-start gap-2">
+                  <div className="h-7 w-1 rounded-full bg-[#EE6055]" />
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#EE6055]">Listening Rules</p>
-                    <h3 className="mt-1 text-[20px] font-black">Terms and Conditions</h3>
+                    <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.18em] text-[#EE6055]">Listening Rules</p>
+                    <h3 className="mt-0.5 text-[15px] sm:text-[18px] font-black">Terms and Conditions</h3>
                   </div>
                 </div>
-                <div className="mt-5 space-y-4 text-[13px] font-semibold leading-6 text-slate-300">
+                <div className="mt-3 sm:mt-4 space-y-3 text-[11px] sm:text-[12px] font-semibold leading-5 text-slate-300">
                   {[
                     'The recording will play once only and will continue until it finishes.',
                     'Pause, rewind, forward, seeking, speed control, and download are disabled.',
@@ -1035,15 +1057,15 @@ export default function ExamInterface() {
                     'Check your headphones and system volume before pressing Start Exam.',
                     'Answer questions while the audio is playing. The section timer starts with the exam.',
                   ].map((rule, index) => (
-                    <div key={rule} className="grid grid-cols-[28px_1fr] gap-3">
-                      <span className="h-7 w-7 rounded-lg bg-[#2C4B78]/45 border border-white/10 text-[#EE6055] flex items-center justify-center text-[11px] font-black">
+                    <div key={rule} className="grid grid-cols-[24px_1fr] gap-2">
+                      <span className="h-6 w-6 rounded-lg bg-[#2C4B78]/45 border border-white/10 text-[#EE6055] flex items-center justify-center text-[10px] font-black">
                         {index + 1}
                       </span>
-                      <p>{rule}</p>
+                      <p className="leading-tight">{rule}</p>
                     </div>
                   ))}
                 </div>
-                <div className="mt-6 border-t border-white/10 pt-5 text-[12px] font-bold leading-6 text-slate-400">
+                <div className="mt-4 border-t border-white/10 pt-3 text-[10px] sm:text-[11px] font-bold leading-5 text-slate-400">
                   By starting the exam, you confirm that your audio device is ready and you understand the listening playback rules.
                 </div>
               </aside>
@@ -1283,18 +1305,18 @@ export default function ExamInterface() {
 
       {/* 2. Main CBT Split Screen Layout */}
       {activeSection?.type === 'listening' ? (
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F4F7FB] pb-24 lg:flex-row lg:overflow-hidden lg:pb-0">
-          {/* LEFT: Audio Deck Card */}
-          <div className="w-full lg:w-[44%] xl:w-[40%] flex-shrink-0 flex flex-col p-4 lg:p-6 lg:pr-3">
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-auto lg:h-[calc(100vh-140px)] sticky top-4">
-              {/* Top Navy Banner */}
-              <div className="bg-[#0B1E48] text-white px-5 py-3.5 flex items-center gap-3.5 shrink-0">
-                <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                  <Headphones className="h-4 w-4 text-white" />
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F4F7FB] pb-20 lg:flex-row lg:overflow-hidden lg:pb-0">
+          {/* LEFT: Audio Deck Card - compact on mobile */}
+          <div className="w-full lg:w-[44%] xl:w-[40%] flex-shrink-0 flex flex-col p-3 sm:p-4 lg:p-6 lg:pr-3">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-auto lg:h-[calc(100vh-156px)] sticky top-4">
+              {/* Top Navy Banner - compact on mobile */}
+              <div className="bg-[#0B1E48] text-white px-4 sm:px-5 py-2 sm:py-3 flex items-center gap-1 sm:gap-3 shrink-0">
+                <div className="w-7 sm:w-8 h-7 sm:h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
+                  <Headphones className="h-3 sm:h-4 w-3 sm:w-4 text-white" />
                 </div>
-                <div>
-                  <h3 className="font-bold text-[14px] text-white leading-tight">Listen and Answer</h3>
-                  <p className="text-[11px] text-blue-200/80 mt-0.5">You will hear a recording. Answer the questions on the right.</p>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-[12px] sm:text-[14px] text-white leading-tight">Listen and Answer</h3>
+                  <p className="text-[9px] sm:text-[10px] text-blue-200/80 mt-0.5">You will hear a recording. Answer questions below.</p>
                 </div>
               </div>
 
@@ -1329,13 +1351,13 @@ export default function ExamInterface() {
               />
 
               {/* Center Player Widget */}
-              <div className="px-5 pt-5 pb-3 flex flex-col items-center text-center">
-                <div className="relative flex items-center justify-center my-2">
-                  {/* Outer Pulsing Ring */}
-                  <div className={`w-36 h-36 rounded-full bg-[#EBF3FE] border border-blue-100 flex items-center justify-center transition-all duration-700 ${audioPlaying ? 'scale-105 animate-pulse' : ''}`}>
+              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 flex flex-col items-center text-center">
+                <div className="relative flex items-center justify-center my-1 sm:my-2">
+                  {/* Outer Pulsing Ring - compact on mobile */}
+                  <div className={`w-28 sm:w-36 h-28 sm:h-36 rounded-full bg-[#EBF3FE] border border-blue-100 flex items-center justify-center transition-all duration-700 ${audioPlaying ? 'scale-105 animate-pulse' : ''}`}>
                     {/* Middle Ring */}
-                    <div className="w-28 h-28 rounded-full bg-[#D7E7FC]/80 flex items-center justify-center">
-                      {/* Status / Play Button (Locked: Cannot Pause) */}
+                    <div className="w-20 sm:w-28 h-20 sm:h-28 rounded-full bg-[#D7E7FC]/80 flex items-center justify-center">
+                      {/* Status / Play Button */}
                       <button
                         type="button"
                         onClick={() => {
@@ -1343,26 +1365,26 @@ export default function ExamInterface() {
                             startLockedAudio();
                           }
                         }}
-                        className={`w-18 h-18 rounded-full bg-[#0D224A] text-white shadow-lg flex items-center justify-center transition-transform ${!audioPlaying ? 'hover:scale-105 active:scale-95 cursor-pointer' : 'cursor-default'
+                        className={`w-14 sm:w-16 h-14 sm:h-16 rounded-full bg-[#0D224A] text-white shadow-lg flex items-center justify-center transition-transform ${!audioPlaying ? 'hover:scale-105 active:scale-95 cursor-pointer' : 'cursor-default'
                           }`}
                         title={audioPlaying ? 'Audio Playing (Locked)' : 'Click to Start Audio'}
                       >
                         {audioPlaying ? (
-                          <Volume2 className="h-7 w-7 text-white animate-pulse" />
+                          <Volume2 className="h-4 sm:h-7 w-4 sm:w-7 text-white animate-pulse" />
                         ) : (
-                          <Play className="h-7 w-7 text-white fill-current ml-1" />
+                          <Play className="h-4 sm:h-7 w-4 sm:w-7 text-white fill-current ml-0.5 sm:ml-1" />
                         )}
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <p className="mt-1.5 text-[15px] font-bold text-[#0D224A] tracking-tight">
+                <p className="mt-1 sm:mt-1.5 text-[12px] sm:text-[15px] font-bold text-[#0D224A] tracking-tight leading-tight">
                   {audioPlaying ? 'Audio Playing...' : audioAutoplayBlocked ? 'Click to Start Audio' : 'Audio Ready'}
                 </p>
 
-                {/* Scrubber Progress Bar (Read-only: Cannot Seek or Rewind) */}
-                <div className="w-full max-w-xs mt-3.5 space-y-1.5 select-none">
+                {/* Scrubber Progress Bar - compact on mobile */}
+                <div className="w-full max-w-xs mt-2 sm:mt-3 space-y-1 select-none">
                   <div className="relative w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
                     <div
                       style={{ width: `${audioProgress}%` }}
