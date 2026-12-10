@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useExamStore } from '../store/examStore';
 import { useAuthStore } from '../store/authStore';
@@ -10,13 +10,15 @@ import { MultiSelectAnswerGroup, isMultiSelectAnswerGroup } from '../components/
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
 import { normalizePassageHtml } from '../utils/passageHtml';
 import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, isMatchingHeadingsQuestion, normalizeMatchingQuestionType, toRoman } from '../utils/matchingHeadings';
-import { applyHighlightTarget, getHighlightTarget, type HighlightTarget } from '../utils/textHighlighter';
+import { applyHighlightTarget, clearTextAnnotations, getAnnotationRange, getHighlightTarget, getPassageTextOffsetAtPoint, renderTextAnnotations, type HighlightTarget } from '../utils/textHighlighter';
+import { supabase } from '../services/supabase';
 import { resolveListeningAudioUrl } from '../utils/audioUrl';
 import JawaafLogo from '../components/JawaafLogo';
 import {
   Award, Timer, Flag, Save, CheckCircle2, Play, Pause, Headphones, Volume2,
   PenLine, ClipboardX, Loader2, ChevronUp, ChevronDown, ChevronRight,
-  RefreshCw, WifiOff, Maximize2, Minimize2, LogOut, Info, FileText, Clock
+  RefreshCw, WifiOff, Maximize2, Minimize2, LogOut, Info, FileText, Clock,
+  Wifi, Menu, StickyNote, Highlighter, X, ArrowLeft, ArrowRight
 } from 'lucide-react';
 
 type OrderedQuestionBlock = {
@@ -84,6 +86,61 @@ const buildOrderedQuestionBlocks = (questions: any[] = [], groupInstruction = ''
   });
 
   return blocks;
+};
+
+type ReadingPart = {
+  id: string;
+  title: string;
+  groups: any[];
+  passage: string;
+  imageUrl: string;
+  questions: any[];
+};
+
+const buildReadingParts = (sections: any[] = []): ReadingPart[] => {
+  const parts: ReadingPart[] = [];
+
+  sections.filter((section) => section?.type === 'reading').forEach((section) => {
+    const groups = [...(section.question_groups || [])].sort((a, b) => Number(a.order_no || 0) - Number(b.order_no || 0));
+    const sectionParts = new Map<string, ReadingPart>();
+
+    groups.forEach((group, groupIndex) => {
+      const passage = normalizePassageHtml(group.passage || '');
+      const partKey = passage ? `${section.id || 'reading'}:${passage}` : `${section.id || 'reading'}:empty`;
+      let part = sectionParts.get(partKey);
+
+      if (!part) {
+        const sectionTitle = String(section.title || '');
+        const groupTitle = String(group.title || '');
+        const title = /passage\s*\d/i.test(sectionTitle)
+          ? sectionTitle
+          : /passage\s*\d/i.test(groupTitle)
+            ? groupTitle
+            : '';
+        part = {
+          id: `${section.id || 'reading'}-${group.id || groupIndex}`,
+          title,
+          groups: [],
+          passage,
+          imageUrl: group.image_url || '',
+          questions: [],
+        };
+        sectionParts.set(partKey, part);
+      }
+
+      part.groups.push(group);
+      part.questions.push(...(group.questions || []));
+      if (!part.imageUrl && group.image_url) part.imageUrl = group.image_url;
+    });
+
+    parts.push(...sectionParts.values());
+  });
+
+  return parts.map((part, index) => ({
+    ...part,
+    title: part.title || `Reading Passage ${index + 1}`,
+    questions: part.questions.sort((a, b) => Number(a.question_number || 0) - Number(b.question_number || 0)),
+  }));
 };
 
 const QuestionInstructionCard = ({ instruction }: { instruction: string }) => {
@@ -157,6 +214,7 @@ export default function ExamInterface() {
   const [reconnectMessage, setReconnectMessage] = useState('');
   const internalClipboardRef = useRef<{ text: string; taskId: string | null } | null>(null);
   const ensureFreshSession = useAuthStore((state) => state.ensureFreshSession);
+  const testTakerId = useAuthStore((state) => state.user?.id);
 
   // Mobile detection for warning banner (does NOT block access)
   const [isMobileDevice, setIsMobileDevice] = useState(false);
@@ -570,6 +628,10 @@ export default function ExamInterface() {
     })),
     [activeGroups]
   );
+  const readingParts = useMemo(
+    () => buildReadingParts(activeTest?.sections || []),
+    [activeTest?.sections]
+  );
 
   useEffect(() => {
     if (!activeQuestionId && sectionQuestions.length > 0) {
@@ -949,6 +1011,28 @@ export default function ExamInterface() {
     : isFullMock
       ? 'Final Submit'
       : 'Submit Test';
+
+  if (activeSection?.type === 'reading') {
+    return (
+      <ReadingExamWorkspace
+        testTitle={activeTest.title}
+        testTakerId={testTakerId || attemptId || 'Guest'}
+        attemptId={attemptId || 'demo'}
+        parts={readingParts}
+        answers={answers}
+        activeQuestionId={activeQuestionId}
+        onActivateQuestion={setActiveQuestionId}
+        onAnswer={setAnswer}
+        onPasteText={handleReadingAnswerPaste}
+        passageRef={passageRef}
+        timeRemaining={isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining}
+        autosaveStatus={autosaveStatus}
+        onSubmit={handleSubmit}
+        isSubmitting={isSubmitting || isAdvancingSection}
+        formatTime={formatTime}
+      />
+    );
+  }
 
   return (
     <div
@@ -2212,13 +2296,14 @@ const MatchingHeadingsGroup = ({
   if (!headingQuestion || headingQuestions.length === 0) return null;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+    <div className="space-y-5">
       <MatchingHeadingsList questions={questions} instruction={instruction} />
 
-      <div className="mt-5 grid gap-2">
+      <div className="grid gap-3">
         {headingQuestions.map((question) => (
           <div
             key={question.id}
+            id={`question-${question.id}`}
             className="grid grid-cols-[44px_minmax(120px,1fr)_104px] sm:grid-cols-[48px_minmax(150px,1fr)_120px] items-center gap-3 py-1.5"
             onClick={() => onActivateQuestion(question.id)}
           >
@@ -2239,5 +2324,713 @@ const MatchingHeadingsGroup = ({
         ))}
       </div>
     </div>
+  );
+};
+
+type ReadingExamWorkspaceProps = {
+  testTitle: string;
+  testTakerId: string;
+  attemptId: string;
+  parts: ReadingPart[];
+  answers: Record<string, any>;
+  activeQuestionId: string | null;
+  onActivateQuestion: (questionId: string | null) => void;
+  onAnswer: (questionId: string, value: any) => void;
+  onPasteText: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  passageRef: React.RefObject<HTMLDivElement | null>;
+  timeRemaining: number;
+  autosaveStatus: string;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  formatTime: (seconds: number) => string;
+};
+
+type PassageClickHandler = (event: React.MouseEvent<HTMLDivElement>) => void;
+
+const ReadingPassageText = React.memo(({ passage, passageId, clickHandlerRef }: { passage: string; passageId: string; clickHandlerRef: React.MutableRefObject<PassageClickHandler> }) => (
+  <div
+    data-annotation-root-id={passageId}
+    className="ielts-passage mx-auto max-w-3xl select-text font-sans text-[16px] leading-[1.62] text-black sm:text-[17px]"
+    onClick={(event) => clickHandlerRef.current(event)}
+    dangerouslySetInnerHTML={{ __html: passage }}
+  />
+));
+
+const NoteSelectedText = ({ text, partNumber, expanded, active, onToggle }: { text: string; partNumber: number; expanded: boolean; active: boolean; onToggle: () => void }) => {
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [canExpand, setCanExpand] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = textRef.current;
+    if (!element || expanded) return;
+    const measure = () => setCanExpand(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [text, expanded]);
+
+  return (
+    <>
+      <p ref={textRef} className={`mb-1 break-words text-sm leading-6 ${!expanded ? 'line-clamp-4' : ''} ${active ? 'text-white' : 'text-slate-900'}`}>
+        <strong className="mr-2">Part {partNumber || '—'}</strong>
+        <em>{text}</em>
+      </p>
+      {canExpand && (
+        <button type="button" onClick={(event) => { event.stopPropagation(); onToggle(); }} className={`mb-3 text-sm ${active ? 'text-white' : 'text-[#064b88]'}`}>
+          {expanded ? 'Show less' : 'Show more'}
+        </button>
+      )}
+    </>
+  );
+};
+
+type ReadingAnnotation = {
+  id: string;
+  partId: string;
+  rootId: string;
+  type: 'highlight' | 'note';
+  selectedText: string;
+  anchor: HighlightTarget;
+  content: string;
+  createdAt: string;
+};
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const ReadingExamWorkspace = ({
+  testTitle,
+  testTakerId,
+  attemptId,
+  parts,
+  answers,
+  activeQuestionId,
+  onActivateQuestion,
+  onAnswer,
+  onPasteText,
+  passageRef,
+  timeRemaining,
+  autosaveStatus,
+  onSubmit,
+  isSubmitting,
+  formatTime,
+}: ReadingExamWorkspaceProps) => {
+  const [activePartIndex, setActivePartIndex] = useState(0);
+  const [splitPercent, setSplitPercent] = useState(50);
+  const [isResizing, setIsResizing] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<'passage' | 'questions'>('passage');
+  const [isOnline, setIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(() => new Set());
+  const [annotations, setAnnotations] = useState<ReadingAnnotation[]>([]);
+  const [selectionToolbar, setSelectionToolbar] = useState<{ target: HighlightTarget; text: string; partId: string; left: number; top: number } | null>(null);
+  const [annotationSaveState, setAnnotationSaveState] = useState<'saved' | 'saving' | 'local' | 'error'>('saved');
+  const [annotationsLoadedForAttempt, setAnnotationsLoadedForAttempt] = useState<string | null>(null);
+  const selectionRef = useRef<{ target: HighlightTarget; text: string; partId: string } | null>(null);
+  const knownAnnotationIds = useRef<Set<string>>(new Set());
+  const locallyDeletedAnnotationIds = useRef<Set<string>>(new Set());
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const annotationsRef = useRef<ReadingAnnotation[]>([]);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const questionPanelRef = useRef<HTMLDivElement>(null);
+  const notesListRef = useRef<HTMLDivElement>(null);
+  const pendingNoteNavigation = useRef<ReadingAnnotation | null>(null);
+  const passageNoteClickRef = useRef<PassageClickHandler>(() => undefined);
+  const activePart = parts[activePartIndex];
+  const questions = activePart?.questions || [];
+  const allQuestions = parts.flatMap((part) => part.questions);
+  const activeGlobalQuestionIndex = allQuestions.findIndex((question) => question.id === activeQuestionId);
+  const firstQuestionNumber = questions[0]?.question_number ?? '—';
+  const lastQuestionNumber = questions[questions.length - 1]?.question_number ?? '—';
+  const answeredCount = questions.filter((question: any) => {
+    const answer = answers[question.id];
+    return Array.isArray(answer) ? answer.some((item) => String(item || '').trim()) : String(answer ?? '').trim().length > 0;
+  }).length;
+  const notes = annotations.filter((item) => item.type === 'note').sort((a, b) => {
+    const partDifference = parts.findIndex((part) => part.id === a.partId) - parts.findIndex((part) => part.id === b.partId);
+    return partDifference || a.anchor.start - b.anchor.start || a.createdAt.localeCompare(b.createdAt);
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadAnnotations = async () => {
+      const localKey = `jawaaf-reading-annotations:${attemptId}`;
+      const deletedKey = `${localKey}:deleted`;
+      let cached: ReadingAnnotation[] = [];
+      let localChangesPending = false;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(localKey) || '[]');
+        if (Array.isArray(parsed)) cached = parsed as ReadingAnnotation[];
+        const deleted = JSON.parse(localStorage.getItem(deletedKey) || '[]');
+        locallyDeletedAnnotationIds.current = new Set(Array.isArray(deleted) ? deleted.map(String) : []);
+        localChangesPending = localStorage.getItem(`${localKey}:pending`) === 'true';
+      } catch {
+        cached = [];
+        locallyDeletedAnnotationIds.current = new Set();
+      }
+      if (!cancelled) {
+        annotationsRef.current = cached;
+        setAnnotations(cached);
+      }
+      if (attemptId === 'demo') {
+        if (!cancelled) { setAnnotationsLoadedForAttempt(attemptId); setAnnotationSaveState('local'); }
+        return;
+      }
+      if (!UUID_PATTERN.test(attemptId)) {
+        if (!cancelled) { setAnnotationsLoadedForAttempt(attemptId); setAnnotationSaveState('local'); }
+        return;
+      }
+      const { data, error } = await supabase.from('reading_annotations').select('*').eq('attempt_id', attemptId).order('created_at', { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        console.warn('Could not load Reading annotations; using this device’s saved copy.', error);
+        try { localStorage.setItem(`${localKey}:pending`, 'true'); } catch { /* Local cache write reports storage availability. */ }
+        setAnnotationsLoadedForAttempt(attemptId);
+        setAnnotationSaveState('local');
+        return;
+      }
+      const remote = (data || []).map((row: any) => ({ id: row.id, partId: row.part_id, rootId: row.content_root_id, type: row.annotation_type, selectedText: row.selected_text, anchor: row.anchor, content: row.note_content || '', createdAt: row.created_at } as ReadingAnnotation));
+      knownAnnotationIds.current = new Set(remote.map((item) => item.id));
+      const merged = new Map(remote.map((item) => [item.id, item]));
+      for (const item of annotationsRef.current) {
+        if (localChangesPending || !merged.has(item.id)) merged.set(item.id, item);
+      }
+      for (const id of locallyDeletedAnnotationIds.current) merged.delete(id);
+      const next = [...merged.values()];
+      annotationsRef.current = next;
+      setAnnotations(next);
+      setAnnotationsLoadedForAttempt(attemptId);
+      setAnnotationSaveState('saved');
+    };
+    void loadAnnotations();
+    return () => { cancelled = true; };
+  }, [attemptId]);
+
+  useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
+
+  useEffect(() => {
+    if (annotationsLoadedForAttempt !== attemptId) return;
+    const localKey = `jawaaf-reading-annotations:${attemptId}`;
+    let localSaved = true;
+    try {
+      localStorage.setItem(localKey, JSON.stringify(annotations));
+      localStorage.setItem(`${localKey}:deleted`, JSON.stringify([...locallyDeletedAnnotationIds.current]));
+      localStorage.setItem(`${localKey}:pending`, 'true');
+    } catch (error) {
+      localSaved = false;
+      console.error('Could not save Reading annotations on this device.', error);
+    }
+    if (attemptId === 'demo' || !UUID_PATTERN.test(attemptId) || !isOnline) {
+      setAnnotationSaveState(localSaved ? 'local' : 'error');
+      return;
+    }
+    setAnnotationSaveState('saving');
+    const timer = window.setTimeout(() => {
+      const snapshot = annotationsRef.current;
+      const currentIds = new Set(snapshot.map((annotation) => annotation.id));
+      saveQueue.current = saveQueue.current.then(async () => {
+        const removed = [...new Set([
+          ...[...knownAnnotationIds.current].filter((id) => !currentIds.has(id)),
+          ...locallyDeletedAnnotationIds.current,
+        ])];
+        if (removed.length) {
+          const { error } = await supabase.from('reading_annotations').delete().eq('attempt_id', attemptId).in('id', removed);
+          if (error) throw error;
+          removed.forEach((id) => knownAnnotationIds.current.delete(id));
+          removed.forEach((id) => locallyDeletedAnnotationIds.current.delete(id));
+        }
+        if (snapshot.length) {
+          const rows = snapshot.map((annotation) => ({ id: annotation.id, attempt_id: attemptId, part_id: annotation.partId, content_root_id: annotation.rootId, annotation_type: annotation.type, selected_text: annotation.selectedText, anchor: annotation.anchor, note_content: annotation.content, updated_at: new Date().toISOString() }));
+          const { error } = await supabase.from('reading_annotations').upsert(rows, { onConflict: 'id' });
+          if (error) throw error;
+          snapshot.forEach((annotation) => knownAnnotationIds.current.add(annotation.id));
+        }
+        try { localStorage.setItem(`${localKey}:deleted`, JSON.stringify([...locallyDeletedAnnotationIds.current])); } catch { /* Supabase save already succeeded. */ }
+        try { localStorage.setItem(`${localKey}:pending`, 'false'); } catch { /* The synced data remains safe in Supabase. */ }
+        setAnnotationSaveState('saved');
+      }).catch((error) => {
+        console.warn('Could not sync Reading annotations to Supabase; the device copy is retained.', error);
+        setAnnotationSaveState(localSaved ? 'local' : 'error');
+      });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [annotations, annotationsLoadedForAttempt, attemptId, isOnline]);
+
+  // React replaces the passage's dangerouslySetInnerHTML subtree on renders, so
+  // reapply saved marks after every commit (before paint) rather than only when
+  // annotations or the active part changes. The helper is idempotent per anchor.
+  useLayoutEffect(() => {
+    const roots = [...document.querySelectorAll<HTMLElement>('[data-annotation-root-id]')];
+    renderTextAnnotations(roots, annotations.filter((item) => item.partId === activePart?.id));
+  });
+
+  useLayoutEffect(() => {
+    const note = pendingNoteNavigation.current;
+    if (!note || note.partId !== activePart?.id) return;
+    const didScroll = scrollPassageToNote(note);
+    if (didScroll) pendingNoteNavigation.current = null;
+  }, [activePart?.id, activePartIndex, annotations, passageRef]);
+
+  const scrollPassageToNote = (note: ReadingAnnotation) => {
+    const root = [...document.querySelectorAll<HTMLElement>('[data-annotation-root-id]')]
+      .find((candidate) => candidate.dataset.annotationRootId === note.rootId);
+    const range = root ? getAnnotationRange(note.anchor, root) : null;
+    const panel = passageRef.current;
+    if (!range || !panel) return false;
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    const panelRect = panel.getBoundingClientRect();
+    const top = panel.scrollTop + rect.top - panelRect.top - 72;
+    panel.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    return true;
+  };
+
+  useEffect(() => () => clearTextAnnotations(), []);
+
+  useEffect(() => {
+    const updateOnline = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeQuestionId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const questionElement = document.getElementById(`question-${activeQuestionId}`);
+      if (questionElement && questionPanelRef.current?.contains(questionElement)) {
+        questionElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeQuestionId, activePartIndex]);
+
+  const selectPart = (index: number) => {
+    const nextPart = parts[index];
+    if (!nextPart) return;
+    if (passageRef.current) passageRef.current.scrollTop = 0;
+    if (questionPanelRef.current) questionPanelRef.current.scrollTop = 0;
+    setActivePartIndex(index);
+    onActivateQuestion(nextPart.questions[0]?.id || null);
+    setMobilePanel('passage');
+  };
+
+  const selectQuestion = (questionId: string) => {
+    onActivateQuestion(questionId);
+    setMobilePanel('questions');
+  };
+
+  const scrollNotesToCard = (noteId: string) => {
+    window.requestAnimationFrame(() => {
+      const list = notesListRef.current;
+      const card = document.getElementById(`reading-note-${noteId}`);
+      if (!list || !card || !list.contains(card)) return;
+      const listRect = list.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      list.scrollTo({ top: list.scrollTop + cardRect.top - listRect.top - 12, behavior: 'smooth' });
+    });
+  };
+
+  const navigateToNote = (note: ReadingAnnotation) => {
+    const partIndex = parts.findIndex((part) => part.id === note.partId);
+    if (partIndex < 0) return;
+    setActiveNoteId(note.id);
+    setNotesOpen(true);
+    setMobilePanel('passage');
+    pendingNoteNavigation.current = note;
+    if (partIndex !== activePartIndex) {
+      setActivePartIndex(partIndex);
+      onActivateQuestion(parts[partIndex].questions[0]?.id || null);
+    } else {
+      window.requestAnimationFrame(() => { scrollPassageToNote(note); });
+    }
+    scrollNotesToCard(note.id);
+  };
+
+  const activateNoteFromPassage = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!activePart) return;
+    const root = [...document.querySelectorAll<HTMLElement>('[data-annotation-root-id]')]
+      .find((candidate) => candidate.dataset.annotationRootId === activePart.groups[0]?.id || candidate.dataset.annotationRootId === activePart.id);
+    if (!root) return;
+    const offset = getPassageTextOffsetAtPoint(root, event.clientX, event.clientY);
+    if (offset === null) return;
+    const note = annotations.filter((item) => item.type === 'note' && item.partId === activePart.id && item.rootId === root.dataset.annotationRootId)
+      .filter((item) => offset >= item.anchor.start && offset <= item.anchor.end)
+      .sort((a, b) => (a.anchor.end - a.anchor.start) - (b.anchor.end - b.anchor.start))[0];
+    if (note) navigateToNote(note);
+  };
+  passageNoteClickRef.current = activateNoteFromPassage;
+
+  const navigateQuestion = (direction: -1 | 1) => {
+    const nextQuestion = allQuestions[activeGlobalQuestionIndex + direction];
+    if (!nextQuestion) return;
+    const nextPartIndex = parts.findIndex((part) => part.questions.some((question) => question.id === nextQuestion.id));
+    if (nextPartIndex !== activePartIndex) setActivePartIndex(nextPartIndex);
+    onActivateQuestion(nextQuestion.id);
+    setMobilePanel('questions');
+  };
+
+  const handleDividerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsResizing(true);
+  };
+
+  const handleDividerPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!isResizing || !workspaceRef.current) return;
+    const bounds = workspaceRef.current.getBoundingClientRect();
+    const nextPercent = ((event.clientX - bounds.left) / bounds.width) * 100;
+    setSplitPercent(Math.max(30, Math.min(70, nextPercent)));
+  };
+
+  const stopResizing = () => setIsResizing(false);
+  const captureTextSelection = () => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.toString().trim() || !selection.rangeCount) {
+      setSelectionToolbar(null);
+      selectionRef.current = null;
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const startElement = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+    const endElement = range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement;
+    const root = startElement?.closest<HTMLElement>('[data-annotation-root-id]');
+    if (!root || !endElement || !root.contains(endElement)) {
+      setSelectionToolbar(null);
+      selectionRef.current = null;
+      return;
+    }
+    const target = getHighlightTarget(range, root);
+    if (!target) {
+      setSelectionToolbar(null);
+      selectionRef.current = null;
+      return;
+    }
+    const bounds = range.getBoundingClientRect();
+    const left = Math.max(90, Math.min(window.innerWidth - 90, bounds.left + bounds.width / 2));
+    const top = Math.max(68, Math.min(window.innerHeight - 90, bounds.top - 54));
+    const value = { target, text: selection.toString(), partId: activePart.id };
+    selectionRef.current = value;
+    setSelectionToolbar({ ...value, left, top });
+  };
+  const addAnnotation = (type: ReadingAnnotation['type']) => {
+    const selected = selectionRef.current;
+    if (!selected) return;
+    if (type === 'highlight') {
+      const existing = annotations.find((item) => item.type === 'highlight'
+        && item.partId === selected.partId
+        && item.rootId === selected.target.passageId
+        && item.anchor.start === selected.target.start
+        && item.anchor.end === selected.target.end
+        && item.selectedText === selected.text);
+      if (existing) {
+        setAnnotations((current) => current.filter((item) => item.id !== existing.id));
+        setSelectionToolbar(null);
+        selectionRef.current = null;
+        window.getSelection()?.removeAllRanges();
+        return;
+      }
+    }
+    const annotation: ReadingAnnotation = {
+      id: crypto.randomUUID(), partId: selected.partId, rootId: selected.target.passageId,
+      type, selectedText: selected.text, anchor: selected.target, content: '', createdAt: new Date().toISOString(),
+    };
+    setAnnotations((current) => [...current, annotation]);
+    if (type === 'note') {
+      setNotesOpen(true);
+      setActiveNoteId(annotation.id);
+    }
+    setSelectionToolbar(null);
+    selectionRef.current = null;
+    window.getSelection()?.removeAllRanges();
+  };
+  const updateNote = (id: string, content: string) => setAnnotations((current) => current.map((item) => item.id === id ? { ...item, content } : item));
+  const deleteNote = (id: string) => {
+    locallyDeletedAnnotationIds.current.add(id);
+    try { localStorage.setItem(`jawaaf-reading-annotations:${attemptId}:deleted`, JSON.stringify([...locallyDeletedAnnotationIds.current])); } catch { /* Reported by the next local backup attempt. */ }
+    setAnnotations((current) => current.filter((item) => item.id !== id));
+  };
+  const getAnswerState = (question: any) => {
+    const answer = answers[question.id];
+    return Array.isArray(answer)
+      ? answer.some((item) => String(item || '').trim())
+      : String(answer ?? '').trim().length > 0;
+  };
+
+  return (
+    <main data-reading-attempt-id={attemptId} onMouseUp={captureTextSelection} onKeyUp={captureTextSelection} className={`fixed inset-0 z-50 flex h-[100dvh] w-full flex-row overflow-hidden bg-white text-[#111827] ${isResizing ? 'select-none' : ''}`}>
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <header className="relative z-30 flex h-[56px] shrink-0 items-center justify-between border-b border-[#c8c8c8] bg-white px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+          <JawaafLogo className="h-8 w-auto max-w-[104px] shrink-0" />
+          <div className="min-w-0 border-l border-slate-200 pl-3 sm:pl-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Test taker ID</p>
+            <p className="max-w-[150px] truncate text-[11px] font-semibold text-slate-800 sm:max-w-[240px] sm:text-xs">{String(testTakerId).slice(-12).toUpperCase()}</p>
+          </div>
+          <span className="hidden max-w-[220px] truncate text-xs font-medium text-slate-500 xl:block">{testTitle}</span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div className="hidden items-center gap-2 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 sm:flex" title={autosaveStatus === 'error' || !isOnline ? 'Connection needs attention' : autosaveStatus === 'saving' ? 'Saving answers' : 'Connected'}>
+            {isOnline && autosaveStatus !== 'error' ? <Wifi className="h-5 w-5 text-slate-700" /> : <WifiOff className="h-5 w-5 text-rose-600" />}
+            <span>{autosaveStatus === 'saving' ? 'Saving' : autosaveStatus === 'error' ? 'Offline' : isOnline ? 'Connected' : 'Offline'}</span>
+          </div>
+          <div className="rounded-md border border-slate-300 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-slate-800 sm:px-3 sm:text-sm" aria-label={`Time remaining ${formatTime(timeRemaining)}`}>
+            {formatTime(timeRemaining)}
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotesOpen((open) => !open)}
+            title="Open private notes"
+            aria-label="Toggle private notes"
+            aria-pressed={notesOpen}
+            className={`flex h-9 w-9 items-center justify-center rounded-md ${notesOpen ? 'bg-slate-100 text-[#294b77]' : 'text-slate-500 hover:bg-slate-100'}`}
+          >
+            <StickyNote className="h-5 w-5" />
+          </button>
+          <div className="relative">
+            <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Examination menu" aria-expanded={menuOpen} className="flex h-9 w-9 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100">
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 top-11 z-50 w-48 border border-slate-200 bg-white p-2 shadow-lg">
+                <p className="px-2 py-1.5 text-[11px] font-semibold text-slate-500">{autosaveStatus === 'saving' ? 'Saving answers…' : autosaveStatus === 'saved' ? 'Answers saved' : 'Exam in progress'}</p>
+                <button type="button" disabled={isSubmitting} onClick={onSubmit} className="mt-1 w-full rounded px-2 py-2 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">End reading test</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <section className="z-10 shrink-0 border-b border-[#d1d1d1] bg-[#f1f2ec] px-4 py-2 sm:px-6 sm:py-2.5" aria-live="polite">
+        <h1 className="text-sm font-bold text-black sm:text-base">Part {activePartIndex + 1}</h1>
+        <p className="mt-0.5 text-[13px] leading-5 text-black sm:text-[15px]">
+          Read the text and answer questions {firstQuestionNumber}–{lastQuestionNumber}.
+        </p>
+      </section>
+
+      <div className="flex shrink-0 border-b border-slate-200 bg-white p-1.5 md:hidden" role="tablist" aria-label="Reading panel">
+        {(['passage', 'questions'] as const).map((panel) => (
+          <button key={panel} type="button" role="tab" aria-selected={mobilePanel === panel} onClick={() => setMobilePanel(panel)} className={`min-h-9 flex-1 rounded px-3 text-xs font-bold capitalize ${mobilePanel === panel ? 'bg-[#294b77] text-white' : 'text-slate-600'}`}>
+            {panel === 'passage' ? 'Passage' : `Questions (${answeredCount}/${questions.length})`}
+          </button>
+        ))}
+      </div>
+
+      <section
+        ref={workspaceRef}
+        className="relative flex min-h-0 flex-1 overflow-hidden md:grid"
+        style={{ gridTemplateColumns: `minmax(0, ${splitPercent}fr) 12px minmax(0, ${100 - splitPercent}fr)` }}
+        aria-label="Reading examination workspace"
+      >
+        <article className={`${mobilePanel === 'passage' ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-col overflow-hidden border-r border-slate-200 md:flex`}>
+          <div ref={passageRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 md:px-7 md:py-6">
+            <h2 className="mx-auto mb-5 max-w-3xl border-b border-slate-200 pb-3 text-lg font-bold leading-6 text-black sm:text-xl">{activePart?.title || `Reading Passage ${activePartIndex + 1}`}</h2>
+            {activePart?.imageUrl && <img src={activePart.imageUrl} alt={`${activePart.title} illustration`} className="mx-auto mb-5 h-auto max-w-full" />}
+            {activePart?.passage ? (
+              <ReadingPassageText passage={activePart.passage} passageId={activePart.groups[0]?.id || activePart.id} clickHandlerRef={passageNoteClickRef} />
+            ) : (
+              <p className="mx-auto max-w-3xl text-sm text-slate-500">No passage text has been added for this part.</p>
+            )}
+          </div>
+        </article>
+
+        <button
+          type="button"
+          aria-label="Resize passage and question panels"
+          title="Drag to resize panels"
+          onPointerDown={handleDividerPointerDown}
+          onPointerMove={handleDividerPointerMove}
+          onPointerUp={stopResizing}
+          onPointerCancel={stopResizing}
+          className="group relative z-10 hidden h-full w-3 cursor-col-resize touch-none items-center justify-center bg-[#eeeeee] hover:bg-slate-300 md:flex"
+        >
+          <span className="absolute inset-y-0 w-px bg-slate-300 group-hover:bg-[#294b77]" />
+          <span className="relative flex h-10 w-2 items-center justify-center rounded-full bg-slate-400 group-hover:bg-[#294b77]" />
+        </button>
+
+        <section className={`${mobilePanel === 'questions' ? 'flex' : 'hidden'} relative min-h-0 min-w-0 flex-col overflow-hidden bg-white md:flex`} aria-label="Questions">
+          <div ref={questionPanelRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-5 sm:px-6 md:px-7 md:py-6">
+            <div className="mx-auto max-w-3xl">
+              {activePart?.groups.map((group: any, groupIndex: number) => {
+                const sortedQuestions = [...(group.questions || [])].sort((a: any, b: any) => Number(a.question_number || 0) - Number(b.question_number || 0));
+                const first = sortedQuestions[0]?.question_number;
+                const last = sortedQuestions[sortedQuestions.length - 1]?.question_number;
+                const range = first && last ? (first === last ? `Question ${first}` : `Questions ${first}–${last}`) : group.title || 'Question group';
+                return (
+                  <section key={group.id || groupIndex} className="mb-8 border-b border-slate-200 pb-7 last:border-b-0">
+                    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-[16px] font-bold text-black">{group.title || range}</h3>
+                      {first && last && <span className="text-xs font-semibold text-slate-500">{range}</span>}
+                    </div>
+                    {buildOrderedQuestionBlocks(sortedQuestions, group.instruction || '', 'reading').map((block) => {
+                      if (block.kind === 'summary') {
+                        return (
+                          <div key={block.id} className="mb-6 scroll-mt-4">
+                            <SummaryCompletionGroup questions={block.questions} values={answers} onChange={onAnswer} mode="light" onActivateQuestion={onActivateQuestion} groupInstruction={group.instruction || ''} onPasteText={onPasteText} />
+                          </div>
+                        );
+                      }
+
+                      if (block.kind === 'matching' && getMatchingHeadingQuestion(block.questions, block.instruction || group.instruction || '')) {
+                        return (
+                          <div key={block.id} className="mb-6 scroll-mt-4">
+                            <MatchingHeadingsGroup questions={block.questions} instruction={block.instruction || group.instruction || ''} answers={answers} onAnswer={onAnswer} onActivateQuestion={onActivateQuestion} />
+                          </div>
+                        );
+                      }
+
+                      if (isMultiSelectAnswerGroup(block.questions)) {
+                        return (
+                          <div key={block.id} className="mb-6 scroll-mt-4">
+                            <MultiSelectAnswerGroup questions={block.questions} instruction={block.instruction} values={answers} onChange={onAnswer} onActivateQuestion={onActivateQuestion} />
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div key={block.id} className="mb-6">
+                          {block.instruction && <div className="mb-4 text-sm leading-6 text-slate-800">{renderFormattedText(block.instruction, `reading-instruction-${block.id}`)}</div>}
+                          {block.questions.map((question: any) => (
+                            <div key={question.id} id={`question-${question.id}`} onFocus={() => onActivateQuestion(question.id)} onClick={() => onActivateQuestion(question.id)} className={`mb-5 scroll-mt-4 border-l-2 py-2 pl-3 transition-colors sm:pl-4 ${activeQuestionId === question.id ? 'border-[#294b77]' : 'border-transparent'}`}>
+                              <div className="mb-3 flex items-start gap-3 text-[15px] leading-6 text-black">
+                                <span className="shrink-0 font-bold">{question.question_number}.</span>
+                                <div data-annotation-root-id={`question-${question.id}`} className="min-w-0 flex-1">{renderFormattedBlockText(question.question_text, `reading-question-${question.id}`)}</div>
+                              </div>
+                              <div className="pl-7 sm:pl-8">
+                                <QuestionRenderer question={question} value={answers[question.id]} onChange={(value) => onAnswer(question.id, value)} mode="light" onPasteText={onPasteText} />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })}
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+          <div className="z-20 flex h-12 shrink-0 items-center justify-end gap-1.5 border-t border-slate-100 bg-white px-3" aria-label="Question navigation">
+            <button type="button" onClick={() => navigateQuestion(-1)} disabled={activeGlobalQuestionIndex <= 0} aria-label="Previous question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-[#4b4b4b] text-white hover:bg-[#333] disabled:cursor-not-allowed disabled:opacity-40">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => navigateQuestion(1)} disabled={activeGlobalQuestionIndex < 0 || activeGlobalQuestionIndex >= allQuestions.length - 1} aria-label="Next question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-black text-white hover:bg-[#222] disabled:cursor-not-allowed disabled:opacity-40">
+              <ArrowRight className="h-5 w-5" />
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <footer className="z-20 flex h-[62px] shrink-0 items-center gap-1 border-t border-[#c8c8c8] bg-[#f8f8f8] px-2 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-4" aria-label="Reading question and part navigation">
+        <nav className="grid min-w-0 flex-1 grid-cols-3 items-center overflow-hidden whitespace-nowrap" aria-label="Reading parts">
+          {parts.map((part, index) => {
+            const partAnswered = part.questions.filter((question: any) => getAnswerState(question)).length;
+            const active = activePartIndex === index;
+            return (
+              <div key={part.id} className="flex h-[52px] min-w-0 items-center justify-center border-r border-slate-200 px-1.5 last:border-r-0 sm:px-2">
+                {active ? (
+                  <div className="flex w-full min-w-0 items-center justify-center gap-1">
+                    <div className="flex shrink-0 flex-col items-center leading-tight">
+                      <span className="text-[10px] font-bold text-black sm:text-xs">Part {index + 1}</span>
+                      <span className="mt-0.5 text-[9px] text-slate-500">{partAnswered} of {part.questions.length}</span>
+                    </div>
+                    <div className="flex min-w-0 flex-1 items-center justify-center gap-0 overflow-x-auto" aria-label={`Part ${index + 1} question navigator`}>
+                      {part.questions.map((question: any) => {
+                        const answered = getAnswerState(question);
+                        const current = question.id === activeQuestionId;
+                        return (
+                          <div key={question.id} className="flex shrink-0 flex-col items-center gap-0.5">
+                            <span aria-hidden="true" className={`h-[3px] w-4 sm:w-[18px] ${answered ? 'bg-[#258a2c]' : 'bg-[#d5d5d5]'}`} />
+                            <button type="button" onClick={() => selectQuestion(question.id)} aria-current={current ? 'location' : undefined} aria-label={`Question ${question.question_number}${answered ? ', answered' : ', unanswered'}`} className={`flex h-7 min-w-7 items-center justify-center rounded-sm px-1 text-[11px] font-medium tabular-nums sm:text-xs ${current ? 'border-2 border-[#3f91d0] bg-white text-slate-900' : 'border border-transparent text-slate-800 hover:border-slate-300'}`}>
+                              {question.question_number}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => selectPart(index)} aria-current={undefined} className="flex min-w-0 items-center justify-center gap-1.5 text-[10px] text-slate-700 hover:text-[#1E3A6E] sm:gap-2 sm:text-xs">
+                    <span className="font-medium">Part {index + 1}</span><span className="text-slate-500">{partAnswered} of {part.questions.length}</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        <button type="button" onClick={onSubmit} disabled={isSubmitting} aria-label="End test" className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#eeeeee] text-slate-700 hover:bg-slate-200 disabled:cursor-wait disabled:opacity-60">
+          {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+        </button>
+      </footer>
+      </div>
+
+      {notesOpen && (
+        <aside className="absolute bottom-[62px] right-0 top-[56px] z-40 flex w-[min(88vw,340px)] flex-col border-l border-slate-300 bg-[#e9e9e9] shadow-xl md:relative md:inset-auto md:w-[280px] md:shrink-0 md:shadow-none" aria-label="Private notes">
+          <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-slate-300 bg-white px-4">
+            <h2 className="text-base font-medium text-slate-900">Notes</h2>
+            <button type="button" onClick={() => setNotesOpen(false)} aria-label="Close notes" className="flex h-8 w-8 items-center justify-center rounded text-slate-700 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+          </div>
+          <div ref={notesListRef} className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-1">
+            {notes.map((note) => {
+              const partNumber = parts.findIndex((part) => part.id === note.partId) + 1;
+              const active = activeNoteId === note.id;
+              const expanded = expandedNoteIds.has(note.id);
+              return (
+                <article
+                  key={note.id}
+                  id={`reading-note-${note.id}`}
+                  tabIndex={0}
+                  onClick={() => navigateToNote(note)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigateToNote(note); }
+                  }}
+                  className={`cursor-pointer p-4 shadow-sm ${active ? 'bg-[#2046cc] text-white' : 'bg-white text-slate-900'}`}
+                >
+                  <NoteSelectedText
+                    text={note.selectedText}
+                    partNumber={partNumber}
+                    expanded={expanded}
+                    active={active}
+                    onToggle={() => setExpandedNoteIds((current) => {
+                      const next = new Set(current);
+                      if (next.has(note.id)) next.delete(note.id); else next.add(note.id);
+                      return next;
+                    })}
+                  />
+                  <textarea
+                    value={note.content}
+                    onClick={(event) => event.stopPropagation()}
+                    onChange={(event) => updateNote(note.id, event.target.value)}
+                    placeholder="Start typing your note"
+                    aria-label={`Private note for Part ${partNumber}`}
+                    className="min-h-[74px] w-full resize-y rounded-sm border border-[#999] bg-white p-2 text-sm leading-5 text-slate-900 outline-none focus:border-[#294b77]"
+                  />
+                  <div className="mt-3 flex items-center justify-between">
+                    <span className={`text-[10px] ${annotationSaveState === 'error' ? 'text-rose-700' : active ? 'text-white/80' : 'text-slate-400'}`}>
+                      {annotationSaveState === 'saving' ? 'Saving…' : annotationSaveState === 'error' ? 'Save failed' : annotationSaveState === 'local' ? 'Saved on this device' : 'Saved'}
+                    </span>
+                    <button type="button" onClick={(event) => { event.stopPropagation(); deleteNote(note.id); if (active) setActiveNoteId(null); }} className={`px-1 py-1 text-sm font-medium hover:underline ${active ? 'text-white' : 'text-[#064b88]'}`}>Delete</button>
+                  </div>
+                </article>
+              );
+            })}
+            {notes.length === 0 && <p className="p-4 text-sm text-slate-500">Select passage text and choose Note to add a private note.</p>}
+          </div>
+        </aside>
+      )}
+
+      {selectionToolbar && (
+        <div className="fixed z-[70] flex -translate-x-1/2 items-stretch border border-slate-300 bg-white shadow-md" style={{ left: selectionToolbar.left, top: selectionToolbar.top }} role="toolbar" aria-label="Selected text actions">
+          <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => addAnnotation('note')} className="flex h-10 min-w-[72px] flex-col items-center justify-center gap-0.5 px-3 text-[11px] text-slate-700 hover:bg-slate-50"><StickyNote className="h-4 w-4" />Note</button>
+          <span className="my-1 w-px bg-slate-200" />
+          <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={() => addAnnotation('highlight')} className="flex h-10 min-w-[82px] flex-col items-center justify-center gap-0.5 px-3 text-[11px] text-slate-700 hover:bg-slate-50"><Highlighter className="h-4 w-4" />Highlight</button>
+        </div>
+      )}
+    </main>
   );
 };

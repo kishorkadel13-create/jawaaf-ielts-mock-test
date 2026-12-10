@@ -70,13 +70,15 @@ export const MultiSelectAnswerGroup = ({
 
       <div className="mb-3.5 flex flex-wrap items-center gap-2">
         {orderedQuestions.map((question) => (
-          <span
+          <button
             key={question.id}
+            id={`question-${question.id}`}
+            type="button"
             className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[#1E3A6E] px-2.5 text-[12px] font-bold text-white font-sans"
             onClick={() => onActivateQuestion?.(question.id)}
           >
             {question.question_number}
-          </span>
+          </button>
         ))}
         <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-sans">
           Choose {maxSelections} answers for Questions {rangeLabel}

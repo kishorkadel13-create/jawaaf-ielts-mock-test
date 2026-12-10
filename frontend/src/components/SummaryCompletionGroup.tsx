@@ -372,6 +372,7 @@ export const SummaryCompletionGroup = ({
             <span className={isDark ? 'font-bold text-white' : 'font-black text-[#05162E]'}>{number}</span>
             {isDropdown ? (
               <select
+                id={`question-${answerKey}`}
                 value={values[answerKey] || ''}
                 onFocus={() => onActivateQuestion?.(answerKey)}
                 onChange={(event) => onChange(answerKey, event.target.value)}
@@ -384,6 +385,7 @@ export const SummaryCompletionGroup = ({
               </select>
             ) : (
               <input
+                id={`question-${answerKey}`}
                 type="text"
                 value={values[answerKey] || ''}
                 onFocus={() => onActivateQuestion?.(answerKey)}

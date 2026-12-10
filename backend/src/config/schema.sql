@@ -186,6 +186,23 @@ CREATE TABLE IF NOT EXISTS attempt_answers (
 -- Enable RLS
 ALTER TABLE attempt_answers ENABLE ROW LEVEL SECURITY;
 
+-- 8A. READING EXAM ANNOTATIONS (PRIVATE NOTES AND HIGHLIGHTS)
+CREATE TABLE IF NOT EXISTS reading_annotations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    attempt_id UUID NOT NULL REFERENCES user_attempts(id) ON DELETE CASCADE,
+    part_id TEXT NOT NULL,
+    content_root_id TEXT NOT NULL,
+    annotation_type TEXT NOT NULL CHECK (annotation_type IN ('highlight', 'note')),
+    selected_text TEXT NOT NULL,
+    anchor JSONB NOT NULL DEFAULT '{}'::jsonb,
+    note_content TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE reading_annotations ENABLE ROW LEVEL SECURITY;
+CREATE INDEX IF NOT EXISTS idx_reading_annotations_attempt_created
+    ON reading_annotations (attempt_id, created_at);
+
 -- 9. WRITING FEEDBACK TABLE
 CREATE TABLE IF NOT EXISTS writing_feedback (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -386,6 +403,17 @@ CREATE POLICY "Users can manage their own attempt answers" ON attempt_answers
             WHERE user_attempts.id = attempt_id AND user_attempts.user_id = auth.uid()
         )
     );
+
+CREATE POLICY "Attempt owners manage reading annotations" ON reading_annotations
+    FOR ALL
+    USING (EXISTS (
+        SELECT 1 FROM user_attempts
+        WHERE user_attempts.id = attempt_id AND user_attempts.user_id = auth.uid()
+    ))
+    WITH CHECK (EXISTS (
+        SELECT 1 FROM user_attempts
+        WHERE user_attempts.id = attempt_id AND user_attempts.user_id = auth.uid()
+    ));
 
 CREATE POLICY "Teachers and admins can manage writing feedback" ON writing_feedback
     FOR ALL USING (

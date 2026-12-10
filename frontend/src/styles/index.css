@@ -37,11 +37,31 @@
 
   /* IELTS computer-based highlighter utility */
   .ielts-highlighted {
-    background-color: rgba(253, 224, 71, 0.7); /* yellow-300 at 70% */
+    background-color: #854454;
+    color: #fff;
     border-radius: 1px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
     padding: 0;
+  }
+
+  .ielts-note-selection {
+    background-color: #2456d3;
+    color: #fff;
+    border-radius: 1px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0;
+  }
+
+  ::highlight(jawaaf-reading-highlight) {
+    background-color: #794353;
+    color: #fff;
+  }
+
+  ::highlight(jawaaf-reading-note-selection) {
+    background-color: #2046cc;
+    color: #fff;
   }
 
   .ielts-passage-shell,
@@ -79,6 +99,8 @@
     white-space: normal;
     word-break: normal;
     overflow-wrap: normal;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   .ielts-passage :where(h1, h2, h3, strong) {
