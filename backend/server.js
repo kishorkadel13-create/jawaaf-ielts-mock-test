@@ -66,6 +66,8 @@ import notificationRoutes from './src/routes/notificationRoutes.js';
 import visaPromotionRoutes from './src/routes/visaPromotionRoutes.js';
 import speakingRoutes from './src/routes/speakingRoutes.js';
 import contactRoutes from './src/routes/contactRoutes.js';
+import studentResultRoutes from './src/routes/studentResultRoutes.js';
+import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
 
 // Base Status Route
 app.get('/api/status', (req, res) => {
@@ -80,6 +82,8 @@ app.get('/api/status', (req, res) => {
 // Register API Route Handlers
 app.use('/api/tests', testRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin/student-results', studentResultRoutes);
+app.use('/api/student-results', publicStudentResultRoutes);
 app.use('/api/access', accessRoutes);
 app.use('/api/attempts', attemptRoutes);
 app.use('/api/courses', courseRoutes);

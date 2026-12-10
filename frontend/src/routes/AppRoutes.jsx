@@ -35,6 +35,7 @@ const loadAdminTestsPage = () => import('../pages/admin/AdminTestsPage');
 const loadAdminCoursesPage = () => import('../pages/admin/AdminCoursesPage');
 const loadAdminTodayGoalsPage = () => import('../pages/admin/AdminTodayGoalsPage');
 const loadAdminVisaPromotionsPage = () => import('../pages/admin/AdminVisaPromotionsPage');
+const loadAdminStudentResultsPage = () => import('../pages/admin/AdminStudentResultsPage');
 const loadAdminReadingMasteryPage = () => import('../pages/admin/AdminReadingMasteryPage');
 const loadAdminTestDetailsPage = () => import('../pages/admin/AdminTestDetailsPage');
 const loadAdminAccessPage = () => import('../pages/admin/AdminAccessPage');
@@ -73,6 +74,7 @@ const AdminTestsPage = lazy(loadAdminTestsPage);
 const AdminCoursesPage = lazy(loadAdminCoursesPage);
 const AdminTodayGoalsPage = lazy(loadAdminTodayGoalsPage);
 const AdminVisaPromotionsPage = lazy(loadAdminVisaPromotionsPage);
+const AdminStudentResultsPage = lazy(loadAdminStudentResultsPage);
 const AdminReadingMasteryPage = lazy(loadAdminReadingMasteryPage);
 const AdminTestDetailsPage = lazy(loadAdminTestDetailsPage);
 const AdminAccessPage = lazy(loadAdminAccessPage);
@@ -97,6 +99,7 @@ export const prefetchAdminRoutes = () => {
   loadAdminCoursesPage();
   loadAdminTodayGoalsPage();
   loadAdminVisaPromotionsPage();
+  loadAdminStudentResultsPage();
   loadAdminSubmissionsPage();
   loadAdminStudentsPage();
   loadAdminRegisteredStudentsPage();
@@ -314,6 +317,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute adminOnly={true}>
             <AdminVisaPromotionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/student-results"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminStudentResultsPage />
           </ProtectedRoute>
         }
       />

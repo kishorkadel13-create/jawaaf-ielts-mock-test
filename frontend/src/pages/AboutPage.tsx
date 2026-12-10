@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
@@ -11,6 +11,8 @@ import {
   BookOpen,
   Building2,
   CheckCircle,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   Globe,
@@ -30,29 +32,44 @@ import {
   Video,
   Zap,
 } from 'lucide-react';
+import { api } from '../services/api';
+
+type PublicStudentResult = {
+  id: string;
+  public_name: string;
+  exam_type: 'Academic' | 'General Training';
+  test_date: string | null;
+  overall_band: number;
+  listening_band: number | null;
+  reading_band: number | null;
+  writing_band: number | null;
+  speaking_band: number | null;
+  student_quote: string | null;
+  public_trf_image_url?: string | null;
+};
 
 const stats = [
   {
-    value: '50,000+',
-    label: 'Students Prepared',
+    value: '4 Skills',
+    label: 'Listening, Reading, Writing & Speaking',
     icon: <Users className="h-5 w-5 text-sky-200" />,
     badgeBg: 'bg-sky-400/25 border-sky-300/30',
   },
   {
-    value: '1,000+',
-    label: 'Mock Tests Taken',
+    value: 'Practice',
+    label: 'Section-wise and full mock tests',
     icon: <BarChart3 className="h-5 w-5 text-[#FFB0A8]" />,
     badgeBg: 'bg-[#EE6055]/25 border-[#EE6055]/30',
   },
   {
-    value: '98%',
-    label: 'Success Rate',
+    value: 'Feedback',
+    label: 'Writing review options',
     icon: <Award className="h-5 w-5 text-emerald-200" />,
     badgeBg: 'bg-emerald-400/25 border-emerald-300/30',
   },
   {
-    value: '4.8/5',
-    label: 'Student Rating',
+    value: 'Free Demo',
+    label: 'Try the platform before choosing a plan',
     icon: <Star className="h-5 w-5 text-amber-200 fill-amber-300" />,
     badgeBg: 'bg-amber-400/25 border-amber-300/30',
   },
@@ -63,10 +80,10 @@ const offerings = [
     icon: <Monitor className="h-6 w-6 text-white" />,
     color: '#1E3A6E',
     badge: 'Core Simulator',
-    title: 'Full-Length CD-IELTS Mock Tests',
-    desc: 'Experience the exact Computer-Delivered IELTS interface with split-screen passages, digital highlighter, auto-save, and real exam timers for both Academic and General Training.',
+    title: 'Full-Length IELTS Mock Tests',
+    desc: 'Practise with a computer-based mock test interface, split-screen passages, digital highlighting, auto-save, and timed Academic and General Training tests.',
     points: [
-      'Real IDP / British Council style interface',
+      'Timed computer-based practice',
       'Instant Listening & Reading band scoring',
       'Auto-save protection every 10 seconds',
     ],
@@ -75,10 +92,10 @@ const offerings = [
     icon: <Headphones className="h-6 w-6 text-white" />,
     color: '#0B2558',
     badge: null,
-    title: 'Continuous Audio Listening Lab',
-    desc: 'Train your focus with locked, non-pausable continuous IELTS audio tracks that mirror actual test-center rules across all four sections.',
+    title: 'Listening Practice',
+    desc: 'Train your focus with a continuous listening audio track and timed IELTS-style practice.',
     points: [
-      'True exam audio rules (no pause or rewind)',
+      'Continuous audio listening practice',
       'Full tests & section-wise listening drills',
       'Detailed answer review after submission',
     ],
@@ -87,22 +104,22 @@ const offerings = [
     icon: <BookOpen className="h-6 w-6 text-white" />,
     color: '#1E3A6E',
     badge: null,
-    title: 'Targeted Reading & Question Drills',
+    title: 'Reading Practice',
     desc: 'Master True/False/Not Given, Matching Headings, Summary Completion, and MCQ with interactive split-screen passage tools.',
     points: [
       'On-screen text highlighting & notes',
-      'All official IELTS reading question types',
+      'Common IELTS reading question types',
       'Academic & General Training reading banks',
     ],
   },
   {
     icon: <PenLine className="h-6 w-6 text-white" />,
     color: '#EE6055',
-    badge: 'AI + Expert',
-    title: 'Writing Task 1 & 2 Evaluation',
+    badge: 'Automated + Instructor',
+    title: 'Writing Task 1 & 2 Feedback',
     desc: 'Practice with a shared 60-minute Task 1 & Task 2 timer, live word counter, and receive structured criterion-by-criterion evaluation.',
     points: [
-      'AI insights + certified instructor feedback',
+      'Automated insights and instructor feedback options',
       'Band breakdown across all 4 IELTS criteria',
       'Line-by-line improvement suggestions',
     ],
@@ -111,11 +128,11 @@ const offerings = [
     icon: <Mic2 className="h-6 w-6 text-white" />,
     color: '#0B2558',
     badge: '1-on-1 Live',
-    title: '1-on-1 Online Speaking Mock Tests',
+    title: 'Online Speaking Mock Tests',
     desc: 'Book scheduled 1-on-1 live speaking interviews with experienced instructors to sharpen fluency, lexical range, and exam-day confidence.',
     points: [
       'All 3 speaking parts covered live',
-      'Scheduled slots with certified mentors',
+      'Scheduled instructor sessions',
       'Available online & at Putalisadak lab',
     ],
   },
@@ -123,11 +140,11 @@ const offerings = [
     icon: <Video className="h-6 w-6 text-white" />,
     color: '#1E3A6E',
     badge: 'Self-Paced',
-    title: 'Band 8+ Recorded Video Courses',
-    desc: 'Learn proven strategies from Jawaaf Consulting Academy faculty at your own pace—anytime, from anywhere in Nepal or abroad.',
+    title: 'Recorded IELTS Video Courses',
+    desc: 'Study IELTS lessons from Jawaaf Consulting Academy at your own pace, from desktop or mobile.',
     points: [
       'Structured modules for all 4 IELTS skills',
-      'Step-by-step Band 8+ exam techniques',
+      'Step-by-step preparation lessons',
       '24/7 access across desktop and mobile',
     ],
   },
@@ -136,37 +153,58 @@ const offerings = [
 const whyChooseUs = [
   {
     icon: <Laptop className="h-6 w-6 text-[#EE6055]" />,
-    title: 'Authentic CD-IELTS Familiarity',
-    desc: 'Paper-book practice leaves students unprepared for screen fatigue and split-screen navigation. Our lab removes exam-day anxiety completely.',
+    title: 'Computer-Based Practice',
+    desc: 'Practise reading, listening, and writing in a computer-based interface before your exam.',
   },
   {
     icon: <ShieldCheck className="h-6 w-6 text-sky-300" />,
-    title: 'Certified & Experienced Faculty',
-    desc: 'Built alongside veteran IELTS instructors from Putalisadak who understand the exact mistakes Nepali test-takers make and how to fix them.',
+    title: 'Instructor Support',
+    desc: 'Learners can access instructor support for writing and speaking practice. Contact the academy to confirm what is included in each plan.',
   },
   {
     icon: <Zap className="h-6 w-6 text-amber-300" />,
-    title: 'Human Precision + AI Speed',
-    desc: 'Get immediate automated diagnostics and objective scoring, reinforced by real human mentorship for Writing and 1-on-1 Speaking.',
+    title: 'Practice and Feedback',
+    desc: 'Use automated results for supported question types and instructor feedback options for writing and speaking.',
   },
   {
     icon: <Globe className="h-6 w-6 text-emerald-300" />,
-    title: 'Accessible Across All of Nepal',
-    desc: 'Whether you live in Kathmandu, Pokhara, Butwal, Chitwan, Dharan, or overseas, access Putalisadak-grade IELTS training from home.',
+    title: 'Online Access',
+    desc: 'Online learners can access available practice tools and lessons from their own location.',
   },
   {
     icon: <BarChart3 className="h-6 w-6 text-[#FFB0A8]" />,
-    title: 'Data-Driven Band Improvement',
-    desc: 'Track historical scores, identify weak question categories, and focus your study hours where they raise your overall band fastest.',
+    title: 'Progress Tracking',
+    desc: 'Review available practice results and use them to decide what to work on next.',
   },
   {
     icon: <GraduationCap className="h-6 w-6 text-indigo-300" />,
     title: 'Aligned With Study Abroad Goals',
-    desc: 'Backed by Jawaaf Consulting Academy, our prep directly supports band requirements for Australia, Canada, UK, USA, and New Zealand.',
+    desc: 'IELTS preparation resources for learners planning further study or migration. Contact the academy for study-abroad counselling details.',
   },
 ];
 
 export default function AboutPage() {
+  const [studentResults, setStudentResults] = useState<PublicStudentResult[]>([]);
+  const [activeResultIndex, setActiveResultIndex] = useState(0);
+
+  useEffect(() => {
+    api.get('/student-results')
+      .then(({ data }) => setStudentResults(Array.isArray(data) ? data : []))
+      .catch(() => setStudentResults([]));
+  }, []);
+
+  useEffect(() => {
+    if (studentResults.length < 2) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveResultIndex((current) => (current + 1) % studentResults.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [studentResults.length]);
+
+  const moveResult = (direction: number) => {
+    setActiveResultIndex((current) => (current + direction + studentResults.length) % studentResults.length);
+  };
+
   const schemaData = {
     '@context': 'https://schema.org',
     '@type': 'AboutPage',
@@ -200,7 +238,7 @@ export default function AboutPage() {
         <title>About Us — Jawaaf IELTS Lab | Jawaaf Consulting Academy Nepal</title>
         <meta
           name="description"
-          content="Meet Jawaaf IELTS Lab by Jawaaf Consulting Academy, Putalisadak, Kathmandu — Nepal's trusted computer-based IELTS mock test & preparation platform."
+          content="Learn about Jawaaf IELTS Lab, its computer-based IELTS practice, Writing feedback options, free demo, and Jawaaf Consulting Academy in Putalisadak, Kathmandu."
         />
         <meta
           name="keywords"
@@ -211,7 +249,7 @@ export default function AboutPage() {
         <meta property="og:title" content="About Us — Jawaaf IELTS Lab Nepal" />
         <meta
           property="og:description"
-          content="Built by educators, powered by technology. Learn how Jawaaf IELTS Lab and Jawaaf Consulting Academy help Nepali students achieve Band 8+."
+          content="Learn about Jawaaf IELTS Lab's practice platform, Writing feedback options, free demo, and Jawaaf Consulting Academy in Kathmandu, Nepal."
         />
         <meta property="og:url" content="https://jawaafielts.com/about-us" />
         <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
@@ -265,10 +303,10 @@ export default function AboutPage() {
                     <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">
                       Jawaaf IELTS Lab
                     </strong>{' '}
-                    is Nepal&apos;s dedicated Computer-Delivered IELTS preparation platform — combining authentic
-                    exam-room simulation, Band 8+ video instruction, and{' '}
+                    is a computer-based IELTS learning platform by Jawaaf Consulting Academy, with mock tests,
+                    recorded video lessons, and{' '}
                     <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">
-                      expert mentor feedback
+                      available instructor feedback
                     </strong>{' '}
                     from Putalisadak, Kathmandu to every corner of the country. Join our <Link to="/physical-online-ielts-classes-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">physical &amp; online classes</Link> or start with <Link to="/pre-ielts-basic-english-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">basic English</Link>.
                   </p>
@@ -336,14 +374,13 @@ export default function AboutPage() {
                     Who We Are
                   </p>
                   <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#05162E] tracking-tight">
-                    Built by Educators, <span className="text-[#1E3A6E]">Engineered for Real IELTS Performance</span>
+                    Jawaaf IELTS Lab, <span className="text-[#1E3A6E]">Powered by Jawaaf Consulting Academy</span>
                   </h2>
                 </div>
                 <p className="text-slate-600 text-xs sm:text-sm max-w-xl leading-relaxed font-medium">
                   Jawaaf IELTS Lab was born inside the classrooms of{' '}
                   <strong className="text-[#1E3A6E]">Jawaaf Consulting Academy</strong> in Putalisadak, Kathmandu —
-                  turning years of real examiner insight into a distraction-free, computer-based learning lab for
-                  students across Nepal.
+                  providing online IELTS practice and learning tools for students in Nepal and beyond.
                 </p>
               </div>
 
@@ -369,8 +406,8 @@ export default function AboutPage() {
                     Educator-Led Technology
                   </h3>
                   <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-                    We do not replace teachers with generic bots. Certified IELTS mentors review essays, lead 1-on-1
-                    speaking mocks, and continuously refine every question set.
+                    Writing and speaking feedback options are available. Check the selected plan or contact the academy
+                    to confirm whether instructor review is included.
                   </p>
                 </div>
 
@@ -400,15 +437,14 @@ export default function AboutPage() {
               WHAT WE OFFER
             </p>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#05162E] leading-tight">
-              Everything Required to <span className="text-[#1E3A6E]">Master All Four IELTS Modules</span>
+              IELTS Preparation <span className="text-[#1E3A6E]">Tools and Practice</span>
             </h2>
             <div className="mt-3.5 mx-auto flex items-center justify-center gap-1.5">
               <span className="h-1 w-12 rounded-full bg-[#1E3A6E]" />
               <span className="h-1 w-4 rounded-full bg-[#EE6055]" />
             </div>
             <p className="mt-4 text-slate-500 max-w-2xl mx-auto text-sm sm:text-base">
-              From full-length computer mock exams to 1-on-1 live speaking interviews and structured video lessons — all
-              unified inside one intuitive student portal.
+              Explore mock tests, section-wise practice, Writing feedback, Speaking sessions, and recorded lessons.
             </p>
           </div>
 
@@ -459,6 +495,106 @@ export default function AboutPage() {
           </div>
         </section>
 
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 md:pb-20" aria-labelledby="writing-feedback-preview">
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 md:p-10 shadow-sm">
+            <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+              <div>
+                <p className="text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-[#EE6055] mb-2">
+                  SEE HOW WRITING FEEDBACK IS STRUCTURED
+                </p>
+                <h2 id="writing-feedback-preview" className="text-2xl sm:text-3xl font-extrabold text-[#05162E]">
+                  Review the four IELTS Writing criteria
+                </h2>
+                <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-600">
+                  This is a preview of the feedback categories, not a student&apos;s essay or score. A learner&apos;s
+                  feedback and any band estimate belong to that learner and should only be shared publicly with their
+                  permission.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link to="/demo-exam" className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A6E] px-5 py-3 text-sm font-bold text-white hover:bg-[#0B2558]">
+                    Try the free demo <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link to="/pricing" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-[#1E3A6E] hover:bg-slate-50">
+                    View course fees
+                  </Link>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  ['Task Response / Achievement', 'How fully the response addresses the task.'],
+                  ['Coherence and Cohesion', 'How ideas are organised and connected.'],
+                  ['Lexical Resource', 'How vocabulary is used to express ideas.'],
+                  ['Grammar Range and Accuracy', 'How sentence structures and grammar are used.'],
+                ].map(([title, description]) => (
+                  <div key={title} className="rounded-2xl border border-slate-200 bg-[#F4F7FB] p-4">
+                    <h3 className="font-bold text-sm text-[#1E3A6E]">{title}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-14 md:pb-20" aria-labelledby="student-results-heading">
+          <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2558] via-[#133A7C] to-[#0A1E45] p-6 text-white shadow-xl sm:p-8 md:p-10">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-[#FF9E96]">REAL STUDENT STORIES</p>
+                <h2 id="student-results-heading" className="mt-2 text-2xl font-extrabold sm:text-3xl">Our IELTS heroes</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-blue-100">See a selection of our highest published scores. Each result is checked by our team and shared only with the student&apos;s permission.</p>
+              </div>
+              {studentResults.length > 1 && (
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => moveResult(-1)} aria-label="Previous student result" className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-white/10 hover:bg-white/20"><ChevronLeft className="h-5 w-5" /></button>
+                  <button type="button" onClick={() => moveResult(1)} aria-label="Next student result" className="grid h-11 w-11 place-items-center rounded-full border border-white/30 bg-white/10 hover:bg-white/20"><ChevronRight className="h-5 w-5" /></button>
+                </div>
+              )}
+            </div>
+
+            {studentResults.length > 0 ? (() => {
+              const result = studentResults[activeResultIndex % studentResults.length];
+              const moduleScores = [
+                ['Listening', result.listening_band],
+                ['Reading', result.reading_band],
+                ['Writing', result.writing_band],
+                ['Speaking', result.speaking_band],
+              ];
+              return (
+                <article key={result.id} aria-live="polite" className="mt-6 grid gap-6 rounded-2xl border border-white/15 bg-white p-5 text-[#05162E] shadow-lg sm:p-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black uppercase text-emerald-700">Score report checked</span>
+                      <span className="rounded-full bg-[#EFF4FB] px-3 py-1 text-[11px] font-black text-[#1E3A6E]">IELTS {result.exam_type}</span>
+                      {result.test_date && <span className="text-xs font-semibold text-slate-500">{new Date(`${result.test_date}T00:00:00`).toLocaleDateString()}</span>}
+                    </div>
+                    <h3 className="mt-4 text-xl font-black sm:text-2xl">{result.public_name}</h3>
+                    {result.student_quote && <blockquote className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">“{result.student_quote}”</blockquote>}
+                    <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {moduleScores.map(([label, score]) => <div key={String(label)} className="rounded-xl bg-[#F4F7FB] px-3 py-2"><dt className="text-[10px] font-black uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-0.5 text-lg font-black text-[#1E3A6E]">{score ?? '—'}</dd></div>)}
+                    </dl>
+                  </div>
+                  <div className="flex items-center gap-4 rounded-2xl bg-[#F4F7FB] px-5 py-4 md:min-w-44 md:flex-col md:gap-1 md:text-center">
+                    <div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Overall band</p><p className="text-4xl font-black text-[#1E3A6E]">{result.overall_band.toFixed(1)}</p></div>
+                    <p className="text-xs font-bold text-slate-500">Verified result</p>
+                  </div>
+                  {result.public_trf_image_url && (
+                    <a href={result.public_trf_image_url} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left hover:border-[#1E3A6E]/40 md:col-span-2" aria-label={`View redacted IELTS score report for ${result.public_name}`}>
+                      <img src={result.public_trf_image_url} alt={`Redacted IELTS score report for ${result.public_name}`} loading="lazy" className="h-16 w-20 rounded-lg bg-slate-100 object-cover" />
+                      <span><span className="block text-sm font-black text-[#1E3A6E]">View redacted score report</span><span className="mt-1 block text-xs font-medium text-slate-500">Private identifiers have been removed.</span></span>
+                    </a>
+                  )}
+                </article>
+              );
+            })() : (
+              <div className="mt-6 rounded-2xl border border-white/15 bg-white/10 p-6 text-sm font-semibold leading-relaxed text-blue-50">
+                Student results will appear here after the score report is verified and the student has agreed to share it.
+              </div>
+            )}
+            {studentResults.length > 1 && <p className="mt-3 text-right text-xs font-semibold text-blue-200">{activeResultIndex + 1} / {studentResults.length}</p>}
+          </div>
+        </section>
+
         {/* ═══════════════════════════════════════════════════
             SECTION 3: MISSION & VISION (Recommended)
         ═══════════════════════════════════════════════════ */}
@@ -493,12 +629,11 @@ export default function AboutPage() {
                 </h3>
                 <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
                   To eliminate exam-day uncertainty by giving every learner — regardless of location — affordable,
-                  high-precision Computer-Delivered IELTS practice, actionable band analytics, and honest feedback from
-                  certified instructors.
+                  computer-based IELTS practice, progress information, and access to available instructor feedback.
                 </p>
               </div>
               <div className="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-2">
-                {['Realistic Exam Simulation', 'Honest Band Assessment', 'Affordable Access'].map((tag) => (
+                {['Computer-Based Practice', 'Progress Review', 'Online Access'].map((tag) => (
                   <span
                     key={tag}
                     className="text-xs font-semibold text-[#1E3A6E] bg-[#EFF4FB] px-3 py-1 rounded-full"
@@ -518,16 +653,15 @@ export default function AboutPage() {
                 </div>
                 <span className="text-[11px] font-black uppercase tracking-widest text-[#FFB0A8]">Our Vision</span>
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1 mb-3">
-                  Nepal&apos;s Benchmark Digital Hub for Global Academic &amp; Visa Success
+                  A Helpful Digital Hub for IELTS Preparation
                 </h3>
                 <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed">
-                  To set the gold standard for online and hybrid test preparation in South Asia — where structured
-                  practice, transparent mentorship, and study-abroad counseling seamlessly guide students toward their
-                  dream universities and global careers.
+                  To make structured IELTS practice, learning resources, and academy support easier to access for
+                  learners preparing for study, work, or migration.
                 </p>
               </div>
               <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap gap-2">
-                {['Band 8+ Excellence', 'Hybrid Learning Standard', 'Global Student Mobility'].map((tag) => (
+                {['Structured Practice', 'Online Learning', 'Student Support'].map((tag) => (
                   <span
                     key={tag}
                     className="text-xs font-semibold text-blue-100 bg-white/10 border border-white/15 px-3 py-1 rounded-full"
@@ -553,14 +687,14 @@ export default function AboutPage() {
                 WHY CHOOSE US
               </p>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
-                Why 50,000+ Nepali Students <span className="text-[#FF8278]">Trust Jawaaf IELTS Lab</span>
+                How Jawaaf IELTS Lab <span className="text-[#FF8278]">Supports IELTS Practice</span>
               </h2>
               <div className="mt-3.5 mx-auto flex items-center justify-center gap-1.5">
                 <span className="h-1 w-12 rounded-full bg-[#EE6055]" />
                 <span className="h-1 w-4 rounded-full bg-sky-300/70" />
               </div>
               <p className="mt-4 text-blue-200 max-w-2xl mx-auto text-sm sm:text-base">
-                Every detail of our platform is built around official exam standards and real student outcomes.
+                Explore the available practice tools, review options, and academy contact details before choosing a plan.
               </p>
             </div>
 
@@ -601,22 +735,21 @@ export default function AboutPage() {
                       Powered by Jawaaf Consulting Academy
                     </p>
                     <h2 className="text-2xl sm:text-3xl lg:text-[32px] font-black text-[#05162E] tracking-tight leading-snug">
-                      Rooted in <span className="text-[#1E3A6E]">Putalisadak</span>, Trusted Nationwide
+                      Based in <span className="text-[#1E3A6E]">Putalisadak</span>, Kathmandu
                     </h2>
                   </div>
 
                   <p className="text-slate-600 text-xs sm:text-sm font-medium leading-relaxed mb-5">
-                    Jawaaf IELTS Lab is the flagship digital testing &amp; training division of{' '}
-                    <strong className="text-[#05162E]">Jawaaf Consulting Academy</strong>. For years, our Putalisadak
-                    center has guided students through both high-band IELTS preparation and international study-abroad
-                    counseling for Australia, Canada, the UK, USA, and New Zealand.
+                    Jawaaf IELTS Lab is an online IELTS practice and learning platform by{' '}
+                    <strong className="text-[#05162E]">Jawaaf Consulting Academy</strong>. Its Putalisadak center
+                    offers IELTS preparation and study-abroad counseling.
                   </p>
 
                   <div className="grid grid-cols-2 gap-3">
                     {[
                       { title: 'Putalisadak Hub', sub: 'New Plaza, Kathmandu', icon: <MapPin className="h-4 w-4 text-[#EE6055]" /> },
-                      { title: 'Silent CBT Lab', sub: 'Real Exam Workstations', icon: <Monitor className="h-4 w-4 text-[#1E3A6E]" /> },
-                      { title: 'Certified Trainers', sub: 'In-Person & Live Support', icon: <Users className="h-4 w-4 text-[#1E3A6E]" /> },
+                      { title: 'IELTS Practice', sub: 'Online and in person', icon: <Monitor className="h-4 w-4 text-[#1E3A6E]" /> },
+                      { title: 'Instructor Support', sub: 'Ask about available sessions', icon: <Users className="h-4 w-4 text-[#1E3A6E]" /> },
                       { title: 'Visa Counseling', sub: 'AU • CA • UK • NZ • US', icon: <Globe className="h-4 w-4 text-[#EE6055]" /> },
                     ].map((card) => (
                       <div
@@ -642,7 +775,7 @@ export default function AboutPage() {
                     <span className="text-[#EE6055] font-black">•</span>
                     <span className="font-black text-[#05162E]">Quality Career</span>
                     <span className="text-[#EE6055] font-black">•</span>
-                    <span className="font-black text-[#05162E]">Proven Results</span>
+                    <span className="font-black text-[#05162E]">Clear Course Information</span>
                   </div>
                 </div>
               </div>
@@ -769,7 +902,7 @@ export default function AboutPage() {
         <section className="bg-gradient-to-r from-[#EE6055] via-[#f06e64] to-[#d94f46] py-14 md:py-16 text-white text-center">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3">
-              Ready to Begin Your Band 8+ IELTS Journey?
+              Ready to Begin Your IELTS Preparation?
             </h2>
             <p className="text-white/90 text-sm sm:text-base max-w-xl mx-auto mb-8 leading-relaxed">
               Experience a real computer-delivered IELTS mock test for free today — backed by Jawaaf Consulting
@@ -801,8 +934,8 @@ export default function AboutPage() {
               <div className="md:col-span-2 space-y-3">
                 <JawaafLogo isWhite={true} className="h-10 w-auto" />
                 <p className="text-xs sm:text-sm text-slate-300 max-w-md leading-relaxed mt-2">
-                  Jawaaf Consulting Academy is Nepal&apos;s leading IELTS preparation academy and testing lab. We help
-                  Nepali students achieve Band 7.5+ and fulfill their study abroad and visa dreams.
+                  Jawaaf Consulting Academy offers IELTS preparation and study-abroad counseling from New Plaza,
+                  Putalisadak, Kathmandu.
                 </p>
                 <p className="text-xs text-slate-400">New Plaza, Putalisadak, Kathmandu, Nepal | 01-4547115</p>
               </div>

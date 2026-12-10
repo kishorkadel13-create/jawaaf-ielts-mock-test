@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
+import { createServer } from 'vite';
+import react from '@vitejs/plugin-react';
 import { seoGuidesData } from '../src/data/seoGuidesData.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -299,7 +305,7 @@ function renderHtml(templateHtml, page) {
   if (!rootRegex.test(html)) {
     throw new Error('Could not find <div id="root">...</div> placeholder in dist/index.html');
   }
-  html = html.replace(rootRegex, `${buildRootShell(page)}\n`);
+  html = html.replace(rootRegex, `${page.homepageMarkup || buildRootShell(page)}\n`);
   return html;
 }
 
@@ -310,7 +316,11 @@ function generateSitemap(allPages) {
   // Deduplicate by canonicalSlug to avoid duplicate URLs (e.g. /about & /about-us)
   const seen = new Set();
   const uniquePages = [];
-  for (const page of allPages) {
+  const sitemapPages = [
+    { slug: '/', canonicalSlug: '', priority: '1.0' },
+    ...allPages.filter((page) => !['login', 'register'].includes(page.slug)),
+  ];
+  for (const page of sitemapPages) {
     const key = page.canonicalSlug || page.slug;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -321,9 +331,10 @@ function generateSitemap(allPages) {
   xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
   for (const page of uniquePages) {
-    const loc = `${BASE_URL}/${page.canonicalSlug || page.slug}`;
+    const slug = page.canonicalSlug ?? page.slug;
+    const loc = slug === '' || slug === '/' ? `${BASE_URL}/` : `${BASE_URL}/${slug}`;
     const changefreq = page.slug === '/' ? 'weekly' : 'weekly';
-    const priority = page.slug === '/' ? '1.0' : '0.95';
+    const priority = page.priority || (page.slug === '/' ? '1.0' : '0.95');
 
     xml += `  <url>\n`;
     xml += `    <loc>${escapeHtml(loc)}</loc>\n`;
@@ -340,12 +351,42 @@ function generateSitemap(allPages) {
   console.log(`[prerender-seo] Generated sitemap.xml with ${uniquePages.length} URLs in ${DIST_DIR}`);
 }
 
-function main() {
+async function main() {
   const indexPath = path.join(DIST_DIR, 'index.html');
   if (!fs.existsSync(indexPath)) {
     throw new Error(`Missing ${indexPath}. Run vite build first.`);
   }
   const templateHtml = fs.readFileSync(indexPath, 'utf8');
+
+  const vite = await createServer({
+    configFile: false,
+    root: FRONTEND_DIR,
+    plugins: [react()],
+    server: { middlewareMode: true, hmr: false },
+    optimizeDeps: { noDiscovery: true },
+    appType: 'custom',
+  });
+
+  let homepageMarkup;
+  let aboutPageMarkup;
+  try {
+    const renderPublicPage = async (modulePath) => {
+      const { default: Page } = await vite.ssrLoadModule(modulePath);
+      const rendered = renderToString(
+        React.createElement(
+          HelmetProvider,
+          { context: {} },
+          React.createElement(MemoryRouter, null, React.createElement(Page))
+        )
+      );
+      return `<div id="root">${rendered.replace(/<(?:title|meta|link)\b[^>]*>(?:<\/title>)?/gi, '')}</div>`;
+    };
+
+    homepageMarkup = await renderPublicPage('/src/pages/LandingPage.tsx');
+    aboutPageMarkup = await renderPublicPage('/src/pages/AboutPage.tsx');
+  } finally {
+    await vite.close();
+  }
 
   const guidePages = Object.values(seoGuidesData).map((g) => ({
     slug: g.slug,
@@ -360,6 +401,19 @@ function main() {
   }));
 
   const allPages = [...coreStaticRoutes, ...guidePages];
+  for (const page of coreStaticRoutes) {
+    if (page.slug === 'about-us' || page.slug === 'about') page.homepageMarkup = aboutPageMarkup;
+  }
+  const homepage = {
+    slug: '',
+    canonicalSlug: '',
+    title: 'Jawaaf IELTS Lab | Online IELTS Mock Test & Prep in Nepal',
+    description:
+      'Take free computer-based IELTS mock tests in Nepal with instant band scores, writing evaluation, video courses & 1-on-1 speaking practice.',
+    keywords: 'IELTS mock tests Nepal, IELTS preparation, Jawaaf IELTS Lab',
+    homepageMarkup,
+  };
+  fs.writeFileSync(path.join(DIST_DIR, 'index.html'), renderHtml(templateHtml, homepage), 'utf8');
   for (const page of allPages) {
     const outPath = path.join(DIST_DIR, `${page.slug}.html`);
     fs.writeFileSync(outPath, renderHtml(templateHtml, page), 'utf8');
