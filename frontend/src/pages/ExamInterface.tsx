@@ -2612,7 +2612,12 @@ const ReadingPassageText = React.memo(({
   onZoneDrop: (questionId: string, groupId: string, payload: MatchingHeadingDragPayload) => void;
   onHeadingDragStart: () => void;
 }) => {
-  const { html } = renderMatchingHeadingPassage(passage, zones);
+  const { html } = useMemo(() => renderMatchingHeadingPassage(passage, zones), [passage, zones]);
+  // Keep the dangerouslySetInnerHTML payload stable when the parent updates UI
+  // state (for example, after mouseup opens the selection toolbar). A fresh
+  // payload object makes React replace the passage subtree and breaks the
+  // browser's native Selection anchor/focus boundaries.
+  const passageMarkup = useMemo(() => ({ __html: html }), [html]);
   return (
     <div
       data-annotation-root-id={passageId}
@@ -2665,7 +2670,7 @@ const ReadingPassageText = React.memo(({
       onDragEnd={(event) => {
         (event.currentTarget as HTMLElement).querySelectorAll('[data-drop-active]').forEach((zone) => zone.removeAttribute('data-drop-active'));
       }}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={passageMarkup}
     />
   );
 });

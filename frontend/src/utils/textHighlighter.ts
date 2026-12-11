@@ -8,7 +8,7 @@ export type HighlightTarget = {
 };
 
 const getTextNodes = (root: HTMLElement) => {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
 
   while (walker.nextNode()) {
@@ -21,10 +21,27 @@ const getTextNodes = (root: HTMLElement) => {
 const getCanonicalText = (root: HTMLElement) => getTextNodes(root).map((node) => node.data).join('');
 
 const getTextOffset = (root: HTMLElement, container: Node, offset: number) => {
-  const prefix = document.createRange();
-  prefix.selectNodeContents(root);
-  prefix.setEnd(container, offset);
-  return prefix.toString().length;
+  let textOffset = 0;
+
+  const visit = (node: Node): number | null => {
+    if (node === container) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        return textOffset + Math.max(0, Math.min(offset, node.textContent?.length || 0));
+      }
+      const childrenBeforeOffset = Array.from(node.childNodes).slice(0, offset);
+      return textOffset + childrenBeforeOffset.reduce((length, child) => length + (child.textContent?.length || 0), 0);
+    }
+
+    for (const child of Array.from(node.childNodes)) {
+      if (child === container || child.contains(container)) {
+        return visit(child);
+      }
+      textOffset += child.textContent?.length || 0;
+    }
+    return null;
+  };
+
+  return visit(root);
 };
 
 export const getPassageTextOffsetAtPoint = (root: HTMLElement, x: number, y: number) => {
@@ -57,9 +74,12 @@ export const getHighlightTarget = (range: Range, passage: HTMLElement): Highligh
   const start = getTextOffset(passage, range.startContainer, range.startOffset);
   const end = getTextOffset(passage, range.endContainer, range.endOffset);
   const text = getCanonicalText(passage);
+  if (start === null || end === null || end < start) return null;
   const selectedText = text.slice(start, end);
 
-  if (start === end || !selectedText.trim()) {
+  // If the DOM selection cannot be represented exactly in our flat passage
+  // text, refuse to save it instead of anchoring a larger/different passage span.
+  if (start === end || !selectedText.trim() || selectedText !== range.toString()) {
     return null;
   }
 
@@ -99,7 +119,7 @@ const resolveAnchorOffsets = (target: HighlightTarget, fullText: string) => {
 
 const getRangeAtOffsets = (root: HTMLElement, start: number, end: number) => {
   const textNodes = getTextNodes(root);
-  const range = document.createRange();
+  const range = root.ownerDocument.createRange();
   let seen = 0;
   let started = false;
   let ended = false;
