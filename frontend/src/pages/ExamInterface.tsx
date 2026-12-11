@@ -1733,6 +1733,7 @@ export default function ExamInterface() {
                               onChange={setAnswer}
                               mode="light"
                               onActivateQuestion={setActiveQuestionId}
+                              activeQuestionId={activeQuestionId}
                               groupInstruction={group.instruction || ''}
                             />
                           );
@@ -2047,14 +2048,16 @@ export default function ExamInterface() {
                 {activeGroups.map((group: any) => (
                   <div key={group.id} className="space-y-6 mb-10">
                     {/* Group instruction banner */}
-                    <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                      <h3 className="font-extrabold text-[16px] text-[#05162E]">{group.title}</h3>
-                      {group.instruction && (
-                        <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-800 text-[13px] font-medium">
-                          <p>{renderFormattedText(group.instruction)}</p>
-                        </div>
-                      )}
-                    </div>
+                    {!(group.questions?.length && group.questions.every((question: any) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS')) && (
+                      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+                        <h3 className="font-extrabold text-[16px] text-[#05162E]">{group.title}</h3>
+                        {group.instruction && (
+                          <div className="mt-3 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-800 text-[13px] font-medium">
+                            <p>{renderFormattedText(group.instruction)}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     {/* Render questions inside group */}
                     <div className="space-y-6">
@@ -2085,6 +2088,7 @@ export default function ExamInterface() {
                               onChange={setAnswer}
                               mode="light"
                               onActivateQuestion={setActiveQuestionId}
+                              activeQuestionId={activeQuestionId}
                               groupInstruction={group.instruction || ''}
                               onPasteText={activeSection?.type === 'reading' ? handleReadingAnswerPaste : undefined}
                             />
@@ -3316,17 +3320,20 @@ const ReadingExamWorkspace = ({
                 const first = sortedQuestions[0]?.question_number;
                 const last = sortedQuestions[sortedQuestions.length - 1]?.question_number;
                 const range = first && last ? (first === last ? `Question ${first}` : `Questions ${first}–${last}`) : group.title || 'Question group';
+                const optionsOnlySummaryGroup = sortedQuestions.length > 0 && sortedQuestions.every((question: any) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
                 return (
                   <section key={group.id || groupIndex} className="mb-8 border-b border-slate-200 pb-7 last:border-b-0">
-                    <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-[16px] font-bold text-black">{group.title || range}</h3>
-                      {first && last && <span className="text-xs font-semibold text-slate-500">{range}</span>}
-                    </div>
+                    {!optionsOnlySummaryGroup && (
+                      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="text-[16px] font-bold text-black">{group.title || range}</h3>
+                        {first && last && <span className="text-xs font-semibold text-slate-500">{range}</span>}
+                      </div>
+                    )}
                     {buildOrderedQuestionBlocks(sortedQuestions, group.instruction || '', 'reading').map((block) => {
                       if (block.kind === 'summary') {
                         return (
                           <div key={block.id} className="mb-6 scroll-mt-4">
-                            <SummaryCompletionGroup questions={block.questions} values={answers} onChange={onAnswer} mode="light" onActivateQuestion={onActivateQuestion} groupInstruction={group.instruction || ''} onPasteText={onPasteText} />
+                            <SummaryCompletionGroup questions={block.questions} values={answers} onChange={onAnswer} mode="light" onActivateQuestion={onActivateQuestion} activeQuestionId={activeQuestionId} groupInstruction={group.instruction || ''} onPasteText={onPasteText} />
                           </div>
                         );
                       }

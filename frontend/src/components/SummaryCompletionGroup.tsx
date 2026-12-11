@@ -7,12 +7,13 @@ interface SummaryCompletionGroupProps {
   onChange: (questionId: string, value: any) => void;
   mode?: 'dark' | 'light';
   onActivateQuestion?: (questionId: string) => void;
+  activeQuestionId?: string | null;
   groupInstruction?: string;
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement>) => string | null;
 }
 
 const blankTokenRe = /\b(\d{1,2})\s*[\.\)]?\s*(?:\[\s*blank\s*\]|\.{3,}|_+|-+|…+)/gi;
-const optionLineRe = /^\s*([A-Z])[\.\)]\s+(.+?)\s*$/;
+const optionLineRe = /^\s*([A-Z])[\.\)]?\s+(.+?)\s*$/;
 
 const restoreTargetBlank = (question: any) =>
   String(question.question_text || '').replace('[blank]', `${question.question_number}........`);
@@ -266,11 +267,50 @@ const formatInstructionLines = (instruction: string, fallbackHeading: string) =>
   return { heading, lines };
 };
 
-const extractOptionBank = (source: string) => source
-  .split('\n')
-  .map((line) => line.match(optionLineRe))
-  .filter((match): match is RegExpMatchArray => Boolean(match))
-  .map((match) => ({ letter: match[1].toUpperCase(), text: match[2].trim() }));
+const extractOptionBank = (source: string) => {
+  const lineOptions = source
+    .split('\n')
+    .map((line) => line.match(optionLineRe))
+    .filter((match): match is RegExpMatchArray => Boolean(match))
+    .map((match) => ({ letter: match[1].toUpperCase(), text: match[2].trim() }));
+  if (lineOptions.length) return lineOptions;
+
+  // Older uploads can arrive with the lettered word bank flattened into one line.
+  // Only recognize a consecutive A–H style run, avoiding ordinary capitalized prose.
+  let sourceOffset = 0;
+  for (const line of source.split('\n')) {
+    const labels = [...line.matchAll(/(?:^|\s)([A-Z])[.)]?\s+/g)];
+    for (let start = 0; start < labels.length; start += 1) {
+      const run: RegExpMatchArray[] = [labels[start]];
+      for (let index = start + 1; index < labels.length; index += 1) {
+        const priorLetter = run[run.length - 1][1].charCodeAt(0);
+        if (labels[index][1].charCodeAt(0) !== priorLetter + 1) break;
+        run.push(labels[index]);
+      }
+      if (run.length < 3) continue;
+      return run.map((label, index) => {
+        const labelStart = label.index! + (label[0].startsWith(' ') ? 1 : 0);
+        const textStart = label.index! + label[0].length;
+        const next = run[index + 1];
+        const textEnd = next ? next.index! + (next[0].startsWith(' ') ? 1 : 0) : line.length;
+        return { letter: label[1], text: line.slice(textStart, textEnd).trim(), _start: sourceOffset + labelStart };
+      }).filter((option) => Boolean(option.text));
+    }
+    sourceOffset += line.length + 1;
+  }
+  return [];
+};
+
+const stripSummaryOptionBank = (source: string) => {
+  const optionLines = source.split('\n');
+  const firstOptionLine = optionLines.findIndex((line) => optionLineRe.test(line.trim()));
+  if (firstOptionLine >= 0) return optionLines.slice(0, firstOptionLine).join('\n').trimEnd();
+
+  const flattened = extractOptionBank(source) as Array<SummaryOption & { _start?: number }>;
+  const firstInline = flattened.find((option) => Number.isInteger(option._start));
+  if (firstInline?._start === undefined) return source;
+  return source.slice(0, firstInline._start).trimEnd();
+};
 
 const getDropdownOptionBank = (questions: any[], source: string) => {
   const options = questions.find((question) =>
@@ -289,12 +329,214 @@ const getDropdownOptionBank = (questions: any[], source: string) => {
   return extractOptionBank(source);
 };
 
+type SummaryOption = { letter: string; text: string };
+
+const normalizeOptionAnswer = (value: unknown, options: SummaryOption[]) => {
+  const answer = String(value ?? '').trim();
+  if (!answer) return '';
+  const byLetter = options.find((option) => option.letter.toLowerCase() === answer.toLowerCase());
+  if (byLetter) return byLetter.letter;
+  return options.find((option) => option.text.toLowerCase() === answer.toLowerCase())?.letter || '';
+};
+
+const parseSummaryTitle = (source: string, questions: any[]) => {
+  const lines = source.split('\n');
+  const titleIndex = lines.findIndex((line) => Boolean(line.trim()));
+  const titleLine = titleIndex >= 0 ? lines[titleIndex].trim() : '';
+  const metadata = questions.find((question) => question.extra_data_json?.summary_title || question.extra_data_json?.section_heading)?.extra_data_json;
+  const explicitTitle = String(metadata?.summary_title || '').trim();
+  const sectionTitle = String(metadata?.section_heading || '').trim();
+  const markedTitle = titleLine.match(/^(?:#{1,3}\s+|\*\*)(.+?)(?:\*\*)?$/)?.[1]?.replace(/\*+$/, '').trim() || '';
+  const validSectionTitle = sectionTitle.length > 0 && sectionTitle.length <= 120 && !blankTokenRe.test(sectionTitle);
+  blankTokenRe.lastIndex = 0;
+  const title = explicitTitle || (validSectionTitle ? sectionTitle : '') || markedTitle || (sectionTitle && titleLine.length <= 120 && !blankTokenRe.test(titleLine) ? titleLine : '');
+  blankTokenRe.lastIndex = 0;
+  if (!title) return { title: '', content: source };
+  if (titleLine.replace(/^#{1,3}\s+|\*\*/g, '').replace(/\*+$/, '').trim().toLowerCase() === title.toLowerCase()) {
+    lines.splice(titleIndex, 1);
+  }
+  return { title, content: lines.join('\n').replace(/^\s*\n/, '') };
+};
+
+const SummaryCompletionOptionsSegment = ({
+  segment,
+  options,
+  values,
+  onChange,
+  onActivateQuestion,
+  heading,
+  lines,
+  segmentKey,
+  activeQuestionId,
+}: {
+  segment: { source: string; questions: any[] };
+  options: SummaryOption[];
+  values: Record<string, any>;
+  onChange: (questionId: string, value: any) => void;
+  onActivateQuestion?: (questionId: string) => void;
+  heading: string;
+  lines: string[];
+  segmentKey: string;
+  activeQuestionId?: string | null;
+}) => {
+  const [keyboardChoice, setKeyboardChoice] = React.useState<{ letter: string; sourceQuestionId?: string } | null>(null);
+  const [dragging, setDragging] = React.useState<{ letter: string; sourceQuestionId?: string } | null>(null);
+  const questionsByNumber = new Map(segment.questions.map((question) => [Number(question.question_number), question]));
+  const assigned = new Set(segment.questions.map((question) => normalizeOptionAnswer(values[question.id], options)).filter(Boolean));
+  const allowReuse = segment.questions.some((question) => question.extra_data_json?.allow_option_reuse === true);
+  const available = allowReuse ? options : options.filter((option) => !assigned.has(option.letter));
+  const { title, content: sourceWithoutOptions } = parseSummaryTitle(stripSummaryOptionBank(segment.source), segment.questions);
+  const content = sourceWithoutOptions.replace(/\n\s*(?:Answer\s*Key|Answers)\s*:?[\s\S]*$/i, '').trimEnd();
+  const marker = new RegExp(blankTokenRe.source, 'gi');
+
+  const commitDrop = (targetQuestionId: string, payload: { letter: string; sourceQuestionId?: string }) => {
+    const target = segment.questions.find((question) => String(question.id) === String(targetQuestionId));
+    const selectedOption = options.find((option) => option.letter === payload.letter);
+    if (!target || !selectedOption) return;
+    const sourceQuestion = payload.sourceQuestionId
+      ? segment.questions.find((question) => String(question.id) === String(payload.sourceQuestionId))
+      : null;
+    if (payload.sourceQuestionId && !sourceQuestion) return;
+    if (sourceQuestion?.id === target.id) return;
+
+    const targetCurrent = normalizeOptionAnswer(values[target.id], options);
+    if (!allowReuse && !sourceQuestion && assigned.has(payload.letter) && targetCurrent !== payload.letter) return;
+
+    if (sourceQuestion) onChange(String(sourceQuestion.id), targetCurrent || '');
+    onChange(String(target.id), payload.letter);
+    setKeyboardChoice(null);
+    onActivateQuestion?.(String(target.id));
+  };
+
+  const readDragPayload = (event: React.DragEvent) => {
+    try {
+      const encoded = event.dataTransfer.getData('application/x-jawaaf-summary-option');
+      return encoded ? JSON.parse(encoded) as { letter: string; sourceQuestionId?: string } : dragging;
+    } catch {
+      return dragging;
+    }
+  };
+
+  const onDragStart = (event: React.DragEvent, payload: { letter: string; sourceQuestionId?: string }) => {
+    setDragging(payload);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('application/x-jawaaf-summary-option', JSON.stringify(payload));
+    event.dataTransfer.setData('text/plain', options.find((option) => option.letter === payload.letter)?.text || payload.letter);
+  };
+
+  const dropZone = (question: any) => {
+    const questionId = String(question.id);
+    const letter = normalizeOptionAnswer(values[question.id], options);
+    const option = options.find((candidate) => candidate.letter === letter);
+    const active = String(activeQuestionId || '') === questionId;
+    const zoneClass = `inline-flex min-w-[4.25rem] min-h-[2rem] max-w-full items-center justify-center rounded-[4px] border border-dashed px-2 py-0.5 align-baseline text-center text-[14px] leading-5 transition-colors ${active ? 'border-[#438BC8] border-2' : 'border-[#8b8b8b]'} ${option ? 'bg-white' : 'bg-transparent'}`;
+    return (
+      <button
+        type="button"
+        key={questionId}
+        id={`question-${questionId}`}
+        data-summary-option-zone={questionId}
+        aria-label={`Question ${question.question_number}${option ? `, ${option.text}` : ', empty drop zone'}`}
+        className={zoneClass}
+        onClick={() => {
+          onActivateQuestion?.(questionId);
+          if (keyboardChoice) commitDrop(questionId, keyboardChoice);
+          else if (letter) onChange(questionId, '');
+        }}
+        onFocus={() => onActivateQuestion?.(questionId)}
+        onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}
+        onPointerUp={() => {
+          if (dragging && dragging.sourceQuestionId !== questionId) {
+            commitDrop(questionId, dragging);
+            setDragging(null);
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const payload = readDragPayload(event);
+          if (payload) commitDrop(questionId, payload);
+          setDragging(null);
+        }}
+        draggable={Boolean(option)}
+        onPointerDown={() => option && setDragging({ letter, sourceQuestionId: questionId })}
+        onDragStart={(event) => option && onDragStart(event, { letter, sourceQuestionId: questionId })}
+        onDragEnd={() => setDragging(null)}
+      >
+        {option ? <span className="break-words">{option.text}</span> : question.question_number}
+      </button>
+    );
+  };
+
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = marker.exec(content)) !== null) {
+    const number = Number(match[1]);
+    const question = questionsByNumber.get(number);
+    if (match.index > lastIndex) parts.push(<React.Fragment key={`${segmentKey}-text-${lastIndex}`}>{renderFormattedBlockText(content.slice(lastIndex, match.index), `${segmentKey}-text-${lastIndex}`)}</React.Fragment>);
+    parts.push(question ? <React.Fragment key={`${segmentKey}-zone-${number}`}>{dropZone(question)}</React.Fragment> : <React.Fragment key={`${segmentKey}-unknown-${number}`}>{match[0]}</React.Fragment>);
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < content.length) parts.push(<React.Fragment key={`${segmentKey}-text-${lastIndex}`}>{renderFormattedBlockText(content.slice(lastIndex), `${segmentKey}-text-${lastIndex}`)}</React.Fragment>);
+
+  return (
+    <section className="bg-white font-times text-[#05162E]" aria-label={heading}>
+      <header className="mb-4">
+        <h3 className="text-[17px] font-bold">{renderFormattedText(heading, `${segmentKey}-heading`)}</h3>
+        {lines.length > 0 && <div className="mt-2 space-y-1 text-[14px] leading-[1.4]">{lines.map((line, index) => <p key={index}>{renderFormattedText(line)}</p>)}</div>}
+      </header>
+      {title && <h4 className="mb-4 text-center text-[16px] font-bold">{renderFormattedText(title, `${segmentKey}-title`)}</h4>}
+      <div className="whitespace-pre-wrap text-[15px] leading-[1.55]">{parts}</div>
+      <div
+        id={`summary-option-bank-${segmentKey}`}
+        className="mt-5 flex min-h-9 flex-wrap items-center gap-2"
+        aria-label="Available answer options"
+        onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }}
+        onPointerUp={() => {
+          if (dragging?.sourceQuestionId) onChange(String(dragging.sourceQuestionId), '');
+          setDragging(null);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const payload = readDragPayload(event);
+          if (payload?.sourceQuestionId) onChange(String(payload.sourceQuestionId), '');
+          setDragging(null);
+        }}
+      >
+        {available.map((option) => {
+          const selected = keyboardChoice?.letter === option.letter && !keyboardChoice.sourceQuestionId;
+          return (
+            <button
+              type="button"
+              key={option.letter}
+              draggable
+              aria-pressed={selected}
+              aria-label={`Answer option: ${option.text}`}
+              className={`rounded-[4px] border px-2.5 py-1 text-[14px] font-normal leading-5 text-[#05162E] ${selected ? 'border-[#438BC8] outline outline-1 outline-[#438BC8]' : 'border-[#9a9a9a]'} bg-white`}
+              onClick={() => setKeyboardChoice(selected ? null : { letter: option.letter })}
+              onPointerDown={() => setDragging({ letter: option.letter })}
+              onDragStart={(event) => onDragStart(event, { letter: option.letter })}
+              onDragEnd={() => setDragging(null)}
+            >
+              {option.text}
+            </button>
+          );
+        })}
+        {segment.questions.some((question) => normalizeOptionAnswer(values[question.id], options)) && (
+          <span className="sr-only">Drag an assigned answer here to remove it.</span>
+        )}
+      </div>
+    </section>
+  );
+};
+
 export const SummaryCompletionGroup = ({
   questions,
   values,
   onChange,
   mode = 'light',
   onActivateQuestion,
+  activeQuestionId,
   groupInstruction = '',
   onPasteText,
 }: SummaryCompletionGroupProps) => {
@@ -315,7 +557,10 @@ export const SummaryCompletionGroup = ({
     ? 'text-[15px] text-slate-300 leading-[1.25] font-times'
     : 'text-[15px] text-[#05162E] leading-[1.25] font-medium font-times';
 
-  const panelClass = isDark
+  const optionsOnlyGroup = orderedQuestions.length > 0 && orderedQuestions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
+  const panelClass = optionsOnlyGroup
+    ? 'font-times'
+    : isDark
     ? 'p-6 rounded-2xl border-2 bg-slate-900 border-[#1E3A6E]/40 shadow-lg font-times'
     : 'bg-white border border-slate-200 rounded-2xl p-6 shadow-sm font-times';
 
@@ -416,7 +661,25 @@ export const SummaryCompletionGroup = ({
           const fallbackHeading = getSegmentRange(segment.questions);
           const instruction = getSegmentInstruction(segment.questions, groupInstruction);
           const { heading, lines } = formatInstructionLines(instruction, fallbackHeading);
+          const rangeKey = heading.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const optionInstructionLines = lines.filter((line) => line.replace(/\*/g, '').toLowerCase().replace(/[^a-z0-9]/g, '') !== rangeKey);
           const dropdownOptionBank = getDropdownOptionBank(segment.questions, segment.source);
+          if (segment.questions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS')) {
+            return (
+              <SummaryCompletionOptionsSegment
+                key={`${segmentIndex}-${segment.questions[0]?.id || 'summary-options'}`}
+                segment={segment}
+                options={dropdownOptionBank}
+                values={values}
+                onChange={onChange}
+                onActivateQuestion={onActivateQuestion}
+                heading={heading}
+                lines={optionInstructionLines}
+                segmentKey={`${segmentIndex}-${segment.questions[0]?.id || 'summary-options'}`}
+                activeQuestionId={activeQuestionId}
+              />
+            );
+          }
           const instructionBlock = (
             <div className={segmentIndex === 0 ? 'mb-4' : 'mb-4 border-t border-slate-200 pt-5'}>
               <h3 className={`text-[17px] font-bold mb-2 ${isDark ? 'text-white' : 'text-[#05162E]'}`}>
