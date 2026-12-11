@@ -8,9 +8,11 @@ interface QuestionRendererProps {
   onChange: (value: any) => void;
   mode?: 'dark' | 'light';
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => string | null;
+  showQuestionText?: boolean;
+  readingExamStyle?: boolean;
 }
 
-export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText }: QuestionRendererProps) => {
+export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText, showQuestionText = true, readingExamStyle = false }: QuestionRendererProps) => {
   const { question_type, question_text, options_json } = question;
   const options = options_json || [];
   const isLight = mode === 'light';
@@ -297,28 +299,59 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
   if (question_type === 'TRUE_FALSE_NOT_GIVEN' || question_type === 'YES_NO_NOT_GIVEN') {
     const isTF = question_type === 'TRUE_FALSE_NOT_GIVEN';
     const options = isTF ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN'];
+
+    if (!readingExamStyle) {
+      return (
+        <div className="flex flex-col gap-3 font-times">
+          <div className={`text-[15px] ${bodyTextClass} font-medium leading-[1.25] whitespace-pre-wrap`}>{renderQuestionText(`question-${question.id}-tf`)}</div>
+          <div className="flex gap-2">
+            {options.map((opt) => (
+              <button
+                key={opt}
+                onClick={() => onChange(opt)}
+                className={`min-h-10 flex-1 rounded-xl border-2 px-2 py-2 text-[13px] font-bold font-times transition-all ${
+                  value === opt
+                    ? isLight
+                      ? 'bg-[#1E3A6E] border-[#1E3A6E] text-white shadow-sm'
+                      : 'bg-emerald-600 border-emerald-500 text-white shadow-md shadow-emerald-500/20'
+                    : isLight
+                    ? 'bg-white border-slate-200 text-slate-700 hover:border-[#1E3A6E]/40 hover:bg-[#F8FAFC]'
+                    : 'bg-slate-950/50 border-slate-700 text-slate-400 hover:border-slate-500 hover:bg-slate-800'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
     
     return (
-      <div className="flex flex-col gap-3 font-times">
-        <div className={`text-[15px] ${bodyTextClass} font-medium leading-[1.25] whitespace-pre-wrap`}>{renderQuestionText(`question-${question.id}-tf`)}</div>
-        <div className="flex gap-2">
-          {options.map((opt) => (
-            <button
-              key={opt}
-              onClick={() => onChange(opt)}
-              className={`min-h-10 flex-1 rounded-xl border-2 px-2 py-2 text-[13px] font-bold font-times transition-all ${
-                value === opt
-                  ? isLight
-                    ? 'bg-[#1E3A6E] border-[#1E3A6E] text-white shadow-sm'
-                    : 'bg-emerald-600 border-emerald-500 text-white shadow-md shadow-emerald-500/20'
-                  : isLight
-                  ? 'bg-white border-slate-200 text-slate-700 hover:border-[#1E3A6E]/40 hover:bg-[#F8FAFC]'
-                  : 'bg-slate-950/50 border-slate-700 text-slate-400 hover:border-slate-500 hover:bg-slate-800'
-              }`}
-            >
-              {opt}
-            </button>
-          ))}
+      <div className="flex flex-col gap-2 font-sans text-[15px] leading-6 text-black">
+        {showQuestionText && (
+          <div className="whitespace-pre-wrap">{renderQuestionText(`question-${question.id}-tf`)}</div>
+        )}
+        <div className="flex flex-col gap-1">
+          {options.map((opt) => {
+            const isSelected = value === opt;
+            return (
+              <label
+                key={opt}
+                className={`flex min-h-10 cursor-pointer items-center gap-2.5 px-2.5 py-1.5 text-black ${isSelected ? 'bg-[#B9D7EC]' : 'bg-white'}`}
+              >
+                <input
+                  type="radio"
+                  name={`question-${question.id}-response`}
+                  value={opt}
+                  checked={isSelected}
+                  onChange={() => onChange(opt)}
+                  className="h-4 w-4 shrink-0 accent-[#1E3A6E]"
+                />
+                <span>{opt}</span>
+              </label>
+            );
+          })}
         </div>
       </div>
     );

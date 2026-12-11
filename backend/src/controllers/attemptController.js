@@ -27,7 +27,7 @@ const getScoreValue = (attempt, feedback) => {
 // 1. Initialize a new attempt for a mock test
 export const startAttempt = async (req, res) => {
   try {
-    const { mock_test_id } = req.body;
+    const { mock_test_id, new_attempt = false } = req.body;
     const userId = req.user.id;
     const hasFullAccess = req.user.has_full_access;
     const isStudent = req.user.role === 'student';
@@ -54,13 +54,19 @@ export const startAttempt = async (req, res) => {
     }
 
     // Check if there is an uncompleted/active progress attempt for this test
-    const { data: activeAttempt, error: activeError } = await supabaseAdmin
-      .from('user_attempts')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('mock_test_id', mock_test_id)
-      .eq('status', 'progress')
-      .maybeSingle();
+    const { data: activeAttempt, error: activeError } = new_attempt
+      ? { data: null, error: null }
+      : await supabaseAdmin
+        .from('user_attempts')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('mock_test_id', mock_test_id)
+        .eq('status', 'progress')
+        .order('started_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (activeError) throw activeError;
 
     if (activeAttempt) {
       // Resume existing active attempt
@@ -109,7 +115,7 @@ export const saveAttemptAnswers = async (req, res) => {
     // Verify attempt ownership
     const { data: attempt, error: attemptError } = await supabaseAdmin
       .from('user_attempts')
-      .select('user_id, status')
+      .select('user_id, status, mock_test_id')
       .eq('id', id)
       .single();
 
@@ -126,8 +132,45 @@ export const saveAttemptAnswers = async (req, res) => {
     }
 
     if (answers.length > 0) {
-      // Format bulk upsert inputs
-      const upsertData = answers.map(item => ({
+      const requestedQuestionIds = [...new Set(answers
+        .map(item => String(item?.question_id || ''))
+        .filter(questionId => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(questionId)))];
+
+      // Only save IDs that still belong to this attempt's test. Bulk edits can
+      // replace questions while an old exam tab is open, leaving stale IDs in
+      // its local answer cache; those must not make the entire autosave fail.
+      let validQuestionIds = new Set();
+      if (requestedQuestionIds.length > 0) {
+        const { data: sections, error: sectionsError } = await supabaseAdmin
+          .from('test_sections')
+          .select('id')
+          .eq('mock_test_id', attempt.mock_test_id);
+        if (sectionsError) throw sectionsError;
+
+        const sectionIds = (sections || []).map(section => section.id);
+        if (sectionIds.length > 0) {
+          const { data: groups, error: groupsError } = await supabaseAdmin
+            .from('question_groups')
+            .select('id')
+            .in('section_id', sectionIds);
+          if (groupsError) throw groupsError;
+
+          const groupIds = (groups || []).map(group => group.id);
+          if (groupIds.length > 0) {
+            const { data: questions, error: questionsError } = await supabaseAdmin
+              .from('questions')
+              .select('id')
+              .in('group_id', groupIds)
+              .in('id', requestedQuestionIds);
+            if (questionsError) throw questionsError;
+            validQuestionIds = new Set((questions || []).map(question => question.id));
+          }
+        }
+      }
+
+      const upsertData = answers
+        .filter(item => validQuestionIds.has(String(item?.question_id || '')))
+        .map(item => ({
         attempt_id: id,
         question_id: item.question_id,
         answer: item.answer,
@@ -135,11 +178,19 @@ export const saveAttemptAnswers = async (req, res) => {
         is_correct: false
       }));
 
-      const { error: upsertError } = await supabaseAdmin
-        .from('attempt_answers')
-        .upsert(upsertData, { onConflict: 'attempt_id,question_id' });
+      if (upsertData.length > 0) {
+        const { error: upsertError } = await supabaseAdmin
+          .from('attempt_answers')
+          .upsert(upsertData, { onConflict: 'attempt_id,question_id' });
 
-      if (upsertError) throw upsertError;
+        if (upsertError) throw upsertError;
+      }
+
+      return res.status(200).json({
+        message: 'Progress saved successfully.',
+        savedCount: upsertData.length,
+        ignoredStaleCount: answers.length - upsertData.length,
+      });
     }
 
     res.status(200).json({ message: 'Progress saved successfully.' });
@@ -330,10 +381,9 @@ export const getAttemptHistory = async (req, res) => {
     if (summaryOnly) {
       const { data, error } = await supabaseAdmin
         .from('user_attempts')
-        .select('id, mock_test_id, status, submitted_at')
+        .select('id, mock_test_id, status, started_at, submitted_at')
         .eq('user_id', req.user.id)
-        .eq('status', 'completed')
-        .order('submitted_at', { ascending: false, nullsFirst: false });
+        .order('started_at', { ascending: false, nullsFirst: false });
 
       if (error) throw error;
       return res.status(200).json(data || []);

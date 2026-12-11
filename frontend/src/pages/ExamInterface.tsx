@@ -9,7 +9,7 @@ import { ListeningMatchingTextGroup, isListeningMatchingTextBlock, isListeningMa
 import { MultiSelectAnswerGroup, isMultiSelectAnswerGroup } from '../components/MultiSelectAnswerGroup';
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
 import { normalizePassageHtml } from '../utils/passageHtml';
-import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, isMatchingHeadingsQuestion, normalizeMatchingQuestionType, toRoman } from '../utils/matchingHeadings';
+import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, getMatchingHeadingGapMapping, getMatchingHeadingSectionLabel, isMatchingHeadingsQuestion, normalizeMatchingQuestionType, renderMatchingHeadingPassage, toRoman, type MatchingHeadingZoneGroup } from '../utils/matchingHeadings';
 import { applyHighlightTarget, clearTextAnnotations, getAnnotationRange, getHighlightTarget, getPassageTextOffsetAtPoint, renderTextAnnotations, type HighlightTarget } from '../utils/textHighlighter';
 import { supabase } from '../services/supabase';
 import { resolveListeningAudioUrl } from '../utils/audioUrl';
@@ -162,6 +162,22 @@ const QuestionInstructionCard = ({ instruction }: { instruction: string }) => {
   );
 };
 
+const isStatementChoiceQuestion = (question: any) => (
+  ['TRUE_FALSE_NOT_GIVEN', 'YES_NO_NOT_GIVEN'].includes(question?.question_type)
+);
+
+const QuestionGroupHeader = ({ instruction }: { instruction: string }) => {
+  if (!instruction) return null;
+  const { heading, body } = splitQuestionInstruction(instruction);
+
+  return (
+    <div className="mb-4 font-sans text-[14px] leading-6 text-[#111827]">
+      {heading && <h3 className="font-bold">{renderFormattedText(heading, 'statement-choice-instruction-heading')}</h3>}
+      <div className="whitespace-pre-wrap">{renderFormattedText(body || instruction, 'statement-choice-instruction-body')}</div>
+    </div>
+  );
+};
+
 const PassageIntroCard = ({ title, instruction }: { title: string; instruction?: string }) => (
   <div className="mb-6 rounded-2xl border border-[#cfe0f7] bg-[#EFF4FB] p-5 font-sans shadow-sm">
     <h3 className="text-[18px] font-black uppercase tracking-wide text-[#05162E]">
@@ -180,6 +196,21 @@ export default function ExamInterface() {
   const navigate = useNavigate();
   const location = useLocation();
   const isDemoMode = id === 'demo' || location.pathname === '/demo-exam';
+  const [demoAttemptId] = useState(() => {
+    if (!isDemoMode) return null;
+    const key = 'jawaaf_demo_attempt_id';
+    try {
+      const existingId = sessionStorage.getItem(key);
+      if (existingId) return existingId;
+      const newId = `demo-${typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+      sessionStorage.setItem(key, newId);
+      return newId;
+    } catch {
+      return `demo-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+  });
 
   const {
     activeTest,
@@ -200,11 +231,13 @@ export default function ExamInterface() {
     autosave,
     submitExam,
     setActiveSection,
+    setSectionTimeRemaining,
     resetExam
   } = useExamStore();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const hasExamProgress = isActive || Object.keys(answers || {}).length > 0;
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [activeWritingTaskIndex, setActiveWritingTaskIndex] = useState(0);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -289,11 +322,12 @@ export default function ExamInterface() {
 
         let test: any = null;
         let attemptObj: any = null;
+        let resumedState: any = null;
 
         if (isDemoMode) {
           const { data } = await api.get('/tests/public/demo');
           test = data;
-          attemptObj = { id: 'demo', mock_test_id: test.id };
+          attemptObj = { id: demoAttemptId || 'demo', mock_test_id: test.id };
         } else {
           // 1. Fetch active attempt
           const { data: attempt } = await api.get(`/attempts/${id}/review`).catch(async () => {
@@ -303,6 +337,11 @@ export default function ExamInterface() {
             return { data: { attempt: current } } as any;
           });
           attemptObj = attempt.attempt;
+          if (Array.isArray(attempt.answers)) {
+            resumedState = {
+              answers: Object.fromEntries(attempt.answers.map((answer: any) => [answer.question_id, answer.student_answer]))
+            };
+          }
 
           // 2. Fetch full test details
           const { data: testData } = await api.get(`/tests/${attemptObj.mock_test_id}`);
@@ -341,7 +380,7 @@ export default function ExamInterface() {
         const firstSectionNeedsAudio = firstSection?.type === 'listening';
 
         // 3. Initialize Zustand store. Listening tests wait for audio preload before the clock starts.
-        startExam(test, attemptObj, null, { isActive: !firstSectionNeedsAudio });
+        startExam(test, attemptObj, resumedState, { isActive: true, waitForListening: firstSectionNeedsAudio });
         let restoredSectionIndex = useExamStore.getState().activeSectionIndex;
         const restoredAnswers = useExamStore.getState().answers;
         // A cached section index without any saved answers is stale navigation state.
@@ -369,7 +408,7 @@ export default function ExamInterface() {
     return () => {
       resetExam();
     };
-  }, [id, startExam, resetExam, isDemoMode]);
+  }, [id, startExam, resetExam, isDemoMode, demoAttemptId]);
 
   // Unified Countdown timer loop
   useEffect(() => {
@@ -635,9 +674,68 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (!activeQuestionId && sectionQuestions.length > 0) {
-      setActiveQuestionId(sectionQuestions[0].id);
+      let savedQuestionId: string | null = null;
+      try {
+        savedQuestionId = localStorage.getItem(`jawaaf_exam_active_question_${attemptId}`);
+      } catch { /* Browser storage may be disabled. */ }
+      const savedQuestion = sectionQuestions.find((question: any) => String(question.id) === String(savedQuestionId));
+      setActiveQuestionId(savedQuestion?.id || sectionQuestions[0].id);
     }
-  }, [sectionQuestions, activeQuestionId]);
+  }, [sectionQuestions, activeQuestionId, attemptId]);
+
+  useEffect(() => {
+    if (!activeQuestionId || !attemptId) return;
+    try {
+      localStorage.setItem(`jawaaf_exam_active_question_${attemptId}`, String(activeQuestionId));
+    } catch { /* Browser storage may be disabled. */ }
+  }, [activeQuestionId, attemptId]);
+
+  useEffect(() => {
+    if (!activeTest || isFinished || isSubmitting || !hasExamProgress) return;
+    const warning = 'Your exam progress may not have synced yet. Are you sure you want to leave?';
+    const currentExamUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    let allowNextBack = false;
+    window.history.pushState({ ...window.history.state, jawaafExamExitGuard: true }, '', currentExamUrl);
+
+    const handlePopState = () => {
+      if (allowNextBack) {
+        allowNextBack = false;
+        return;
+      }
+      if (!window.confirm(warning)) {
+        window.history.pushState({ ...window.history.state, jawaafExamExitGuard: true }, '', currentExamUrl);
+        return;
+      }
+      // The first back consumes the guard entry (same exam URL); go back once
+      // more after approval to reach the page the student intended to visit.
+      allowNextBack = true;
+      window.history.back();
+    };
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = warning;
+    };
+    const handleRouteClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const link = target?.closest<HTMLAnchorElement>('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin === window.location.origin && destination.pathname === window.location.pathname) return;
+      if (!window.confirm(warning)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState, true);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', handleRouteClick, true);
+    return () => {
+      window.removeEventListener('popstate', handlePopState, true);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', handleRouteClick, true);
+    };
+  }, [activeTest, hasExamProgress, isFinished, isSubmitting]);
 
   const activeQuestionIndex = Math.max(0, sectionQuestions.findIndex((q: any) => q.id === activeQuestionId));
   const activeQuestionNumber = sectionQuestions[activeQuestionIndex]?.question_number || (activeQuestionIndex + 1);
@@ -730,13 +828,19 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (!activeSection) return;
-    const sectionSeconds = getSectionDurationMinutes(activeSection) * 60;
+    const cachedSeconds = useExamStore.getState().sectionTimesRemaining?.[activeSection.id];
+    const cachedAt = useExamStore.getState().sectionTimesUpdatedAt?.[activeSection.id];
+    const elapsed = isActive && cachedAt ? Math.floor((Date.now() - cachedAt) / 1000) : 0;
+    const sectionSeconds = typeof cachedSeconds === 'number'
+      ? Math.max(0, cachedSeconds - elapsed)
+      : getSectionDurationMinutes(activeSection) * 60;
     sectionSecondsRef.current = sectionSeconds;
     setSectionSecondsRemaining(sectionSeconds);
+    setSectionTimeRemaining(activeSection.id, sectionSeconds);
     sectionTransitionInProgressRef.current = false;
     expiredSectionIdRef.current = null;
     setIsAdvancingSection(false);
-  }, [activeSection?.id, activeSection, getSectionDurationMinutes]);
+  }, [activeSection?.id, getSectionDurationMinutes, setSectionTimeRemaining]);
 
   useEffect(() => {
     if (!isFullMock || !isActive || isFinished || !activeSection?.id) return;
@@ -758,10 +862,11 @@ export default function ExamInterface() {
       }
       sectionSecondsRef.current = current - 1;
       setSectionSecondsRemaining(current - 1);
+      setSectionTimeRemaining(activeSection.id, current - 1);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [activeSection?.id, completeCurrentSection, isActive, isFinished, isFullMock]);
+  }, [activeSection?.id, completeCurrentSection, isActive, isFinished, isFullMock, setSectionTimeRemaining]);
 
   useEffect(() => {
     if (isFinished) {
@@ -1006,6 +1111,20 @@ export default function ExamInterface() {
     setExamStartedByStudent(true);
   };
 
+  const handleStartFreshAttempt = async () => {
+    if (!activeTest?.id || !attemptId || !UUID_PATTERN.test(attemptId)) return;
+    try {
+      const { data } = await api.post('/attempts/start', {
+        mock_test_id: activeTest.id,
+        new_attempt: true,
+      });
+      navigate(`/attempts/${data.attempt.id}/exam`, { replace: true });
+    } catch (error: any) {
+      console.error('Failed to start a fresh attempt:', error);
+      window.alert(error.response?.data?.message || 'Could not start a new attempt. Please try again.');
+    }
+  };
+
   const submitButtonLabel = !isLastSection
     ? `Submit ${activeSection?.type || 'Section'}`
     : isFullMock
@@ -1028,6 +1147,7 @@ export default function ExamInterface() {
         timeRemaining={isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining}
         autosaveStatus={autosaveStatus}
         onSubmit={handleSubmit}
+        onStartFreshAttempt={handleStartFreshAttempt}
         isSubmitting={isSubmitting || isAdvancingSection}
         formatTime={formatTime}
       />
@@ -2327,6 +2447,131 @@ const MatchingHeadingsGroup = ({
   );
 };
 
+const MATCHING_HEADING_DRAG_TYPE = 'application/x-jawaaf-reading-heading';
+
+type MatchingHeadingDragPayload = {
+  groupId: string;
+  optionValue: string;
+  sourceQuestionId: string | null;
+};
+
+type MatchingHeadingGroupView = {
+  partId: string;
+  groupId: string;
+  instruction: string;
+  questions: any[];
+  options: string[];
+};
+
+const readMatchingHeadingDragPayload = (dataTransfer: DataTransfer): MatchingHeadingDragPayload | null => {
+  try {
+    const raw = dataTransfer.getData(MATCHING_HEADING_DRAG_TYPE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.groupId || !parsed?.optionValue) return null;
+    return {
+      groupId: String(parsed.groupId),
+      optionValue: String(parsed.optionValue),
+      sourceQuestionId: parsed.sourceQuestionId ? String(parsed.sourceQuestionId) : null,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const getMatchingHeadingValue = (answer: unknown, options: string[]) => {
+  const normalized = String(answer ?? '').trim().toLowerCase();
+  if (!normalized) return '';
+  const byRoman = options.findIndex((_, index) => toRoman(index + 1) === normalized);
+  if (byRoman >= 0) return toRoman(byRoman + 1);
+  const byText = options.findIndex((option) => option.trim().toLowerCase() === normalized);
+  return byText >= 0 ? toRoman(byText + 1) : '';
+};
+
+const MatchingHeadingDragBank = ({
+  group,
+  answers,
+  pendingHeading,
+  onPickHeading,
+  onDropBack,
+  questionPanelRef,
+}: {
+  group: MatchingHeadingGroupView;
+  answers: Record<string, any>;
+  pendingHeading: MatchingHeadingDragPayload | null;
+  onPickHeading: (payload: MatchingHeadingDragPayload | null) => void;
+  onDropBack: (payload: MatchingHeadingDragPayload) => void;
+  questionPanelRef: React.RefObject<HTMLDivElement | null>;
+}) => {
+  const usedValues = new Set(group.questions.map((question) => getMatchingHeadingValue(answers[question.id], group.options)).filter(Boolean));
+
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes(MATCHING_HEADING_DRAG_TYPE)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    autoScrollAtPointer(questionPanelRef.current, event.clientY);
+  };
+
+  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const payload = readMatchingHeadingDragPayload(event.dataTransfer);
+    if (payload?.groupId === group.groupId && payload.sourceQuestionId) onDropBack(payload);
+  };
+
+  return (
+    <section id={`matching-heading-bank-${group.groupId}`} className="mb-6 scroll-mt-4" aria-label="Matching Headings answer options">
+      {group.instruction && <QuestionGroupHeader instruction={group.instruction} />}
+      <h4 className="mb-3 font-sans text-[15px] font-bold text-black">List of Headings</h4>
+      <div
+        className="flex flex-col items-start gap-2"
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        aria-describedby={`matching-heading-help-${group.groupId}`}
+      >
+        {group.options.map((option, index) => {
+          const optionValue = toRoman(index + 1);
+          const isUsed = usedValues.has(optionValue);
+          if (isUsed) return null;
+          const selected = pendingHeading?.groupId === group.groupId && pendingHeading.optionValue === optionValue;
+          const payload: MatchingHeadingDragPayload = { groupId: group.groupId, optionValue, sourceQuestionId: null };
+          return (
+            <button
+              key={`${optionValue}-${index}`}
+              type="button"
+              draggable
+              aria-pressed={selected}
+              data-matching-heading-option="true"
+              aria-label={`Heading ${optionValue}: ${option}. Select this heading, then choose a passage gap.`}
+              onClick={() => onPickHeading(selected ? null : payload)}
+              onDragStart={(event) => {
+                event.dataTransfer.setData(MATCHING_HEADING_DRAG_TYPE, JSON.stringify(payload));
+                event.dataTransfer.setData('text/plain', option);
+                event.dataTransfer.effectAllowed = 'move';
+                onPickHeading(null);
+              }}
+              className={`max-w-full cursor-grab rounded-sm border border-[#999] bg-white px-2.5 py-1.5 text-left font-sans text-[15px] font-bold leading-5 text-black active:cursor-grabbing ${selected ? 'outline outline-2 outline-[#3f91d0]' : ''}`}
+            >
+              <span className="break-words">{option}</span>
+            </button>
+          );
+        })}
+      </div>
+      <details id={`matching-heading-help-${group.groupId}`} className="mt-3 font-sans text-xs text-slate-600">
+        <summary className="w-fit cursor-pointer text-[#064b88]">Help</summary>
+        <p className="mt-1 max-w-sm leading-5">Drag a heading into a numbered passage gap. Keyboard: select a heading, then activate a gap. Press Escape to cancel. Click an assigned gap to return its heading.</p>
+      </details>
+    </section>
+  );
+};
+
+const autoScrollAtPointer = (panel: HTMLElement | null, clientY: number) => {
+  if (!panel) return;
+  const rect = panel.getBoundingClientRect();
+  const edge = 64;
+  if (clientY < rect.top + edge) panel.scrollBy({ top: -18, behavior: 'auto' });
+  else if (clientY > rect.bottom - edge) panel.scrollBy({ top: 18, behavior: 'auto' });
+};
+
 type ReadingExamWorkspaceProps = {
   testTitle: string;
   testTakerId: string;
@@ -2341,20 +2586,89 @@ type ReadingExamWorkspaceProps = {
   timeRemaining: number;
   autosaveStatus: string;
   onSubmit: () => void;
+  onStartFreshAttempt: () => Promise<void>;
   isSubmitting: boolean;
   formatTime: (seconds: number) => string;
 };
 
 type PassageClickHandler = (event: React.MouseEvent<HTMLDivElement>) => void;
 
-const ReadingPassageText = React.memo(({ passage, passageId, clickHandlerRef }: { passage: string; passageId: string; clickHandlerRef: React.MutableRefObject<PassageClickHandler> }) => (
-  <div
-    data-annotation-root-id={passageId}
-    className="ielts-passage mx-auto max-w-3xl select-text font-sans text-[16px] leading-[1.62] text-black sm:text-[17px]"
-    onClick={(event) => clickHandlerRef.current(event)}
-    dangerouslySetInnerHTML={{ __html: passage }}
-  />
-));
+const ReadingPassageText = React.memo(({
+  passage,
+  passageId,
+  clickHandlerRef,
+  zones,
+  passagePanelRef,
+  onZoneClick,
+  onZoneDrop,
+  onHeadingDragStart,
+}: {
+  passage: string;
+  passageId: string;
+  clickHandlerRef: React.MutableRefObject<PassageClickHandler>;
+  zones: MatchingHeadingZoneGroup[];
+  passagePanelRef: React.RefObject<HTMLDivElement | null>;
+  onZoneClick: (questionId: string, groupId: string, optionValue: string) => void;
+  onZoneDrop: (questionId: string, groupId: string, payload: MatchingHeadingDragPayload) => void;
+  onHeadingDragStart: () => void;
+}) => {
+  const { html } = renderMatchingHeadingPassage(passage, zones);
+  return (
+    <div
+      data-annotation-root-id={passageId}
+      className="ielts-passage mx-auto max-w-3xl select-text font-sans text-[16px] leading-[1.62] text-black sm:text-[17px]"
+      onClick={(event) => {
+        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
+        if (zone) {
+          onZoneClick(zone.dataset.passageMatchingZone || '', zone.dataset.matchingHeadingGroup || '', zone.dataset.matchingHeadingOption || '');
+          return;
+        }
+        clickHandlerRef.current(event);
+      }}
+      onDragStart={(event) => {
+        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone][draggable="true"]');
+        if (!zone) return;
+        const payload: MatchingHeadingDragPayload = {
+          groupId: zone.dataset.matchingHeadingGroup || '',
+          optionValue: zone.dataset.matchingHeadingOption || '',
+          sourceQuestionId: zone.dataset.passageMatchingZone || null,
+        };
+        if (!payload.groupId || !payload.optionValue || !payload.sourceQuestionId) return;
+        event.dataTransfer.setData(MATCHING_HEADING_DRAG_TYPE, JSON.stringify(payload));
+        event.dataTransfer.setData('text/plain', zone.dataset.matchingHeadingDisplay || payload.optionValue);
+        event.dataTransfer.effectAllowed = 'move';
+        onHeadingDragStart();
+      }}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes(MATCHING_HEADING_DRAG_TYPE)) return;
+        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
+        if (!zone) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        zone.setAttribute('data-drop-active', 'true');
+        autoScrollAtPointer(passagePanelRef.current, event.clientY);
+      }}
+      onDragLeave={(event) => {
+        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
+        zone?.removeAttribute('data-drop-active');
+      }}
+      onDrop={(event) => {
+        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
+        if (!zone) return;
+        event.preventDefault();
+        zone.removeAttribute('data-drop-active');
+        const payload = readMatchingHeadingDragPayload(event.dataTransfer);
+        if (payload) {
+          onZoneDrop(zone.dataset.passageMatchingZone || '', zone.dataset.matchingHeadingGroup || '', payload);
+        }
+      }}
+      onDragEnd={(event) => {
+        (event.currentTarget as HTMLElement).querySelectorAll('[data-drop-active]').forEach((zone) => zone.removeAttribute('data-drop-active'));
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+});
 
 const NoteSelectedText = ({ text, partNumber, expanded, active, onToggle }: { text: string; partNumber: number; expanded: boolean; active: boolean; onToggle: () => void }) => {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -2412,6 +2726,7 @@ const ReadingExamWorkspace = ({
   timeRemaining,
   autosaveStatus,
   onSubmit,
+  onStartFreshAttempt,
   isSubmitting,
   formatTime,
 }: ReadingExamWorkspaceProps) => {
@@ -2425,6 +2740,7 @@ const ReadingExamWorkspace = ({
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [expandedNoteIds, setExpandedNoteIds] = useState<Set<string>>(() => new Set());
   const [annotations, setAnnotations] = useState<ReadingAnnotation[]>([]);
+  const [pendingHeading, setPendingHeading] = useState<MatchingHeadingDragPayload | null>(null);
   const [selectionToolbar, setSelectionToolbar] = useState<{ target: HighlightTarget; text: string; partId: string; left: number; top: number } | null>(null);
   const [annotationSaveState, setAnnotationSaveState] = useState<'saved' | 'saving' | 'local' | 'error'>('saved');
   const [annotationsLoadedForAttempt, setAnnotationsLoadedForAttempt] = useState<string | null>(null);
@@ -2440,6 +2756,44 @@ const ReadingExamWorkspace = ({
   const passageNoteClickRef = useRef<PassageClickHandler>(() => undefined);
   const activePart = parts[activePartIndex];
   const questions = activePart?.questions || [];
+  const matchingHeadingGroups = useMemo<MatchingHeadingGroupView[]>(() => parts.flatMap((part) => part.groups.flatMap((group: any) => (
+    buildOrderedQuestionBlocks(group.questions || [], group.instruction || '', 'reading')
+      .filter((block) => block.kind === 'matching' && Boolean(getMatchingHeadingQuestion(block.questions, block.instruction || group.instruction || '')))
+      .map((block) => {
+        const ordered = [...block.questions].sort((a, b) => Number(a.question_number || 0) - Number(b.question_number || 0));
+        const headingQuestion = getMatchingHeadingQuestion(ordered, block.instruction || group.instruction || '');
+        return {
+          partId: part.id,
+          groupId: String(ordered[0]?.id || headingQuestion?.id || block.id),
+          instruction: block.instruction || group.instruction || '',
+          questions: getMatchingHeadingQuestions(ordered, block.instruction || group.instruction || ''),
+          options: headingQuestion?.options_json || [],
+        };
+      })
+  ))), [parts]);
+  const activeMatchingHeadingGroups = useMemo(
+    () => matchingHeadingGroups.filter((group) => group.partId === activePart?.id),
+    [matchingHeadingGroups, activePart?.id],
+  );
+  const matchingHeadingPassage = useMemo(() => renderMatchingHeadingPassage(
+    activePart?.passage || '',
+    matchingHeadingGroups.filter((group) => group.partId === activePart?.id).map((group) => ({
+      groupId: group.groupId,
+      zones: group.questions.map((question) => {
+        const optionValue = getMatchingHeadingValue(answers[question.id], group.options);
+        const optionIndex = group.options.findIndex((_, index) => toRoman(index + 1) === optionValue);
+        return {
+          questionId: String(question.id),
+          questionNumber: question.question_number,
+          ...getMatchingHeadingGapMapping(question),
+          groupId: group.groupId,
+          optionValue,
+          optionText: optionIndex >= 0 ? group.options[optionIndex] : '',
+          active: question.id === activeQuestionId,
+        };
+      }),
+    }))
+  ), [activePart?.id, activePart?.passage, matchingHeadingGroups, answers, activeQuestionId]);
   const allQuestions = parts.flatMap((part) => part.questions);
   const activeGlobalQuestionIndex = allQuestions.findIndex((question) => question.id === activeQuestionId);
   const firstQuestionNumber = questions[0]?.question_number ?? '—';
@@ -2474,7 +2828,7 @@ const ReadingExamWorkspace = ({
         annotationsRef.current = cached;
         setAnnotations(cached);
       }
-      if (attemptId === 'demo') {
+      if (attemptId === 'demo' || attemptId.startsWith('demo-')) {
         if (!cancelled) { setAnnotationsLoadedForAttempt(attemptId); setAnnotationSaveState('local'); }
         return;
       }
@@ -2522,7 +2876,7 @@ const ReadingExamWorkspace = ({
       localSaved = false;
       console.error('Could not save Reading annotations on this device.', error);
     }
-    if (attemptId === 'demo' || !UUID_PATTERN.test(attemptId) || !isOnline) {
+    if (attemptId === 'demo' || attemptId.startsWith('demo-') || !UUID_PATTERN.test(attemptId) || !isOnline) {
       setAnnotationSaveState(localSaved ? 'local' : 'error');
       return;
     }
@@ -2601,13 +2955,60 @@ const ReadingExamWorkspace = ({
   useEffect(() => {
     if (!activeQuestionId) return;
     const frame = window.requestAnimationFrame(() => {
+      const matchingGroup = activeMatchingHeadingGroups.find((group) => group.questions.some((question) => String(question.id) === String(activeQuestionId)));
+      if (matchingGroup && matchingHeadingPassage.mappedGroupIds.has(matchingGroup.groupId)) {
+        const zone = document.getElementById(`passage-matching-zone-${activeQuestionId}`);
+        zone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const bank = document.getElementById(`matching-heading-bank-${matchingGroup.groupId}`);
+        if (bank && questionPanelRef.current?.contains(bank)) {
+          bank.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
       const questionElement = document.getElementById(`question-${activeQuestionId}`);
       if (questionElement && questionPanelRef.current?.contains(questionElement)) {
         questionElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [activeQuestionId, activePartIndex]);
+  }, [activeQuestionId, activePartIndex, activeMatchingHeadingGroups, matchingHeadingPassage.mappedGroupIds, mobilePanel]);
+
+  const handleMatchingHeadingDrop = (targetQuestionId: string, targetGroupId: string, payload: MatchingHeadingDragPayload) => {
+    const targetGroup = activeMatchingHeadingGroups.find((group) => group.groupId === targetGroupId);
+    if (!targetGroup || payload.groupId !== targetGroupId || !targetGroup.options.length) return;
+    const targetQuestion = targetGroup.questions.find((question) => String(question.id) === targetQuestionId);
+    if (!targetQuestion || !targetGroup.options.some((_, index) => toRoman(index + 1) === payload.optionValue)) return;
+    if (payload.sourceQuestionId === targetQuestionId) return;
+    const targetCurrent = getMatchingHeadingValue(answers[targetQuestionId], targetGroup.options);
+    const sourceQuestion = payload.sourceQuestionId
+      ? targetGroup.questions.find((question) => String(question.id) === payload.sourceQuestionId)
+      : null;
+    if (payload.sourceQuestionId && !sourceQuestion) return;
+    if (sourceQuestion) {
+      onAnswer(String(sourceQuestion.id), targetCurrent || '');
+    }
+    onAnswer(targetQuestionId, payload.optionValue);
+    setPendingHeading(null);
+    onActivateQuestion(targetQuestionId);
+    setMobilePanel('passage');
+  };
+
+  const handleMatchingHeadingZoneClick = (questionId: string, groupId: string, currentValue: string) => {
+    if (pendingHeading?.groupId === groupId) {
+      handleMatchingHeadingDrop(questionId, groupId, pendingHeading);
+    } else if (currentValue) {
+      onAnswer(questionId, '');
+      setPendingHeading(null);
+      onActivateQuestion(questionId);
+    } else {
+      onActivateQuestion(questionId);
+    }
+  };
+
+  const handleMatchingHeadingBack = (payload: MatchingHeadingDragPayload) => {
+    if (payload.sourceQuestionId) onAnswer(payload.sourceQuestionId, '');
+    setPendingHeading(null);
+  };
 
   const selectPart = (index: number) => {
     const nextPart = parts[index];
@@ -2621,7 +3022,8 @@ const ReadingExamWorkspace = ({
 
   const selectQuestion = (questionId: string) => {
     onActivateQuestion(questionId);
-    setMobilePanel('questions');
+    const matchingGroup = activeMatchingHeadingGroups.find((group) => group.questions.some((question) => String(question.id) === String(questionId)));
+    setMobilePanel(matchingGroup && matchingHeadingPassage.mappedGroupIds.has(matchingGroup.groupId) ? 'passage' : 'questions');
   };
 
   const scrollNotesToCard = (noteId: string) => {
@@ -2671,7 +3073,27 @@ const ReadingExamWorkspace = ({
     const nextPartIndex = parts.findIndex((part) => part.questions.some((question) => question.id === nextQuestion.id));
     if (nextPartIndex !== activePartIndex) setActivePartIndex(nextPartIndex);
     onActivateQuestion(nextQuestion.id);
-    setMobilePanel('questions');
+    const matchingGroup = matchingHeadingGroups.find((group) => group.questions.some((question) => String(question.id) === String(nextQuestion.id)));
+    const mapped = matchingGroup && matchingGroup.partId === activePart?.id
+      ? matchingHeadingPassage.mappedGroupIds.has(matchingGroup.groupId)
+      : matchingGroup
+        ? renderMatchingHeadingPassage(
+          parts.find((part) => part.id === matchingGroup.partId)?.passage || '',
+          [{
+            groupId: matchingGroup.groupId,
+            zones: matchingGroup.questions.map((question) => ({
+              questionId: String(question.id),
+              questionNumber: question.question_number,
+              ...getMatchingHeadingGapMapping(question),
+              groupId: matchingGroup.groupId,
+              optionValue: '',
+              optionText: '',
+              active: false,
+            })),
+          }],
+        ).mappedGroupIds.has(matchingGroup.groupId)
+        : false;
+    setMobilePanel(mapped ? 'passage' : 'questions');
   };
 
   const handleDividerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -2688,7 +3110,9 @@ const ReadingExamWorkspace = ({
   };
 
   const stopResizing = () => setIsResizing(false);
-  const captureTextSelection = () => {
+  const captureTextSelection = (event?: React.SyntheticEvent<HTMLElement>) => {
+    const eventTarget = event?.target;
+    if (eventTarget instanceof Element && eventTarget.closest('[data-annotation-ui="true"], [data-matching-heading-option]')) return;
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.toString().trim() || !selection.rangeCount) {
       setSelectionToolbar(null);
@@ -2762,7 +3186,7 @@ const ReadingExamWorkspace = ({
   };
 
   return (
-    <main data-reading-attempt-id={attemptId} onMouseUp={captureTextSelection} onKeyUp={captureTextSelection} className={`fixed inset-0 z-50 flex h-[100dvh] w-full flex-row overflow-hidden bg-white text-[#111827] ${isResizing ? 'select-none' : ''}`}>
+    <main data-reading-attempt-id={attemptId} onMouseUp={captureTextSelection} onKeyUp={captureTextSelection} onKeyDown={(event) => { if (event.key === 'Escape') setPendingHeading(null); }} className={`fixed inset-0 z-50 flex h-[100dvh] w-full flex-row overflow-hidden bg-white text-[#111827] ${isResizing ? 'select-none' : ''}`}>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <header className="relative z-30 flex h-[56px] shrink-0 items-center justify-between border-b border-[#c8c8c8] bg-white px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-4 sm:gap-6">
@@ -2799,6 +3223,16 @@ const ReadingExamWorkspace = ({
             {menuOpen && (
               <div className="absolute right-0 top-11 z-50 w-48 border border-slate-200 bg-white p-2 shadow-lg">
                 <p className="px-2 py-1.5 text-[11px] font-semibold text-slate-500">{autosaveStatus === 'saving' ? 'Saving answers…' : autosaveStatus === 'saved' ? 'Answers saved' : 'Exam in progress'}</p>
+                {UUID_PATTERN.test(attemptId) && (
+                  <button
+                    type="button"
+                    onClick={() => { setMenuOpen(false); void onStartFreshAttempt(); }}
+                    className="mt-1 w-full rounded px-2 py-2 text-left text-xs font-bold text-[#1E3A6E] hover:bg-slate-50"
+                  >
+                    Start a new attempt
+                    <span className="mt-0.5 block text-[10px] font-medium text-slate-500">This attempt stays saved.</span>
+                  </button>
+                )}
                 <button type="button" disabled={isSubmitting} onClick={onSubmit} className="mt-1 w-full rounded px-2 py-2 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">End reading test</button>
               </div>
             )}
@@ -2832,7 +3266,23 @@ const ReadingExamWorkspace = ({
             <h2 className="mx-auto mb-5 max-w-3xl border-b border-slate-200 pb-3 text-lg font-bold leading-6 text-black sm:text-xl">{activePart?.title || `Reading Passage ${activePartIndex + 1}`}</h2>
             {activePart?.imageUrl && <img src={activePart.imageUrl} alt={`${activePart.title} illustration`} className="mx-auto mb-5 h-auto max-w-full" />}
             {activePart?.passage ? (
-              <ReadingPassageText passage={activePart.passage} passageId={activePart.groups[0]?.id || activePart.id} clickHandlerRef={passageNoteClickRef} />
+              <ReadingPassageText
+                passage={activePart.passage}
+                passageId={activePart.groups[0]?.id || activePart.id}
+                clickHandlerRef={passageNoteClickRef}
+                zones={activeMatchingHeadingGroups.filter((group) => matchingHeadingPassage.mappedGroupIds.has(group.groupId)).map((group) => ({
+                  groupId: group.groupId,
+                  zones: group.questions.map((question) => {
+                    const optionValue = getMatchingHeadingValue(answers[question.id], group.options);
+                    const optionIndex = group.options.findIndex((_, index) => toRoman(index + 1) === optionValue);
+                    return { questionId: String(question.id), questionNumber: question.question_number, ...getMatchingHeadingGapMapping(question), groupId: group.groupId, optionValue, optionText: optionIndex >= 0 ? group.options[optionIndex] : '', active: question.id === activeQuestionId };
+                  }),
+                }))}
+                passagePanelRef={passageRef}
+                onZoneClick={handleMatchingHeadingZoneClick}
+                onZoneDrop={handleMatchingHeadingDrop}
+                onHeadingDragStart={() => setPendingHeading(null)}
+              />
             ) : (
               <p className="mx-auto max-w-3xl text-sm text-slate-500">No passage text has been added for this part.</p>
             )}
@@ -2877,9 +3327,23 @@ const ReadingExamWorkspace = ({
                       }
 
                       if (block.kind === 'matching' && getMatchingHeadingQuestion(block.questions, block.instruction || group.instruction || '')) {
+                        const headingQuestion = getMatchingHeadingQuestion(block.questions, block.instruction || group.instruction || '');
+                        const dragGroup = activeMatchingHeadingGroups.find((item) => item.questions.some((question) => String(question.id) === String(headingQuestion?.id)));
                         return (
                           <div key={block.id} className="mb-6 scroll-mt-4">
-                            <MatchingHeadingsGroup questions={block.questions} instruction={block.instruction || group.instruction || ''} answers={answers} onAnswer={onAnswer} onActivateQuestion={onActivateQuestion} />
+                            {dragGroup && matchingHeadingPassage.mappedGroupIds.has(dragGroup.groupId) ? (
+                              <MatchingHeadingDragBank group={dragGroup} answers={answers} pendingHeading={pendingHeading} onPickHeading={(payload) => {
+                                setPendingHeading(payload);
+                                if (!payload) return;
+                                setMobilePanel('passage');
+                                window.requestAnimationFrame(() => {
+                                  const firstTarget = dragGroup.questions[0];
+                                  if (firstTarget) document.getElementById(`passage-matching-zone-${firstTarget.id}`)?.focus();
+                                });
+                              }} onDropBack={handleMatchingHeadingBack} questionPanelRef={questionPanelRef} />
+                            ) : (
+                              <MatchingHeadingsGroup questions={block.questions} instruction={block.instruction || group.instruction || ''} answers={answers} onAnswer={onAnswer} onActivateQuestion={onActivateQuestion} />
+                            )}
                           </div>
                         );
                       }
@@ -2894,7 +3358,9 @@ const ReadingExamWorkspace = ({
 
                       return (
                         <div key={block.id} className="mb-6">
-                          {block.instruction && <div className="mb-4 text-sm leading-6 text-slate-800">{renderFormattedText(block.instruction, `reading-instruction-${block.id}`)}</div>}
+                          {isStatementChoiceQuestion(block.questions[0])
+                            ? <QuestionGroupHeader instruction={block.instruction} />
+                            : block.instruction && <div className="mb-4 text-sm leading-6 text-slate-800">{renderFormattedText(block.instruction, `reading-instruction-${block.id}`)}</div>}
                           {block.questions.map((question: any) => (
                             <div key={question.id} id={`question-${question.id}`} onFocus={() => onActivateQuestion(question.id)} onClick={() => onActivateQuestion(question.id)} className={`mb-5 scroll-mt-4 border-l-2 py-2 pl-3 transition-colors sm:pl-4 ${activeQuestionId === question.id ? 'border-[#294b77]' : 'border-transparent'}`}>
                               <div className="mb-3 flex items-start gap-3 text-[15px] leading-6 text-black">
@@ -2902,7 +3368,15 @@ const ReadingExamWorkspace = ({
                                 <div data-annotation-root-id={`question-${question.id}`} className="min-w-0 flex-1">{renderFormattedBlockText(question.question_text, `reading-question-${question.id}`)}</div>
                               </div>
                               <div className="pl-7 sm:pl-8">
-                                <QuestionRenderer question={question} value={answers[question.id]} onChange={(value) => onAnswer(question.id, value)} mode="light" onPasteText={onPasteText} />
+                                <QuestionRenderer
+                                  question={question}
+                                  value={answers[question.id]}
+                                  onChange={(value) => onAnswer(question.id, value)}
+                                  mode="light"
+                                  onPasteText={onPasteText}
+                                  showQuestionText={!isStatementChoiceQuestion(question)}
+                                  readingExamStyle
+                                />
                               </div>
                             </div>
                           ))}

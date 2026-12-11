@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { api } from '../services/api.js';
 
+const isDemoAttempt = (attemptId) => attemptId === 'demo' || String(attemptId || '').startsWith('demo-');
+
 export const useExamStore = create((set, get) => ({
   activeTest: null,
   attemptId: null,
@@ -8,6 +10,8 @@ export const useExamStore = create((set, get) => ({
   secondsRemaining: 0,
   isActive: false,
   activeSectionIndex: 0,
+  sectionTimesRemaining: {},
+  sectionTimesUpdatedAt: {},
   flaggedQuestions: [],   // list of question_ids
   autosaveStatus: 'idle', // 'idle' | 'saving' | 'saved' | 'error'
   isSubmitting: false,
@@ -32,21 +36,33 @@ export const useExamStore = create((set, get) => ({
       : 0;
     const durationMinutes = Number(test.duration) || sectionDurationTotal || 60;
     const totalDurationSeconds = durationMinutes * 60;
+    const validQuestionIds = new Set((test.sections || []).flatMap(section => (
+      (section.question_groups || []).flatMap(group => (group.questions || []).map(question => String(question.id)))
+    )));
+    const keepValidAnswers = (candidate = {}) => Object.fromEntries(
+      Object.entries(candidate).filter(([questionId]) => validQuestionIds.has(String(questionId)))
+    );
     
     // Fallback: If resumed, calculate time elapsed or load cached values
     let answers = {};
     let secondsRemaining = totalDurationSeconds;
     let flaggedQuestions = [];
     let activeSectionIndex = 0;
+    let sectionTimesRemaining = {};
+    let sectionTimesUpdatedAt = {};
 
     if (savedState && savedState.attemptId === attempt.id) {
-      answers = savedState.answers || {};
-      secondsRemaining = Math.min(savedState.secondsRemaining || totalDurationSeconds, totalDurationSeconds);
+      answers = keepValidAnswers(savedState.answers || {});
+      secondsRemaining = Math.min(savedState.secondsRemaining ?? totalDurationSeconds, totalDurationSeconds);
       flaggedQuestions = savedState.flaggedQuestions || [];
       activeSectionIndex = savedState.activeSectionIndex || 0;
+      sectionTimesRemaining = savedState.sectionTimesRemaining || {};
+      sectionTimesUpdatedAt = savedState.sectionTimesUpdatedAt || {};
+      const elapsed = savedState.isActive && savedState.savedAt ? Math.floor((Date.now() - savedState.savedAt) / 1000) : 0;
+      secondsRemaining = Math.max(0, secondsRemaining - elapsed);
     } else if (resumedState) {
       // Handle resuming state loaded directly from server if local storage is missing
-      answers = resumedState.answers || {};
+      answers = keepValidAnswers(resumedState.answers || {});
       secondsRemaining = resumedState.secondsRemaining || totalDurationSeconds;
     }
 
@@ -57,7 +73,11 @@ export const useExamStore = create((set, get) => ({
       secondsRemaining,
       flaggedQuestions,
       activeSectionIndex,
-      isActive: options.isActive ?? true,
+      sectionTimesRemaining,
+      sectionTimesUpdatedAt,
+      isActive: options.waitForListening && activeSectionIndex === 0
+        ? false
+        : (savedState?.isActive ?? options.isActive ?? true),
       isFinished: false,
       isSubmitting: false,
       autosaveStatus: 'idle'
@@ -74,7 +94,7 @@ export const useExamStore = create((set, get) => ({
 
   // Save state to local storage cache for offline resilience
   saveToCache: () => {
-    const { attemptId, answers, secondsRemaining, flaggedQuestions, activeSectionIndex } = get();
+    const { attemptId, answers, secondsRemaining, flaggedQuestions, activeSectionIndex, isActive, sectionTimesRemaining, sectionTimesUpdatedAt } = get();
     if (!attemptId) return;
 
     try {
@@ -83,7 +103,11 @@ export const useExamStore = create((set, get) => ({
         answers,
         secondsRemaining,
         flaggedQuestions,
-        activeSectionIndex
+        activeSectionIndex,
+        isActive,
+        savedAt: Date.now(),
+        sectionTimesRemaining,
+        sectionTimesUpdatedAt
       }));
     } catch (e) {
       console.warn('Failed to write to local storage cache:', e);
@@ -126,6 +150,13 @@ export const useExamStore = create((set, get) => ({
     get().saveToCache();
   },
 
+  setSectionTimeRemaining: (sectionId, seconds) => {
+    const sectionTimesRemaining = { ...get().sectionTimesRemaining, [sectionId]: seconds };
+    const sectionTimesUpdatedAt = { ...get().sectionTimesUpdatedAt, [sectionId]: Date.now() };
+    set({ sectionTimesRemaining, sectionTimesUpdatedAt });
+    get().saveToCache();
+  },
+
   // Tick timer countdown
   tick: () => {
     const { secondsRemaining, isActive, isFinished } = get();
@@ -149,9 +180,9 @@ export const useExamStore = create((set, get) => ({
     const { attemptId, answers, autosaveStatus, isFinished } = get();
     if (!attemptId || isFinished) return;
 
-    if (attemptId === 'demo') {
+    if (isDemoAttempt(attemptId)) {
       try {
-        localStorage.setItem('jawaaf_demo_exam_state', JSON.stringify({
+        localStorage.setItem(`jawaaf_demo_exam_state_${attemptId}`, JSON.stringify({
           answers,
           secondsRemaining: get().secondsRemaining,
           activeSectionIndex: get().activeSectionIndex
@@ -191,7 +222,7 @@ export const useExamStore = create((set, get) => ({
     const { attemptId, answers, isSubmitting, isFinished } = get();
     if (!attemptId || isSubmitting || isFinished) return null;
 
-    if (attemptId === 'demo') {
+    if (isDemoAttempt(attemptId)) {
       try {
         set({ isSubmitting: true, isActive: false });
         const { activeTest } = get();
@@ -255,6 +286,8 @@ export const useExamStore = create((set, get) => ({
       secondsRemaining: 0,
       isActive: false,
       activeSectionIndex: 0,
+      sectionTimesRemaining: {},
+      sectionTimesUpdatedAt: {},
       flaggedQuestions: [],
       autosaveStatus: 'idle',
       isSubmitting: false,

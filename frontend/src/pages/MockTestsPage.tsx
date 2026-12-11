@@ -206,6 +206,7 @@ export default function MockTestsPage() {
   const [streakData, setStreakData] = useState<{ activeDates: string[], currentStreak: number }>({ activeDates: [], currentStreak: 0 });
 
   const [completedTestIds, setCompletedTestIds] = useState<Set<string>>(new Set(cachedLibrary?.completedIds || []));
+  const [activeAttemptsByTestId, setActiveAttemptsByTestId] = useState<Map<string, string>>(new Map());
 
   // Mobile detection for warning banner (does NOT block access)
   const [isMobileDevice, setIsMobileDevice] = useState(false);
@@ -247,13 +248,20 @@ export default function MockTestsPage() {
         ]);
 
         setTests(testsRes.data);
-        const completedIds = (attemptsRes.data || [])
+        const attempts = attemptsRes.data || [];
+        const completedIds = attempts
+          .filter((a: any) => a.status === 'completed')
           .map((a: any) => a.mock_test_id)
           .filter(Boolean);
-        const attemptIds = new Set(
-          completedIds
-        );
+        const attemptIds = new Set(completedIds);
         setCompletedTestIds(attemptIds as Set<string>);
+        const activeAttempts = new Map<string, string>();
+        attempts.forEach((attempt: any) => {
+          if (attempt.status === 'progress' && attempt.mock_test_id && attempt.id && !activeAttempts.has(attempt.mock_test_id)) {
+            activeAttempts.set(attempt.mock_test_id, attempt.id);
+          }
+        });
+        setActiveAttemptsByTestId(activeAttempts);
         writeTestLibraryCache(testsRes.data || [], completedIds);
 
         setLoading(false);
@@ -282,10 +290,15 @@ export default function MockTestsPage() {
     }
   }, [practiceType]);
 
-  const handleStartTest = async (testId: string) => {
+  const handleStartTest = async (testId: string, startNew = false) => {
     try {
       setStartingTestId(testId);
-      const { data } = await api.post('/attempts/start', { mock_test_id: testId });
+      const activeAttemptId = !startNew ? activeAttemptsByTestId.get(testId) : null;
+      if (activeAttemptId) {
+        navigate(`/attempts/${activeAttemptId}/exam`);
+        return;
+      }
+      const { data } = await api.post('/attempts/start', { mock_test_id: testId, new_attempt: startNew });
 
       // Navigate to the beautiful full-screen computer-based mock exam interface
       navigate(`/attempts/${data.attempt.id}/exam`);
@@ -1910,6 +1923,7 @@ export default function MockTestsPage() {
                         const originalIndex = visibleTests.findIndex(t => t.id === test.id);
                         const examCode = `MOCK ${String(originalIndex + 1).padStart(2, '0')}`;
                         const isCompleted = completedTestIds.has(test.id);
+                        const activeAttemptId = activeAttemptsByTestId.get(test.id);
                         const isRecommended = nextRecommendedMock?.id === test.id && !isCompleted;
                         const sectionTypes = getSectionTypes(test);
 
@@ -2160,19 +2174,33 @@ export default function MockTestsPage() {
                             Unlock Test <Lock className="h-3.5 w-3.5" />
                           </Link>
                         ) : (
-                          <button
-                            disabled={startingTestId === test.id}
-                            onClick={() => handleStartTest(test.id)}
-                            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A6E] py-3 text-[13px] font-bold text-white shadow-sm transition-all hover:bg-[#162d57] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {startingTestId === test.id ? (
-                              <>Starting Exam...</>
-                            ) : completedTestIds.has(test.id) ? (
-                              <>Retake Practice <Play className="h-3.5 w-3.5 fill-current" /></>
-                            ) : (
-                              <>Open Questions <Play className="h-3 w-3 fill-current" /></>
+                          <div className="flex flex-col gap-2">
+                            <button
+                              disabled={startingTestId === test.id}
+                              onClick={() => handleStartTest(test.id)}
+                              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A6E] py-3 text-[13px] font-bold text-white shadow-sm transition-all hover:bg-[#162d57] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {startingTestId === test.id ? (
+                                <>Starting Exam...</>
+                              ) : activeAttemptId ? (
+                                <>Continue Attempt <Play className="h-3.5 w-3.5 fill-current" /></>
+                              ) : completedTestIds.has(test.id) ? (
+                                <>Retake Practice <Play className="h-3.5 w-3.5 fill-current" /></>
+                              ) : (
+                                <>Open Questions <Play className="h-3 w-3 fill-current" /></>
+                              )}
+                            </button>
+                            {activeAttemptId && (
+                              <button
+                                type="button"
+                                disabled={startingTestId === test.id}
+                                onClick={() => handleStartTest(test.id, true)}
+                                className="min-h-10 w-full rounded-xl border border-[#1E3A6E]/25 bg-white px-3 py-2 text-[12px] font-bold text-[#1E3A6E] transition-colors hover:bg-[#f3f6fb] disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                Start a new attempt
+                              </button>
                             )}
-                          </button>
+                          </div>
                         )}
                       </div>
 

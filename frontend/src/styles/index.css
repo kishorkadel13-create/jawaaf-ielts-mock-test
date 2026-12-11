@@ -549,3 +549,38 @@
   border-bottom: 1px solid #d4b27e;
   transform: rotate(-35deg);
 }
+
+.matching-heading-dropzone {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  margin: 0 0 0.35rem;
+  border: 1px dashed #5b5b5b;
+  border-radius: 3px;
+  background: #fff;
+  color: #000;
+  text-align: center;
+  font: inherit;
+  line-height: 1.25;
+}
+
+.matching-heading-dropzone::before {
+  display: block;
+  padding: 0.25rem 0.45rem;
+  content: attr(data-matching-heading-display);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.matching-heading-dropzone[data-matching-heading-option=""]::before {
+  padding: 0.15rem 0.35rem;
+  font-weight: 500;
+}
+
+.matching-heading-dropzone.is-active,
+.matching-heading-dropzone[data-drop-active="true"] {
+  border-color: #3f91d0;
+  border-style: solid;
+  outline: 1px solid #3f91d0;
+}

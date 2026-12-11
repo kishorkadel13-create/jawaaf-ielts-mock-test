@@ -1408,6 +1408,8 @@ export default function AdminTestDetailsPage() {
                                     initialBulkType={getBulkEditType(batch)}
                                     initialHeadingOptions={getBulkEditHeadingOptions(batch)}
                                     initialRawText={getBulkEditRawText(batch)}
+                                    passage={activeGroup?.passage || ''}
+                                    initialMatchingMappings={Object.fromEntries(batch.questions.map((q: any) => [Number(q.question_number), q.extra_data_json?.matching_heading_mapping]).filter(([, mapping]: any[]) => Boolean(mapping)))}
                                     submitLabel={`Update ${batch.questions.length} Questions`}
                                     sectionType={activeSection?.type}
                                   />
@@ -1465,6 +1467,7 @@ export default function AdminTestDetailsPage() {
                           onCancel={() => setIsBulkEditing(false)}
                           nextOrderNo={(activeGroup.questions?.length || 0) + 1}
                           currentInstruction={activeGroup.instruction || ''}
+                          passage={activeGroup?.passage || ''}
                           sectionType={activeSection?.type}
                         />
                       ) : editingQuestion && !editingQuestion.id && editingQuestion.question_type === 'WRITING_TASK' ? (

@@ -17,6 +17,8 @@ interface BulkQuestionBuilderProps {
   initialQuestionStatement?: string;
   submitLabel?: string;
   sectionType?: string;
+  passage?: string;
+  initialMatchingMappings?: Record<number, any>;
 }
 
 const BULK_TYPES = [
@@ -445,6 +447,8 @@ export default function BulkQuestionBuilder({
   initialQuestionStatement,
   submitLabel,
   sectionType = 'reading',
+  passage = '',
+  initialMatchingMappings = {},
 }: BulkQuestionBuilderProps) {
   const isListening = sectionType === 'listening';
   const [rawText, setRawText] = useState(initialRawText);
@@ -756,6 +760,22 @@ export default function BulkQuestionBuilder({
         cleanQuestionText = parsedHT.text || `Question ${block.number}`;
       }
 
+      const matchingHeadingMapping = questionType === 'MATCHING_HEADINGS'
+        ? (() => {
+            const prior = initialMatchingMappings[block.number];
+            const markerNumbers = [...passage.matchAll(/\[\[HEADING:\s*(\d+)\s*\]\]/gi)].map((match) => Number(match[1]));
+            if (markerNumbers.includes(block.number)) {
+              return { mode: 'marker', marker_question_number: block.number, gap_id: prior?.gap_id || `heading-${block.number}` };
+            }
+            if (prior?.mode === 'marker' && Number.isFinite(Number(prior.marker_question_number))) return prior;
+            if (prior?.mode === 'paragraph' && prior.section_label) return prior;
+            const label = cleanQuestionText.match(/\b(?:paragraph|section)\s+([A-Z0-9]+)\b/i)?.[1]?.toUpperCase();
+            return label
+              ? { mode: 'paragraph', section_label: label, gap_id: prior?.gap_id || `heading-${block.number}` }
+              : { mode: 'unmapped', gap_id: prior?.gap_id || `heading-${block.number}` };
+          })()
+        : undefined;
+
       return {
         question_type: isListeningMatching ? 'MATCHING' : questionType,
         question_number: block.number,
@@ -769,6 +789,7 @@ export default function BulkQuestionBuilder({
           ...(finalSectionHeading ? { section_heading: finalSectionHeading } : {}),
           ...(detectedBoxTitle ? { box_title: detectedBoxTitle } : {}),
           ...(isListeningMatching ? { bulk_batch_id: batchId, is_listening_matching: true } : {}),
+          ...(matchingHeadingMapping ? { matching_heading_mapping: matchingHeadingMapping } : {}),
         },
         marks: 1,
         order_no: order++,
@@ -1016,6 +1037,11 @@ export default function BulkQuestionBuilder({
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     {isListeningMatching ? 'Questions & Answer Key' : 'Paragraph Questions / Answer Key'}
                   </label>
+                  {!isListeningMatching && (
+                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                      Gap targets appear after <strong>Parse &amp; Preview</strong>. Map each question to a paragraph label or add a <code className="rounded bg-slate-100 px-1">[[HEADING:14]]</code> marker in the passage.
+                    </p>
+                  )}
                   <textarea
                     ref={rawTextRef}
                     rows={9}
@@ -1189,6 +1215,59 @@ export default function BulkQuestionBuilder({
                   </div>
                 </div>
               )}
+
+              {parsedQuestions.some((q) => q.question_type === 'MATCHING_HEADINGS') && (() => {
+                const headingQuestions = parsedQuestions.filter((q) => q.question_type === 'MATCHING_HEADINGS');
+                const passageLabels = passage
+                  .replace(/<\/p>|<\/h[1-6]>|<br\s*\/?\s*>/gi, '\n')
+                  .replace(/<[^>]*>/g, ' ')
+                  .split(/\n+/)
+                  .map((line) => line.replace(/&nbsp;|&#160;/gi, ' ').replace(/\s+/g, ' ').trim().match(/^(?:(?:paragraph|section)\s+)?([A-Z])$/i)?.[1]?.toUpperCase())
+                  .filter(Boolean);
+                const paragraphLabels = [...new Set([...headingQuestions.map((q) => q.question_text.match(/\b(?:paragraph|section)\s+([A-Z0-9]+)\b/i)?.[1]?.toUpperCase()), ...passageLabels].filter(Boolean))] as string[];
+                const markerNumbers = [...new Set([...passage.matchAll(/\[\[HEADING:\s*(\d+)\s*\]\]/gi)].map((match) => Number(match[1])))];
+                const setMapping = (questionNumber: number, value: string) => {
+                  setParsedQuestions((current) => current?.map((question) => {
+                    if (question.question_type !== 'MATCHING_HEADINGS' || Number(question.question_number) !== questionNumber) return question;
+                    const [mode, target] = value.split(':');
+                    const mapping = mode === 'paragraph'
+                      ? { mode, section_label: target, gap_id: question.extra_data_json?.matching_heading_mapping?.gap_id || `heading-${questionNumber}` }
+                      : mode === 'marker'
+                        ? { mode, marker_question_number: Number(target), gap_id: question.extra_data_json?.matching_heading_mapping?.gap_id || `heading-${questionNumber}` }
+                        : { mode: 'unmapped', gap_id: question.extra_data_json?.matching_heading_mapping?.gap_id || `heading-${questionNumber}` };
+                    return { ...question, extra_data_json: { ...(question.extra_data_json || {}), matching_heading_mapping: mapping } };
+                  }) || null);
+                };
+                return (
+                  <section className="rounded-xl border border-[#1E3A6E]/15 bg-white p-4 font-sans">
+                    <div className="mb-3">
+                      <h5 className="text-[12px] font-black uppercase tracking-wider text-[#1E3A6E]">Passage gap targets</h5>
+                      <p className="mt-1 text-[11px] text-slate-500">Choose where each saved question’s drop zone belongs. This mapping is saved with the question.</p>
+                    </div>
+                    <div className="grid gap-2">
+                      {headingQuestions.map((question) => {
+                        const mapping = question.extra_data_json?.matching_heading_mapping || {};
+                        const selected = mapping.mode === 'paragraph'
+                          ? `paragraph:${mapping.section_label}`
+                          : mapping.mode === 'marker'
+                            ? `marker:${mapping.marker_question_number}`
+                            : 'unmapped:';
+                        return (
+                          <label key={question.question_number} className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
+                            <span className="font-semibold text-slate-700">Q{question.question_number}: {question.question_text}</span>
+                            <select value={selected} onChange={(event) => setMapping(Number(question.question_number), event.target.value)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-semibold text-[#05162E]">
+                              <option value="unmapped:">Unmapped</option>
+                              {paragraphLabels.map((label) => <option key={`paragraph-${label}`} value={`paragraph:${label}`}>Paragraph {label}</option>)}
+                              {markerNumbers.map((number) => <option key={`marker-${number}`} value={`marker:${number}`}>Passage marker [[HEADING:{number}]]</option>)}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {paragraphLabels.length === 0 && markerNumbers.length === 0 && <p className="mt-2 text-[11px] font-medium text-amber-700">No paragraph labels or [[HEADING:number]] markers found in the questions/passage. Add a passage marker or map a Paragraph A style question.</p>}
+                  </section>
+                );
+              })()}
 
               {parsedQuestions.some(isSummaryCompletionQuestion) && (
                 <SummaryCompletionGroup

@@ -45,7 +45,8 @@ export default function DemoResultPage() {
 
       // 1. Start attempt for this student
       const { data: startRes } = await api.post('/attempts/start', {
-        mock_test_id: testId || 'd0242c49-4214-4578-b7d2-1b10f3fdfca3'
+        mock_test_id: testId || 'd0242c49-4214-4578-b7d2-1b10f3fdfca3',
+        new_attempt: true
       });
 
       const attemptId = startRes.attempt.id;
@@ -64,7 +65,9 @@ export default function DemoResultPage() {
 
       // 4. Clean up local storage
       localStorage.removeItem('jawaaf_demo_submission');
-      localStorage.removeItem('jawaaf_demo_exam_state');
+      const demoAttemptId = sessionStorage.getItem('jawaaf_demo_attempt_id');
+      if (demoAttemptId) localStorage.removeItem(`jawaaf_demo_exam_state_${demoAttemptId}`);
+      sessionStorage.removeItem('jawaaf_demo_attempt_id');
 
       // 5. Navigate to real unlocked result
       navigate(`/attempts/${attemptId}/result`, { replace: true });
