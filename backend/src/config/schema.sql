@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
-    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin', 'teacher')),
+    role TEXT NOT NULL DEFAULT 'student' CHECK (role IN ('student', 'admin', 'super_admin', 'teacher')),
     has_full_access BOOLEAN NOT NULL DEFAULT FALSE,
     premium_access_expires_at TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -324,6 +324,24 @@ CREATE POLICY "Public profiles are readable by everyone" ON profiles
 
 CREATE POLICY "Users can edit their own profiles" ON profiles
     FOR UPDATE USING (auth.uid() = id);
+
+CREATE OR REPLACE FUNCTION public.prevent_profile_role_self_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF current_user = 'authenticated' AND NEW.role IS DISTINCT FROM OLD.role THEN
+        RAISE EXCEPTION 'Profile roles can only be changed by an authorized administrator.'
+            USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER prevent_profile_role_self_update
+    BEFORE UPDATE OF role ON profiles
+    FOR EACH ROW EXECUTE FUNCTION public.prevent_profile_role_self_update();
 
 -- Notifications policies
 CREATE POLICY "Users can read their notifications" ON notifications

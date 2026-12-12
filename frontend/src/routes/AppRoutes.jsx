@@ -33,6 +33,8 @@ import RecordedCoursesTransition from '../components/RecordedCoursesTransition';
 const loadAdminDashboardPage = () => import('../pages/admin/AdminDashboardPage');
 const loadAdminTestsPage = () => import('../pages/admin/AdminTestsPage');
 const loadAdminCoursesPage = () => import('../pages/admin/AdminCoursesPage');
+const loadAdminSessionMonitorPage = () => import('../pages/admin/AdminSessionMonitorPage');
+const loadAdminRegistrationAnalyticsPage = () => import('../pages/admin/AdminRegistrationAnalyticsPage');
 const loadAdminTodayGoalsPage = () => import('../pages/admin/AdminTodayGoalsPage');
 const loadAdminVisaPromotionsPage = () => import('../pages/admin/AdminVisaPromotionsPage');
 const loadAdminStudentResultsPage = () => import('../pages/admin/AdminStudentResultsPage');
@@ -72,6 +74,8 @@ const TFNGMasteryPage = lazy(loadTFNGMasteryPage);
 const AdminDashboardPage = lazy(loadAdminDashboardPage);
 const AdminTestsPage = lazy(loadAdminTestsPage);
 const AdminCoursesPage = lazy(loadAdminCoursesPage);
+const AdminSessionMonitorPage = lazy(loadAdminSessionMonitorPage);
+const AdminRegistrationAnalyticsPage = lazy(loadAdminRegistrationAnalyticsPage);
 const AdminTodayGoalsPage = lazy(loadAdminTodayGoalsPage);
 const AdminVisaPromotionsPage = lazy(loadAdminVisaPromotionsPage);
 const AdminStudentResultsPage = lazy(loadAdminStudentResultsPage);
@@ -303,6 +307,22 @@ export default function AppRoutes() {
             <AdminCoursesPage />
           </ProtectedRoute>
         } 
+      />
+      <Route
+        path="/admin/sessions"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminSessionMonitorPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/registration-analytics"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminRegistrationAnalyticsPage />
+          </ProtectedRoute>
+        }
       />
       <Route 
         path="/admin/today-goals" 

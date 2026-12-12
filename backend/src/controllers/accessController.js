@@ -51,7 +51,7 @@ export const requestAccess = async (req, res) => {
     if (error) throw error;
 
     await notifyRoles({
-      roles: ['admin'],
+      roles: ['admin', 'super_admin'],
       actorId: userId,
       type: 'access_request_submitted',
       title: 'New access request',

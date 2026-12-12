@@ -277,10 +277,11 @@ export default function AdminCoursesPage() {
   };
 
   const signedUpload = async (file: File, folder: 'videos' | 'resources') => {
-    const { data } = await api.post('/admin/assets/sign', {
+    const endpoint = folder === 'videos' ? '/admin/course-videos/sign' : '/admin/assets/sign';
+    const { data } = await api.post(endpoint, {
       file_name: file.name,
       content_type: file.type || 'application/octet-stream',
-      folder
+      ...(folder === 'resources' ? { folder } : {})
     });
 
     const { error } = await supabase.storage
@@ -290,7 +291,7 @@ export default function AdminCoursesPage() {
       });
 
     if (error) throw error;
-    return data.path;
+    return folder === 'videos' ? `private-course-videos/${data.path}` : data.path;
   };
 
   const handleVideoUpload = async (file?: File | null) => {
@@ -470,7 +471,7 @@ export default function AdminCoursesPage() {
                       <td className="px-4 py-4 font-black text-[#05162E]">
                         {index + 1}. {lesson.title}
                         {lesson.video_url && <span className="ml-2 rounded-md bg-blue-50 px-2 py-1 text-[10px] text-blue-600">Drive/URL</span>}
-                        {lesson.video_file && <span className="ml-2 rounded-md bg-emerald-50 px-2 py-1 text-[10px] text-emerald-600">Uploaded</span>}
+                        {lesson.video_file && <span className="ml-2 rounded-md bg-emerald-50 px-2 py-1 text-[10px] text-emerald-600">{lesson.video_file.startsWith('private-course-videos/') ? 'Protected upload' : 'Legacy upload'}</span>}
                       </td>
                       <td className="px-4 py-4 font-bold text-slate-500">{formatAdminDuration(lesson.duration_minutes)}</td>
                       <td className="px-4 py-4">
@@ -595,7 +596,7 @@ export default function AdminCoursesPage() {
                     <input className="hidden" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" disabled={uploading} onChange={event => handleVideoUpload(event.target.files?.[0])} />
                   </label>
                 </div>
-                <p className="mt-2 text-[12px] font-bold leading-5 text-slate-500">For Google Drive, set sharing to anyone with the link can view. Students will watch it inside the course player.</p>
+                <p className="mt-2 text-[12px] font-bold leading-5 text-slate-500">Drive links use Jawaaf playback sessions and the on-screen watermark, but Drive sharing still controls access outside this app. Upload here for private Jawaaf-hosted playback; no DRM can prevent operating-system screen capture.</p>
                 {lessonForm.video_file && <p className="mt-2 truncate text-[12px] font-bold text-emerald-600"><CheckCircle2 className="mr-1 inline h-3.5 w-3.5" /> {lessonForm.video_file}</p>}
               </div>
 

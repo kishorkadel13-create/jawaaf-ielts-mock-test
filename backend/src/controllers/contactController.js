@@ -55,7 +55,7 @@ export const submitContactMessage = async (req, res) => {
     try {
       const preview = message.length > 140 ? `${message.slice(0, 140)}...` : message;
       await notifyRoles({
-        roles: ['admin'],
+        roles: ['admin', 'super_admin'],
         actorId: null,
         type: 'contact_enquiry',
         title: `Contact Enquiry: ${subject}`,

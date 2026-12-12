@@ -10,6 +10,7 @@ import {
   BarChart3, 
   LogOut,
   GraduationCap,
+  Monitor,
   Megaphone,
   BadgeCheck,
   Zap,
@@ -19,7 +20,7 @@ import JawaafLogo from '../JawaafLogo';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'approvals' | 'reports';
+type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -135,6 +136,12 @@ export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = fa
         </Link>
         <Link to="/admin/registered-students" onClick={onClose} className={getLinkClass('registered-students')}>
           <UserPlus className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Total Registered Students</span>
+        </Link>
+        <Link to="/admin/registration-analytics" onClick={onClose} className={getLinkClass('registration-analytics')}>
+          <BarChart3 className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Registration Analytics</span>
+        </Link>
+        <Link to="/admin/sessions" onClick={onClose} className={getLinkClass('sessions')}>
+          <Monitor className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Session Monitor</span>
         </Link>
         <Link
           to="/admin"

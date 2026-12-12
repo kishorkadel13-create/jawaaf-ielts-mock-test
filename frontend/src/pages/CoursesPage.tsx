@@ -22,6 +22,8 @@ type Lesson = {
   learning_points?: string[] | string | null;
   video_url?: string;
   video_file?: string;
+  video_source_type?: 'private-storage' | 'legacy-storage' | 'google-drive' | 'external-stream' | 'external' | 'none';
+  has_video?: boolean;
   thumbnail_url?: string;
   notes?: string;
   duration_minutes?: number;
@@ -549,6 +551,36 @@ const NotesPdfReader = ({ title, resourceId, token }: { title: string; resourceI
   );
 };
 
+const PlaybackWatermark = ({ name, userId }: { name?: string; userId?: string }) => {
+  const positions = WATERMARK_POSITIONS;
+  const [position, setPosition] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setPosition(current => (current + 1) % positions.length), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const maskedId = userId ? `ID •••${userId.slice(-6)}` : 'Student';
+  const displayName = name?.trim() || 'Jawaaf IELTS Lab';
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute z-20 ${positions[position]} rounded bg-black/55 px-2 py-1 text-[10px] font-semibold leading-tight text-white/90 shadow-sm`}>
+      <span className="block max-w-56 break-words">{displayName}</span>
+      <span className="block">{maskedId} · JAWAAF IELTS</span>
+    </div>
+  );
+};
+
+const WATERMARK_POSITIONS = ['left-4 top-4', 'right-4 top-4', 'left-4 bottom-16', 'right-4 bottom-16'];
+
+const enterCoursePlayerFullscreen = (container: HTMLElement | null) => {
+  if (!container) return;
+  if (container.requestFullscreen) {
+    void container.requestFullscreen().catch(() => undefined);
+    return;
+  }
+  const legacyContainer = container as HTMLElement & { webkitRequestFullscreen?: () => void; msRequestFullscreen?: () => void };
+  legacyContainer.webkitRequestFullscreen?.();
+  legacyContainer.msRequestFullscreen?.();
+};
+
 const sectionIcon = (slug: string) => {
   if (slug === 'listening') return Headphones;
   if (slug === 'writing' || slug.startsWith('writing-task')) return PenLine;
@@ -629,6 +661,10 @@ export default function CoursesPage() {
   const [detectedDurations, setDetectedDurations] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [playbackSessionId, setPlaybackSessionId] = useState('');
+  const [googleDriveEmbedUrl, setGoogleDriveEmbedUrl] = useState('');
+  const [playbackSessionError, setPlaybackSessionError] = useState('');
+  const [playbackMediaError, setPlaybackMediaError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
   const saveTimerRef = useRef<number | null>(null);
 
@@ -658,7 +694,7 @@ export default function CoursesPage() {
   const allLessons = visibleSections.flatMap(section =>
     (section.lessons || []).map(lesson => ({ ...lesson, sectionTitle: section.title, sectionSlug: section.slug }))
   );
-  const hasPremiumAccess = Boolean(profile?.has_full_access || profile?.role === 'admin' || profile?.role === 'teacher');
+  const hasPremiumAccess = Boolean(profile?.has_full_access || profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'teacher');
   const isLessonUnlocked = (lesson?: Lesson | null) => Boolean(lesson && (hasPremiumAccess || !lesson.is_locked));
   const accessibleLessons = allLessons.filter(lesson => isLessonUnlocked(lesson));
   const durationProbeKey = accessibleLessons
@@ -770,13 +806,21 @@ export default function CoursesPage() {
 
   const activeLessonUnlocked = activeLesson ? isLessonUnlocked(activeLesson) : false;
   const rawVideoSource = activeLessonUnlocked ? activeLesson?.video_file || activeLesson?.video_url : '';
-  const shouldProxyVideo = Boolean(activeLessonUnlocked && activeLesson?.id && activeLesson.video_file);
-  const secureVideoSource = shouldProxyVideo && token
-    ? `${api.defaults.baseURL || '/api'}/courses/lessons/${activeLesson?.id}/video?token=${encodeURIComponent(token)}`
+  const shouldProxyVideo = Boolean(activeLessonUnlocked && activeLesson?.id && (
+    ['private-storage', 'legacy-storage', 'google-drive', 'external-stream'].includes(activeLesson.video_source_type || '') || activeLesson.video_file
+  ));
+  const isGoogleDriveLesson = activeLesson?.video_source_type === 'google-drive';
+  const secureVideoSource = shouldProxyVideo && playbackSessionId
+    ? `${api.defaults.baseURL || '/api'}/courses/lessons/${activeLesson?.id}/video?session=${encodeURIComponent(playbackSessionId)}`
     : '';
   const videoSource = shouldProxyVideo ? secureVideoSource : getEmbeddableVideoUrl(rawVideoSource);
-  const usesIframePlayer = !shouldProxyVideo && shouldUseVideoIframe(rawVideoSource);
-  const activeLessonPoster = activeLesson ? getVideoThumbnailUrl(activeLesson.video_file || activeLesson.video_url, activeLesson.thumbnail_url) : '';
+  const iframeVideoSource = isGoogleDriveLesson ? googleDriveEmbedUrl : getEmbeddableVideoUrl(rawVideoSource);
+  const usesIframePlayer = isGoogleDriveLesson || (!shouldProxyVideo && shouldUseVideoIframe(rawVideoSource));
+  const playerSource = usesIframePlayer ? iframeVideoSource : videoSource;
+  const iframePermissions = isGoogleDriveLesson
+    ? 'autoplay; encrypted-media; picture-in-picture'
+    : 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  const activeLessonPoster = activeLesson ? (activeLesson.video_file?.startsWith('private-course-videos/') ? activeLesson.thumbnail_url || '' : getVideoThumbnailUrl(activeLesson.video_file || activeLesson.video_url, activeLesson.thumbnail_url)) : '';
   const activeLessonIndex = activeSection?.lessons?.findIndex(lesson => lesson.id === activeLesson?.id) ?? -1;
   const activeSectionCompleted = activeSection?.lessons?.filter(lesson => lesson.progress?.completed).length || 0;
   const activeSectionTotal = activeSection?.lessons?.length || 0;
@@ -786,6 +830,59 @@ export default function CoursesPage() {
     return detectedDurations[lesson.id] || Number(lesson.duration_minutes || 0) * 60;
   };
   const getLessonDurationLabel = (lesson?: Lesson | null) => formatLessonDuration(getLessonDurationSeconds(lesson));
+
+  useEffect(() => {
+    if (!shouldProxyVideo || !activeLesson?.id) {
+      setPlaybackSessionId('');
+      setGoogleDriveEmbedUrl('');
+      setPlaybackSessionError('');
+      setPlaybackMediaError('');
+      return;
+    }
+
+    let cancelled = false;
+    let heartbeat: number | undefined;
+    let sessionId = '';
+    setPlaybackSessionId('');
+    setGoogleDriveEmbedUrl('');
+    setPlaybackSessionError('');
+    setPlaybackMediaError('');
+    api.post(`/courses/lessons/${activeLesson.id}/playback`).then(({ data }) => {
+      sessionId = data.session_id;
+      if (cancelled) {
+        api.delete(`/courses/playback/${sessionId}`).catch(() => null);
+        return;
+      }
+      setPlaybackSessionId(sessionId);
+      if (activeLesson.video_source_type === 'google-drive') {
+        api.get(`/courses/lessons/${activeLesson.id}/playback-source`, { params: { session: sessionId } }).then(({ data: source }) => {
+          if (!cancelled) setGoogleDriveEmbedUrl(source.embed_url || '');
+        }).catch((error: any) => {
+          if (!cancelled) setPlaybackSessionError(error?.response?.data?.message || 'Google Drive playback could not be authorized.');
+        });
+      }
+      heartbeat = window.setInterval(() => {
+        api.put(`/courses/playback/${sessionId}/heartbeat`).catch(() => {
+          setPlaybackSessionError('Your video playback session has ended. Please reopen the lesson to continue.');
+          setGoogleDriveEmbedUrl('');
+          if (videoRef.current) {
+            videoRef.current.pause();
+            videoRef.current.removeAttribute('src');
+            videoRef.current.load();
+          }
+          setPlaybackSessionId('');
+        });
+      }, 25000);
+    }).catch((error: any) => {
+      if (!cancelled) setPlaybackSessionError(error?.message || 'Secure playback could not start.');
+    });
+
+    return () => {
+      cancelled = true;
+      if (heartbeat) window.clearInterval(heartbeat);
+      if (sessionId) api.delete(`/courses/playback/${sessionId}`).catch(() => null);
+    };
+  }, [activeLesson?.id, profile?.id, shouldProxyVideo]);
 
   useEffect(() => {
     if (!activeLesson?.id) return;
@@ -801,7 +898,7 @@ export default function CoursesPage() {
       .filter(lesson => {
         if (!lesson.id || detectedDurations[lesson.id] || Number(lesson.duration_minutes || 0) > 0) return false;
         const raw = lesson.video_file || lesson.video_url || '';
-        return Boolean(raw) && !shouldUseVideoIframe(raw);
+        return Boolean(raw) && !raw.startsWith('private-course-videos/') && !shouldUseVideoIframe(raw);
       })
       .map(lesson => {
         const raw = lesson.video_file || lesson.video_url || '';
@@ -999,16 +1096,16 @@ export default function CoursesPage() {
                       </div>
                     </div>
 
-                    <div className="cinema-video-frame h-[240px] w-full shrink-0 overflow-hidden rounded-[14px] bg-black min-[390px]:h-[250px] sm:aspect-video sm:h-auto sm:rounded-[18px] xl:h-[clamp(300px,42vh,470px)] xl:aspect-auto">
-                      {videoSource ? usesIframePlayer ? (
+                    <div className="course-video-player cinema-video-frame relative h-[240px] w-full shrink-0 overflow-hidden rounded-[14px] bg-black min-[390px]:h-[250px] sm:aspect-video sm:h-auto sm:rounded-[18px] xl:h-[clamp(300px,42vh,470px)] xl:aspect-auto">
+                      {playerSource ? usesIframePlayer ? (
                         <div className="relative h-full w-full" onContextMenu={event => event.preventDefault()}>
                           <iframe
-                            src={videoSource}
+                            src={iframeVideoSource}
                             title={activeLesson.title}
-                            allow="autoplay; encrypted-media; fullscreen; picture-in-picture; web-share"
-                            allowFullScreen
+                            allow={iframePermissions}
                             sandbox="allow-scripts allow-same-origin allow-presentation"
-                            referrerPolicy="no-referrer"
+                            allowFullScreen={!isGoogleDriveLesson}
+                            draggable={false}
                             className="h-full w-full border-0"
                           />
                         </div>
@@ -1017,13 +1114,17 @@ export default function CoursesPage() {
                           ref={videoRef}
                           src={videoSource}
                           controls
-                          controlsList="nodownload noplaybackrate"
+                          controlsList="nodownload noremoteplayback nofullscreen"
                           disablePictureInPicture
+                          disableRemotePlayback
                           playsInline
                           poster={activeLessonPoster}
                           preload="metadata"
+                          draggable={false}
                           className="h-full w-full bg-black object-contain"
                           onContextMenu={event => event.preventDefault()}
+                          onDragStart={event => event.preventDefault()}
+                          onError={() => setPlaybackMediaError('This provider did not return playable video. Please ask the course administrator to check the video sharing settings.')}
                           onLoadedMetadata={event => {
                             const duration = event.currentTarget.duration;
                             if (activeLesson?.id && Number.isFinite(duration) && duration > 0) {
@@ -1041,7 +1142,14 @@ export default function CoursesPage() {
                           </div>
                         </div>
                       )}
+                      {videoSource && <>
+                        <PlaybackWatermark name={profile?.full_name} userId={profile?.id} />
+                        <button type="button" aria-label="Enter fullscreen" onClick={event => enterCoursePlayerFullscreen(event.currentTarget.parentElement)} className="absolute bottom-3 right-3 z-30 rounded bg-black/55 p-2 text-white/85 hover:bg-black/80"><Maximize2 className="h-4 w-4" /></button>
+                      </>}
+                      {playbackSessionError && <div role="status" className="absolute inset-x-3 top-3 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackSessionError}</div>}
+                      {playbackMediaError && <div role="status" className="absolute inset-x-3 bottom-12 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackMediaError}</div>}
                     </div>
+                    {videoSource && <p className="px-1 text-[10px] leading-4 text-slate-500">This video is protected educational content belonging to Jawaaf IELTS. Unauthorized downloading, screen recording, copying or redistribution is prohibited. Playback includes a personalized security watermark.</p>}
 
                     <div className="min-h-[220px] flex-1">
                       <section className="cinema-paper-panel flex h-full min-h-0 flex-col rounded-[22px] shadow-sm">
@@ -1458,21 +1566,17 @@ export default function CoursesPage() {
               </div>
             ) : activeLesson ? (
               <div className="grid gap-5">
-                <div className="aspect-video overflow-hidden rounded-2xl border-2 border-[#2F80ED]/50 bg-[#061A36] shadow-sm">
-                  {videoSource ? usesIframePlayer ? (
+                <div className="course-video-player relative aspect-video overflow-hidden rounded-2xl border-2 border-[#2F80ED]/50 bg-[#061A36] shadow-sm">
+                  {playerSource ? usesIframePlayer ? (
                     <div className="relative h-full w-full" onContextMenu={event => event.preventDefault()}>
                       <iframe
-                        src={videoSource}
+                        src={iframeVideoSource}
                         title={activeLesson?.title}
-                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                        allowFullScreen
+                        allow={iframePermissions}
                         sandbox="allow-scripts allow-same-origin allow-presentation"
-                        referrerPolicy="no-referrer"
+                        allowFullScreen={!isGoogleDriveLesson}
+                        draggable={false}
                         className="h-full w-full border-0"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute right-0 top-0 z-10 h-16 w-20 cursor-default bg-transparent"
                       />
                     </div>
                   ) : (
@@ -1480,11 +1584,15 @@ export default function CoursesPage() {
                       ref={videoRef}
                       src={videoSource}
                       controls
-                      controlsList="nodownload noplaybackrate"
+                      controlsList="nodownload noremoteplayback nofullscreen"
                       disablePictureInPicture
+                      disableRemotePlayback
                       preload="metadata"
+                      draggable={false}
                       className="h-full w-full"
                       onContextMenu={event => event.preventDefault()}
+                      onDragStart={event => event.preventDefault()}
+                      onError={() => setPlaybackMediaError('This provider did not return playable video. Please ask the course administrator to check the video sharing settings.')}
                       onLoadedMetadata={event => {
                         const duration = event.currentTarget.duration;
                         if (activeLesson?.id && Number.isFinite(duration) && duration > 0) {
@@ -1502,7 +1610,14 @@ export default function CoursesPage() {
                       </div>
                     </div>
                   )}
+                  {videoSource && <>
+                    <PlaybackWatermark name={profile?.full_name} userId={profile?.id} />
+                    <button type="button" aria-label="Enter fullscreen" onClick={event => enterCoursePlayerFullscreen(event.currentTarget.parentElement)} className="absolute bottom-3 right-3 z-30 rounded bg-black/55 p-2 text-white/85 hover:bg-black/80"><Maximize2 className="h-4 w-4" /></button>
+                  </>}
+                  {playbackSessionError && <div role="status" className="absolute inset-x-3 top-3 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackSessionError}</div>}
+                  {playbackMediaError && <div role="status" className="absolute inset-x-3 bottom-12 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackMediaError}</div>}
                 </div>
+                {videoSource && <p className="px-1 text-[10px] leading-4 text-slate-500">This video is protected educational content belonging to Jawaaf IELTS. Unauthorized downloading, screen recording, copying or redistribution is prohibited. Playback includes a personalized security watermark.</p>}
 
                 <div className="border-b border-slate-200">
                   <div className="flex gap-8 text-[14px] font-black text-slate-500">
@@ -1844,21 +1959,17 @@ export default function CoursesPage() {
                       </div>
                     </div>
 
-                    <div className="aspect-video overflow-hidden rounded-2xl border-2 border-[#2F80ED]/50 bg-[#061A36] shadow-sm">
-                      {videoSource ? usesIframePlayer ? (
+                    <div className="course-video-player relative aspect-video overflow-hidden rounded-2xl border-2 border-[#2F80ED]/50 bg-[#061A36] shadow-sm">
+                      {playerSource ? usesIframePlayer ? (
                         <div className="relative h-full w-full" onContextMenu={event => event.preventDefault()}>
                           <iframe
-                            src={videoSource}
+                            src={iframeVideoSource}
                             title={activeLesson.title}
-                            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                            allowFullScreen
+                            allow={iframePermissions}
                             sandbox="allow-scripts allow-same-origin allow-presentation"
-                            referrerPolicy="no-referrer"
+                            allowFullScreen={!isGoogleDriveLesson}
+                            draggable={false}
                             className="h-full w-full border-0"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="absolute right-0 top-0 z-10 h-16 w-20 cursor-default bg-transparent"
                           />
                         </div>
                       ) : (
@@ -1866,11 +1977,15 @@ export default function CoursesPage() {
                           ref={videoRef}
                           src={videoSource}
                           controls
-                          controlsList="nodownload noplaybackrate"
+                          controlsList="nodownload noremoteplayback nofullscreen"
                           disablePictureInPicture
+                          disableRemotePlayback
                           preload="metadata"
+                          draggable={false}
                           className="h-full w-full"
                           onContextMenu={event => event.preventDefault()}
+                          onDragStart={event => event.preventDefault()}
+                          onError={() => setPlaybackMediaError('This provider did not return playable video. Please ask the course administrator to check the video sharing settings.')}
                           onLoadedMetadata={event => {
                             const duration = event.currentTarget.duration;
                             if (activeLesson?.id && Number.isFinite(duration) && duration > 0) {
@@ -1888,7 +2003,14 @@ export default function CoursesPage() {
                           </div>
                         </div>
                       )}
+                      {videoSource && <>
+                        <PlaybackWatermark name={profile?.full_name} userId={profile?.id} />
+                        <button type="button" aria-label="Enter fullscreen" onClick={event => enterCoursePlayerFullscreen(event.currentTarget.parentElement)} className="absolute bottom-3 right-3 z-30 rounded bg-black/55 p-2 text-white/85 hover:bg-black/80"><Maximize2 className="h-4 w-4" /></button>
+                      </>}
+                      {playbackSessionError && <div role="status" className="absolute inset-x-3 top-3 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackSessionError}</div>}
+                      {playbackMediaError && <div role="status" className="absolute inset-x-3 bottom-12 z-30 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackMediaError}</div>}
                     </div>
+                    {videoSource && <p className="px-1 text-[10px] leading-4 text-slate-500">This video is protected educational content belonging to Jawaaf IELTS. Unauthorized downloading, screen recording, copying or redistribution is prohibited. Playback includes a personalized security watermark.</p>}
 
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                       <div>

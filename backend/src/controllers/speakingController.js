@@ -12,7 +12,7 @@ const fetchUserProfile = async (userId, fallbackUser) => {
 };
 
 const getUserSpeakingQuota = (profile) => {
-  const isStaff = profile?.role === 'admin' || profile?.role === 'teacher';
+  const isStaff = profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'teacher';
   const expiry = profile?.premium_access_expires_at ? new Date(profile.premium_access_expires_at) : null;
   const isExpired = Boolean(expiry && expiry.getTime() <= Date.now());
   const isPremium = Boolean(isStaff || (profile?.has_full_access && !isExpired));

@@ -3,6 +3,26 @@
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/courses",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "display-capture=(), picture-in-picture=(self \"https://drive.google.com\"), fullscreen=(self \"https://drive.google.com\")"
+        }
+      ]
+    },
+    {
+      "source": "/courses/:path*",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "display-capture=(), picture-in-picture=(self \"https://drive.google.com\"), fullscreen=(self \"https://drive.google.com\")"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

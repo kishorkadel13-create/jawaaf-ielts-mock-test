@@ -2,7 +2,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { evaluateAnswer, scoreAnswer, convertScoreToIeltsBand } from '../services/scoreService.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
 
-const canReviewWriting = (user) => ['admin', 'teacher'].includes(user?.role);
+const canReviewWriting = (user) => ['admin', 'super_admin', 'teacher'].includes(user?.role);
 
 const getAttemptMode = (sections = []) => {
   const sectionTypes = new Set(sections.map(section => section.type));
@@ -354,7 +354,7 @@ export const submitAttempt = async (req, res) => {
           link: '/teacher/reviews'
         }),
         notifyRoles({
-          roles: ['admin'],
+          roles: ['admin', 'super_admin'],
           ...notificationPayload,
           link: '/admin/submissions'
         })

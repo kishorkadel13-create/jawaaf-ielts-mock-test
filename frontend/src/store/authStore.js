@@ -2,6 +2,24 @@ import { create } from 'zustand';
 import { supabase } from '../services/supabase.js';
 
 let authSubscription = null;
+let pendingLoginClaim = false;
+
+const requestLoginSessionApi = async (path, token, method = 'GET') => {
+  const baseUrl = String(import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+  const response = await fetch(`${baseUrl}/auth/session${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}) },
+  });
+  const payload = response.status === 204 ? null : await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(payload?.message || 'Could not verify the active login session.');
+    error.status = response.status;
+    error.code = payload?.error;
+    error.data = payload;
+    throw error;
+  }
+  return payload;
+};
 
 const isLocalhostUrl = (url) => {
   try {
@@ -71,6 +89,7 @@ export const useAuthStore = create((set, get) => ({
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
         if (!session) return;
+        if (event === 'SIGNED_IN' && pendingLoginClaim) return;
         set({
           user: session.user,
           token: session.access_token,
@@ -117,6 +136,17 @@ export const useAuthStore = create((set, get) => ({
       
       if (session) {
         const { user, access_token } = session;
+
+        try {
+          await requestLoginSessionApi('', access_token, 'GET');
+        } catch (sessionError) {
+          if (sessionError.code === 'StudentLoginSessionInactive' || sessionError.code === 'StudentLoginSessionUnavailable') {
+            await supabase.auth.signOut({ scope: 'local' }).catch(() => null);
+            set({ ...clearAuthState(), error: sessionError.message });
+            return;
+          }
+          throw sessionError;
+        }
         
         // Fetch customized profile from db
         const { data: profile, error: profileError } = await supabase
@@ -127,22 +157,8 @@ export const useAuthStore = create((set, get) => ({
 
         if (profileError) {
           console.warn('Profile retrieve warning:', profileError.message);
-          // Fallback if profile trigger is processing
-          const fallbackProfile = {
-            id: user.id,
-            email: user.email,
-            role: user.user_metadata?.role || 'student',
-            has_full_access: user.user_metadata?.role === 'admin',
-            premium_access_expires_at: null
-          };
-          set({
-            user,
-            profile: normalizeProfileAccess(fallbackProfile),
-            token: access_token,
-            isAuthenticated: true,
-            isLoading: false,
-            hasInitialized: true
-          });
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => null);
+          set({ ...clearAuthState(), error: 'Could not verify your account profile.' });
           return;
         }
 
@@ -197,8 +213,9 @@ export const useAuthStore = create((set, get) => ({
 
   // Log in with Email and Password
   login: async (email, password) => {
+    pendingLoginClaim = true;
     try {
-      set({ isLoading: true, error: null });
+      set({ isLoading: true, isAuthenticated: false, user: null, profile: null, token: null, error: null });
       
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       
@@ -207,6 +224,17 @@ export const useAuthStore = create((set, get) => ({
       const { user, session } = data;
       const isVerified = Boolean(user?.email_confirmed_at || user?.confirmed_at);
 
+      try {
+        await requestLoginSessionApi('/claim', session.access_token, 'POST');
+      } catch (sessionError) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => null);
+        set({ ...clearAuthState(), error: sessionError.message || 'Could not activate this login session.' });
+        if (sessionError.code === 'StudentLoginSessionConflict') {
+          return { success: false, error: sessionError.message, sessionConflict: sessionError.data?.existing_session || null };
+        }
+        return { success: false, error: sessionError.message || 'Could not activate this login session.' };
+      }
+
       // Load corresponding custom database profile
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -214,7 +242,11 @@ export const useAuthStore = create((set, get) => ({
         .eq('id', user.id)
         .single();
 
-      if (profileError) throw profileError;
+      if (profileError || !profile) {
+        await requestLoginSessionApi('', session.access_token, 'DELETE').catch(() => null);
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => null);
+        throw profileError || new Error('Could not verify your account profile.');
+      }
 
       set({
         user,
@@ -226,7 +258,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return { success: true, profile, emailVerified: isVerified };
     } catch (err) {
-      console.error('Login Store Error:', err);
+      console.error('Login Store Error:', err.message || 'unknown');
       const message = err.message || 'Failed to login';
       const isUnverified = /email not confirmed|not confirmed/i.test(message);
       set({
@@ -235,6 +267,8 @@ export const useAuthStore = create((set, get) => ({
         isLoading: false
       });
       return { success: false, error: message, emailUnverified: isUnverified, email };
+    } finally {
+      pendingLoginClaim = false;
     }
   },
 
@@ -265,7 +299,7 @@ export const useAuthStore = create((set, get) => ({
       // Students should verify email first even if a local Supabase project
       // accidentally allows an immediate signup session.
       if (data.session) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       } else {
         set({ pendingVerificationEmail: email });
       }
@@ -313,7 +347,7 @@ export const useAuthStore = create((set, get) => ({
       if (error) throw error;
 
       if (data?.session) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
       }
 
       set({
@@ -403,7 +437,11 @@ export const useAuthStore = create((set, get) => ({
   logout: async () => {
     try {
       set({ isLoading: true });
-      await supabase.auth.signOut();
+      const { token } = get();
+      if (token) await requestLoginSessionApi('', token, 'DELETE').catch((err) => {
+        console.warn('Login session close failed:', err.code || 'request_failed');
+      });
+      await supabase.auth.signOut({ scope: 'local' });
       set({
         user: null,
         profile: null,

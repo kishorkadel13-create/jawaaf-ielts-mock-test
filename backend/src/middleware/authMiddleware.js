@@ -1,5 +1,17 @@
 import { supabaseAdmin } from '../config/supabase.js';
 
+const getVerifiedAuthSessionId = (token, authenticatedUserId) => {
+  try {
+    const payloadPart = String(token || '').split('.')[1];
+    if (!payloadPart) return null;
+    const claims = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8'));
+    const sessionId = String(claims.session_id || '');
+    return claims.sub === authenticatedUserId && /^[0-9a-f-]{36}$/i.test(sessionId) ? sessionId : null;
+  } catch {
+    return null;
+  }
+};
+
 export const authMiddleware = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -37,26 +49,36 @@ export const authMiddleware = async (req, res, next) => {
       .single();
 
     if (profileError || !profile) {
-      // Do not silently downgrade an existing admin to student when the profile
-      // query itself is failing; that makes admin data appear/disappear.
       if (profileError && profileError.code !== 'PGRST116') {
-        console.error('Profile lookup failed:', profileError);
+        console.error('Profile lookup failed:', profileError.code || 'unknown');
         return res.status(503).json({
           error: 'ProfileLookupError',
           message: 'Could not verify user profile. Please retry shortly.'
         });
       }
+      return res.status(403).json({ error: 'ProfileRequired', message: 'A verified account profile is required.' });
+    }
 
-      const metadataRole = user.app_metadata?.role || user.user_metadata?.role || 'student';
+    const authSessionId = getVerifiedAuthSessionId(token, user.id);
+    if (!authSessionId) {
+      return res.status(401).json({ error: 'AuthSessionUnavailable', message: 'This login session is invalid. Please sign in again.' });
+    }
 
-      // Fallback only when the profile row is genuinely missing.
-      req.user = {
-        id: user.id,
-        email: user.email,
-        role: metadataRole,
-        has_full_access: metadataRole === 'admin'
-      };
-      return next();
+    if (profile.role === 'student' && !req.allowUnclaimedStudentSession) {
+      const { data: sessionActive, error: loginSessionError } = await supabaseAdmin.rpc('touch_student_login_session', {
+        p_user_id: user.id,
+        p_auth_session_id: authSessionId
+      });
+      if (loginSessionError) {
+        console.error('Student login session validation failed:', loginSessionError.code || 'unknown');
+        return res.status(503).json({ error: 'StudentLoginSessionUnavailable', message: 'Could not verify your active login session.' });
+      }
+      if (!sessionActive) {
+        return res.status(401).json({
+          error: 'StudentLoginSessionInactive',
+          message: 'This student login is no longer active. Please sign in again.'
+        });
+      }
     }
 
     const premiumExpiry = profile.premium_access_expires_at ? new Date(profile.premium_access_expires_at) : null;
@@ -78,6 +100,8 @@ export const authMiddleware = async (req, res, next) => {
       ...profile,
       has_full_access: Boolean(profile.has_full_access && !isExpired)
     };
+    req.authSessionId = authSessionId;
+    req.authToken = token;
     next();
   } catch (err) {
     console.error('Auth Middleware Exception:', err);

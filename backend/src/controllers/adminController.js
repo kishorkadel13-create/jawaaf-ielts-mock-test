@@ -2,6 +2,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 import { createNotifications } from '../services/notificationService.js';
 
 const ASSET_BUCKET = 'ielts-assets';
+const COURSE_VIDEO_BUCKET = 'course-videos';
 const UPLOAD_MAX_SIZE_MB = Number(process.env.UPLOAD_MAX_SIZE_MB || 50);
 const UPLOAD_MAX_SIZE_BYTES = UPLOAD_MAX_SIZE_MB * 1024 * 1024;
 const AUDIO_MIME_TYPES = new Set([
@@ -673,6 +674,44 @@ export const createAssetUpload = async (req, res) => {
       error: 'AssetUploadSignError',
       message: err.message || 'Failed to prepare asset upload.'
     });
+  }
+};
+
+export const createCourseVideoUpload = async (req, res) => {
+  try {
+    const { file_name, content_type } = req.body;
+    const contentType = String(content_type || '').trim();
+    if (!file_name || !VIDEO_MIME_TYPES.has(contentType)) {
+      return res.status(400).json({ error: 'BadRequest', message: 'Choose a supported video file.' });
+    }
+
+    const { error: bucketError } = await supabaseAdmin.storage.getBucket(COURSE_VIDEO_BUCKET);
+    if (bucketError) {
+      const { error: createError } = await supabaseAdmin.storage.createBucket(COURSE_VIDEO_BUCKET, {
+        public: false,
+        allowedMimeTypes: [...VIDEO_MIME_TYPES],
+        fileSizeLimit: UPLOAD_MAX_SIZE_BYTES
+      });
+      if (createError && createError.message !== 'The resource already exists') throw createError;
+    } else {
+      const { error: updateError } = await supabaseAdmin.storage.updateBucket(COURSE_VIDEO_BUCKET, {
+        public: false,
+        allowedMimeTypes: [...VIDEO_MIME_TYPES],
+        fileSizeLimit: UPLOAD_MAX_SIZE_BYTES
+      });
+      if (updateError) throw updateError;
+    }
+
+    const path = `videos/${getSafeFileName(file_name)}`;
+    const { data, error } = await supabaseAdmin.storage
+      .from(COURSE_VIDEO_BUCKET)
+      .createSignedUploadUrl(path, { upsert: true });
+    if (error) throw error;
+
+    res.status(200).json({ bucket: COURSE_VIDEO_BUCKET, path: data.path, token: data.token });
+  } catch (err) {
+    console.error('createCourseVideoUpload Error:', err);
+    res.status(500).json({ error: 'CourseVideoUploadSignError', message: 'Failed to prepare private video upload.' });
   }
 };
 

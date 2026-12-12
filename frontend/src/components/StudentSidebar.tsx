@@ -41,7 +41,7 @@ export default function StudentSidebar({ variant = 'default', isOpen = false, on
   const { profile, logout } = useAuthStore();
   const [now, setNow] = useState(() => Date.now());
   const isCinema = variant === 'cinema';
-  const isStaff = profile?.role === 'admin' || profile?.role === 'teacher';
+  const isStaff = profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'teacher';
   const premiumExpiry = profile?.premium_access_expires_at ? new Date(profile.premium_access_expires_at) : null;
   const isPremiumExpired = Boolean(premiumExpiry && premiumExpiry.getTime() <= now);
   const premiumDaysLeft = premiumExpiry && !isPremiumExpired
@@ -108,7 +108,7 @@ export default function StudentSidebar({ variant = 'default', isOpen = false, on
           );
         })}
 
-        {profile?.role === 'admin' && (
+        {(profile?.role === 'admin' || profile?.role === 'super_admin') && (
           <Link to="/admin" onClick={onClose} className={`mt-4 flex min-h-11 items-center gap-3 rounded-xl px-4 py-3 font-bold transition-colors ${
             isCinema ? 'bg-[#F7D8AC]/60 text-[#3A2417] hover:bg-[#F7D8AC]/80' : 'bg-white/10 text-white hover:bg-white/20'
           }`}>

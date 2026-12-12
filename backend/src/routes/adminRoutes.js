@@ -12,7 +12,8 @@ import {
   saveListeningAudio,
   uploadListeningAudio,
   uploadAsset,
-  createAssetUpload
+  createAssetUpload,
+  createCourseVideoUpload
 } from '../controllers/adminController.js';
 import {
   createVisaPromotion,
@@ -35,10 +36,15 @@ import {
   getAdminTodayGoals,
   createTodayGoal,
   updateTodayGoal,
-  deleteTodayGoal
+  deleteTodayGoal,
+  getActivePlaybackSessions,
+  getPlaybackSecurityEvents,
+  revokePlaybackSession
 } from '../controllers/courseController.js';
 import { authMiddleware } from '../middleware/authMiddleware.js';
 import { adminMiddleware } from '../middleware/adminMiddleware.js';
+import { getStudentLoginSessions, forceRevokeStudentLoginSession } from '../controllers/authSessionController.js';
+import { getRegistrationAnalytics, getRegistrationStudentsForDate, getRegistrationStudentsForRange } from '../controllers/registrationAnalyticsController.js';
 import { validateBody } from '../middleware/validationMiddleware.js';
 import { testSectionSchema, questionGroupSchema, questionSchema, studentAccessSchema } from '../models/types.js';
 
@@ -90,11 +96,20 @@ router.use(adminMiddleware);
 router.post('/teachers', createTeacher);
 router.get('/students', getApprovedStudents);
 router.get('/students/signups', getRegisteredStudentSignups);
+router.get('/registration-analytics', getRegistrationAnalytics);
+router.get('/registration-analytics/date/:date', getRegistrationStudentsForDate);
+router.get('/registration-analytics/students', getRegistrationStudentsForRange);
 router.put('/students/:studentId/access', validateBody(studentAccessSchema), updateStudentAccess);
 
 // Recorded Course / LMS management
 router.get('/courses', getAdminCourseLibrary);
 router.get('/learning-progress', getLearningProgressReport);
+router.get('/course-playback-sessions', getActivePlaybackSessions);
+router.get('/student-login-sessions', getStudentLoginSessions);
+router.delete('/student-login-sessions/:sessionId', forceRevokeStudentLoginSession);
+router.get('/course-playback-security-events', getPlaybackSecurityEvents);
+router.delete('/course-playback-sessions/:sessionId', revokePlaybackSession);
+router.post('/course-videos/sign', createCourseVideoUpload);
 router.get('/today-goals', getAdminTodayGoals);
 router.post('/today-goals', createTodayGoal);
 router.put('/today-goals/:goalId', updateTodayGoal);

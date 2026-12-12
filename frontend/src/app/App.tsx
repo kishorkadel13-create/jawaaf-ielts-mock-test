@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import AppRoutes, { prefetchAdminRoutes, prefetchStudentRoutes } from '../routes/AppRoutes';
 import { useAuthStore } from '../store/authStore';
+import { api } from '../services/api';
 import { touchStoredStreakData } from '../utils/streak';
 
 // Create a client
@@ -39,7 +40,7 @@ export default function App() {
     if (!isAuthenticated || !profile?.role) return;
 
     const prefetch = () => {
-      if (profile.role === 'admin') {
+      if (profile.role === 'admin' || profile.role === 'super_admin') {
         prefetchAdminRoutes();
         return;
       }
@@ -54,6 +55,14 @@ export default function App() {
     const handle = idleRequest(prefetch, { timeout: 2000 });
 
     return () => idleCancel(handle);
+  }, [isAuthenticated, profile?.role]);
+
+  useEffect(() => {
+    if (!isAuthenticated || profile?.role !== 'student') return;
+    const heartbeat = () => api.get('/auth/session').catch(() => null);
+    heartbeat();
+    const timer = window.setInterval(heartbeat, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
   }, [isAuthenticated, profile?.role]);
 
   useEffect(() => {

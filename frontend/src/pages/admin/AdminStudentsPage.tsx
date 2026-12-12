@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Users,
   Search,
@@ -31,6 +31,7 @@ interface Student {
 }
 
 export default function AdminStudentsPage() {
+  const [searchParams] = useSearchParams();
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,7 +43,10 @@ export default function AdminStudentsPage() {
     try {
       setLoading(true);
       const response = await api.get('/admin/students');
-      setStudents(Array.isArray(response.data) ? response.data : []);
+      const records = Array.isArray(response.data) ? response.data : [];
+      setStudents(records);
+      const requestedStudentId = searchParams.get('studentId');
+      if (requestedStudentId) setSelectedStudent(records.find((student: Student) => student.id === requestedStudentId) || null);
     } catch (error) {
       console.error('Failed to load students:', error);
     } finally {
@@ -52,7 +56,7 @@ export default function AdminStudentsPage() {
 
   useEffect(() => {
     loadStudents();
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!selectedStudent?.premium_access_expires_at) {

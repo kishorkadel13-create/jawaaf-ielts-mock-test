@@ -2,7 +2,7 @@ import { supabaseAdmin } from '../config/supabase.js';
 
 const TFNG_ANSWERS = new Set(['TRUE', 'FALSE', 'NOT GIVEN']);
 
-const isStaff = (user) => ['admin', 'teacher'].includes(user?.role);
+const isStaff = (user) => ['admin', 'super_admin', 'teacher'].includes(user?.role);
 
 const ensureStudentAccess = (req, res) => {
   if (!req.user) {

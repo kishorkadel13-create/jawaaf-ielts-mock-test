@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -39,6 +39,7 @@ interface StudentSignup {
 }
 
 export default function AdminRegisteredStudentsPage() {
+  const [searchParams] = useSearchParams();
   const [students, setStudents] = useState<StudentSignup[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -48,7 +49,10 @@ export default function AdminRegisteredStudentsPage() {
     try {
       setLoading(true);
       const response = await api.get('/admin/students/signups');
-      setStudents(Array.isArray(response.data) ? response.data : []);
+      const records = Array.isArray(response.data) ? response.data : [];
+      setStudents(records);
+      const requestedStudentId = searchParams.get('studentId');
+      if (requestedStudentId) setSelectedStudent(records.find((student: StudentSignup) => student.id === requestedStudentId) || null);
     } catch (error) {
       console.error('Failed to load registered students:', error);
     } finally {
@@ -58,7 +62,7 @@ export default function AdminRegisteredStudentsPage() {
 
   useEffect(() => {
     loadStudents();
-  }, []);
+  }, [searchParams]);
 
   const formatTargetScore = (score?: string | null) => {
     const value = Number(score);

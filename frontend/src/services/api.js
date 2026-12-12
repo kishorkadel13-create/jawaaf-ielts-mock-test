@@ -58,8 +58,13 @@ api.interceptors.response.use(
     const serverMessage = responseData && typeof responseData === 'object' ? responseData.message : null;
     const serverError = responseData && typeof responseData === 'object' ? responseData.error : null;
     const originalRequest = error.config;
+
+    if (status === 401 && serverError === 'StudentLoginSessionInactive') {
+      const { logout } = useAuthStore.getState();
+      await logout();
+    }
     
-    if (status === 401 && originalRequest && !originalRequest._retry) {
+    if (status === 401 && serverError !== 'StudentLoginSessionInactive' && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshedSession = await refreshSessionOnce();
 
@@ -81,6 +86,7 @@ api.interceptors.response.use(
       status,
       message: serverMessage || error.message || 'An unexpected networking error occurred.',
       error: serverError || (status ? `HTTP_${status}` : 'NetworkError'),
+      diagnosticCode: responseData && typeof responseData === 'object' ? responseData.diagnosticCode || null : null,
       details: responseData && typeof responseData === 'object' ? responseData.details || null : responseData || null
     };
 

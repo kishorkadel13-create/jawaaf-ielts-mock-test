@@ -1,10 +1,49 @@
 import { Readable } from 'node:stream';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '../config/supabase.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
 
 const ASSET_BUCKET = 'ielts-assets';
-const isAdminLike = (user) => ['admin', 'teacher'].includes(user?.role);
+const COURSE_VIDEO_BUCKET = 'course-videos';
+const PLAYBACK_COOKIE_NAME = 'jawaaf_course_playback';
+const PLAYBACK_COOKIE_PATH = '/api/courses/lessons/';
+const isAdminLike = (user) => ['admin', 'super_admin', 'teacher'].includes(user?.role);
 const hasPremiumCourseAccess = (user) => Boolean(user?.has_full_access || isAdminLike(user));
+const playbackCookieDigest = (sessionId) => process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY)
+  .update(String(sessionId || ''))
+  .digest('base64url')
+  : '';
+const hasPlaybackCookie = (req, sessionId) => {
+  const cookieHeader = String(req.headers.cookie || '');
+  const cookieValue = cookieHeader.split(';').map(part => part.trim()).find(part => part.startsWith(`${PLAYBACK_COOKIE_NAME}=`))?.slice(PLAYBACK_COOKIE_NAME.length + 1) || '';
+  const actual = Buffer.from(cookieValue);
+  const expected = Buffer.from(playbackCookieDigest(sessionId));
+  return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) && actual.length > 0 && actual.length === expected.length && timingSafeEqual(actual, expected);
+};
+const issuePlaybackCookie = (res, sessionId) => res.cookie(PLAYBACK_COOKIE_NAME, playbackCookieDigest(sessionId), {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict',
+  path: PLAYBACK_COOKIE_PATH,
+  maxAge: 45 * 60_000
+});
+export const recordPlaybackSecurityEvent = (req, event, lessonId, userId = req?.user?.id || null) => {
+  const occurredAt = new Date().toISOString();
+  const ipHash = process.env.SUPABASE_SERVICE_ROLE_KEY && req?.ip
+    ? createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY).update(String(req.ip)).digest('hex')
+    : null;
+  console.warn('[course-playback-security]', JSON.stringify({ event, lesson_id: lessonId || null, occurred_at: occurredAt }));
+  void supabaseAdmin.from('course_playback_security_events').insert({
+    event,
+    lesson_id: lessonId || null,
+    user_id: userId,
+    ip_hash: ipHash,
+    occurred_at: occurredAt
+  }).then(({ error }) => {
+    if (error) console.warn('[course-playback-security-storage-unavailable]', error.code || 'unknown');
+  }).catch(() => console.warn('[course-playback-security-storage-unavailable]', 'insert_failed'));
+};
 const COURSE_DEMO_MIGRATION_MESSAGE = 'Database migration required: run backend/src/config/migrations/20260726_add_course_lesson_demo_access.sql in Supabase, then reload the API schema cache.';
 const COURSE_CONTENT_MIGRATION_MESSAGE = 'Database migration required: run backend/src/config/migrations/20260730_add_course_dynamic_content.sql in Supabase, then reload the API schema cache.';
 
@@ -155,39 +194,30 @@ const canAccessLesson = async (lessonId, user) => {
   return accessibleLessonIds?.has(lessonId) || false;
 };
 
-const getUserFromToken = async (token) => {
-  const cleanToken = String(token || '').trim();
-  if (!cleanToken) return null;
+const getLessonVideoSourceType = (lesson) => {
+  if (lesson?.video_file?.startsWith('private-course-videos/')) return 'private-storage';
+  if (lesson?.video_file) return 'legacy-storage';
+  if (getDriveFileId(lesson?.video_url || '')) return 'google-drive';
+  if (lesson?.video_url && /(?:youtube\.com|youtu\.be|vimeo\.com)/i.test(lesson.video_url)) return 'external';
+  if (lesson?.video_url) return 'external-stream';
+  return 'none';
+};
 
-  const { data: { user }, error } = await supabaseAdmin.auth.getUser(cleanToken);
-  if (error || !user) return null;
-  if (!user.email_confirmed_at && !user.confirmed_at) {
-    return { email_verified: false };
-  }
-
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  if (profileError || !profile) {
-    const metadataRole = user.app_metadata?.role || user.user_metadata?.role || 'student';
-    return {
-      id: user.id,
-      email: user.email,
-      email_verified: true,
-      role: metadataRole,
-      has_full_access: metadataRole === 'admin'
-    };
-  }
-
-  return { ...profile, email_verified: true };
+const sanitizeStudentLesson = (lesson) => {
+  const videoSourceType = getLessonVideoSourceType(lesson);
+  const shouldHideSource = ['private-storage', 'legacy-storage', 'google-drive', 'external-stream'].includes(videoSourceType);
+  return {
+    ...lesson,
+    thumbnail_url: lesson.thumbnail_url || '',
+    video_source_type: videoSourceType,
+    has_video: videoSourceType !== 'none',
+    ...(shouldHideSource ? { video_file: '', video_url: '' } : {})
+  };
 };
 
 const sanitizeLockedLesson = (lesson) => ({
   ...lesson,
-  thumbnail_url: getLessonThumbnailUrl(lesson),
+  thumbnail_url: lesson.thumbnail_url || '',
   video_url: '',
   video_file: '',
   notes: '',
@@ -265,6 +295,8 @@ const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) 
     const isFreePreview = accessibleLessonIds === null || accessibleLessonIds.has(lesson.id);
     const lessonPayload = {
       ...lesson,
+      video_source_type: getLessonVideoSourceType(lesson),
+      has_video: getLessonVideoSourceType(lesson) !== 'none',
       resources: resourcesByLessonId[lesson.id] || [],
       progress: progressByLessonId[lesson.id] || null,
       is_locked: !isFreePreview,
@@ -272,7 +304,8 @@ const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) 
     };
 
     acc[lesson.section_id] = acc[lesson.section_id] || [];
-    acc[lesson.section_id].push(isFreePreview ? lessonPayload : sanitizeLockedLesson(lessonPayload));
+    const visibleLesson = isFreePreview ? lessonPayload : sanitizeLockedLesson(lessonPayload);
+    acc[lesson.section_id].push(user && !isAdminLike(user) && isFreePreview ? sanitizeStudentLesson(visibleLesson) : visibleLesson);
     return acc;
   }, {});
 
@@ -330,6 +363,9 @@ export const getLessonById = async (req, res) => {
     if (!lesson.is_published && !isAdminLike(req.user)) {
       return res.status(403).json({ error: 'Forbidden', message: 'This lesson is not published yet.' });
     }
+    if (!lesson.course_sections?.is_published && !isAdminLike(req.user)) {
+      return res.status(403).json({ error: 'Forbidden', message: 'This course section is not published.' });
+    }
     if (!(await canAccessLesson(lessonId, req.user))) {
       return res.status(403).json({ error: 'PremiumLocked', message: 'This recorded lesson requires premium access.' });
     }
@@ -341,7 +377,8 @@ export const getLessonById = async (req, res) => {
       .eq('lesson_id', lessonId)
       .maybeSingle();
 
-    res.status(200).json({ ...lesson, progress: progress || null });
+    const lessonResponse = isAdminLike(req.user) ? lesson : sanitizeStudentLesson(lesson);
+    res.status(200).json({ ...lessonResponse, progress: progress || null });
   } catch (err) {
     console.error('getLessonById Error:', err);
     res.status(500).json({ error: 'LessonLoadError', message: 'Failed to load lesson.' });
@@ -457,7 +494,7 @@ export const createLessonQuestion = async (req, res) => {
         link: '/teacher/qa'
       }),
       notifyRoles({
-        roles: ['admin'],
+        roles: ['admin', 'super_admin'],
         ...notificationPayload,
         link: '/admin/courses'
       })
@@ -524,20 +561,37 @@ export const getLessonResourceContent = async (req, res) => {
 export const getLessonVideoContent = async (req, res) => {
   try {
     const { lessonId } = req.params;
-    const authHeader = String(req.headers.authorization || '');
-    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : '';
-    const user = req.user || await getUserFromToken(bearerToken || req.query.token);
-
-    if (!user) {
-      return res.status(401).json({ error: 'Unauthorized', message: 'Video access requires a valid session.' });
+    const playbackId = String(req.query.session || '');
+    if (!/^[0-9a-f-]{36}$/i.test(playbackId)) {
+      recordPlaybackSecurityEvent(req, 'invalid_stream_session_format', lessonId);
+      return res.status(401).json({ error: 'PlaybackSessionRequired', message: 'Start playback from your course page.' });
     }
-    if (user.email_verified === false) {
-      return res.status(403).json({ error: 'EmailNotVerified', message: 'Please verify your email address before continuing.' });
+    if (!hasPlaybackCookie(req, playbackId)) {
+      recordPlaybackSecurityEvent(req, 'stream_cookie_missing_or_invalid', lessonId);
+      return res.status(401).json({ error: 'PlaybackBrowserRequired', message: 'Open this video from your authenticated course page.' });
+    }
+
+    const { data: playback, error: playbackError } = await supabaseAdmin
+      .from('course_playback_sessions').select('*').eq('id', playbackId).maybeSingle();
+    if (playbackError) throw playbackError;
+    if (!playback || playback.lesson_id !== lessonId || playback.revoked_at || new Date(playback.expires_at).getTime() <= Date.now() || new Date(playback.last_heartbeat_at).getTime() < Date.now() - 90_000) {
+      recordPlaybackSecurityEvent(req, 'stream_session_expired_revoked_or_wrong_lesson', lessonId, playback?.user_id || null);
+      return res.status(403).json({ error: 'PlaybackSessionExpired', message: 'Playback session expired. Reload the lesson to continue.' });
+    }
+
+    const { data: profile, error: profileError } = await supabaseAdmin.from('profiles')
+      .select('id, role, has_full_access, premium_access_expires_at').eq('id', playback.user_id).single();
+    if (profileError || !profile) return res.status(403).json({ error: 'PlaybackAccessRevoked', message: 'Your course access is no longer available.' });
+    const premiumExpiry = profile.premium_access_expires_at ? new Date(profile.premium_access_expires_at) : null;
+    const user = { ...profile, has_full_access: Boolean(profile.has_full_access && (!premiumExpiry || premiumExpiry.getTime() > Date.now())) };
+
+    if (req.user?.id && req.user.id !== playback.user_id) {
+      return res.status(403).json({ error: 'PlaybackAccessRevoked', message: 'This playback session belongs to another account.' });
     }
 
     const { data: lesson, error } = await supabaseAdmin
       .from('course_lessons')
-      .select('*')
+      .select('*, course_sections!inner(is_published)')
       .eq('id', lessonId)
       .single();
 
@@ -545,7 +599,11 @@ export const getLessonVideoContent = async (req, res) => {
     if (!lesson.is_published && !isAdminLike(user)) {
       return res.status(403).json({ error: 'Forbidden', message: 'This lesson is not published yet.' });
     }
+    if (!lesson.course_sections?.is_published && !isAdminLike(user)) {
+      return res.status(403).json({ error: 'Forbidden', message: 'This course section is not published.' });
+    }
     if (!(await canAccessLesson(lessonId, user))) {
+      recordPlaybackSecurityEvent(req, 'stream_entitlement_denied', lessonId, playback.user_id);
       return res.status(403).json({ error: 'PremiumLocked', message: 'This recorded lesson requires premium access.' });
     }
 
@@ -554,16 +612,20 @@ export const getLessonVideoContent = async (req, res) => {
       return res.status(404).json({ error: 'VideoNotFound', message: 'This lesson has no video file.' });
     }
 
+    let upstream;
     if (lesson.video_file) {
+      const isPrivateCourseVideo = lesson.video_file.startsWith('private-course-videos/');
+      const storagePath = isPrivateCourseVideo ? lesson.video_file.slice('private-course-videos/'.length) : lesson.video_file;
       const { data: signed, error: signedError } = await supabaseAdmin.storage
-        .from(ASSET_BUCKET)
-        .createSignedUrl(lesson.video_file, 300);
+        .from(isPrivateCourseVideo ? COURSE_VIDEO_BUCKET : ASSET_BUCKET)
+        .createSignedUrl(storagePath, 120);
 
       if (signedError) throw signedError;
-      return res.redirect(signed.signedUrl);
-    }
-
-    const upstream = getDriveFileId(sourceValue)
+      upstream = await fetch(signed.signedUrl, {
+        headers: req.headers.range ? { Range: req.headers.range } : {},
+        redirect: 'follow'
+      });
+    } else upstream = getDriveFileId(sourceValue)
       ? await resolveGoogleDriveResponse(sourceValue, req.headers.range)
       : await fetch(sourceValue, {
         headers: {
@@ -579,14 +641,14 @@ export const getLessonVideoContent = async (req, res) => {
 
     const contentType = upstream.headers.get('content-type') || 'video/mp4';
     if (/text\/html/i.test(contentType)) {
-      return res.status(502).json({ error: 'VideoFetchError', message: 'Google Drive did not return a playable video stream.' });
+      return res.status(502).json({ error: 'VideoFetchError', message: 'The video provider did not return a playable media stream.' });
     }
 
     res.status(upstream.status === 206 ? 206 : 200);
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(lesson.title || 'lesson-video')}.mp4"`);
     res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
-    res.setHeader('Cache-Control', 'private, max-age=120');
+    res.setHeader('Cache-Control', 'private, no-store');
 
     const contentLength = upstream.headers.get('content-length');
     const contentRange = upstream.headers.get('content-range');
@@ -599,9 +661,155 @@ export const getLessonVideoContent = async (req, res) => {
 
     Readable.fromWeb(upstream.body).pipe(res);
   } catch (err) {
-    console.error('getLessonVideoContent Error:', err);
-    res.status(500).json({ error: 'LessonVideoContentError', message: err.message || 'Failed to load lesson video.' });
+    console.error('getLessonVideoContent Error:', err?.name || 'UnknownError');
+    res.status(500).json({ error: 'LessonVideoContentError', message: 'Failed to load lesson video.' });
   }
+};
+
+export const getLessonPlaybackSource = async (req, res) => {
+  try {
+    const { lessonId } = req.params;
+    const sessionId = String(req.query.session || '');
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) {
+      recordPlaybackSecurityEvent(req, 'invalid_drive_source_session_format', lessonId);
+      return res.status(401).json({ error: 'PlaybackSessionRequired', message: 'Start playback from your course page.' });
+    }
+    const { data: playback, error: playbackError } = await supabaseAdmin
+      .from('course_playback_sessions').select('id, user_id, lesson_id, expires_at, last_heartbeat_at, revoked_at')
+      .eq('id', sessionId).eq('user_id', req.user.id).maybeSingle();
+    if (playbackError) throw playbackError;
+    if (!playback || playback.lesson_id !== lessonId || playback.revoked_at || new Date(playback.expires_at).getTime() <= Date.now() || new Date(playback.last_heartbeat_at).getTime() < Date.now() - 90_000) {
+      recordPlaybackSecurityEvent(req, 'drive_source_session_expired_revoked_or_wrong_lesson', lessonId, playback?.user_id || null);
+      return res.status(403).json({ error: 'PlaybackSessionExpired', message: 'Playback session expired. Reload the lesson to continue.' });
+    }
+
+    const { data: lesson, error: lessonError } = await supabaseAdmin
+      .from('course_lessons').select('video_url, video_file, is_published, course_sections!inner(is_published)')
+      .eq('id', lessonId).maybeSingle();
+    if (lessonError) throw lessonError;
+    if (!lesson || (!lesson.is_published && !isAdminLike(req.user)) || (!lesson.course_sections?.is_published && !isAdminLike(req.user)) || !(await canAccessLesson(lessonId, req.user))) {
+      await supabaseAdmin.from('course_playback_sessions').update({ revoked_at: new Date().toISOString() }).eq('id', sessionId).is('revoked_at', null);
+      return res.status(403).json({ error: 'PlaybackAccessRevoked', message: 'Your course access has ended.' });
+    }
+
+    const driveFileId = !lesson.video_file ? getDriveFileId(lesson.video_url) : '';
+    if (!driveFileId) return res.status(404).json({ error: 'PlaybackSourceNotFound', message: 'This lesson does not use Google Drive playback.' });
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.status(200).json({ provider: 'google-drive', embed_url: `https://drive.google.com/file/d/${encodeURIComponent(driveFileId)}/preview` });
+  } catch (err) {
+    console.error('getLessonPlaybackSource Error:', err);
+    res.status(500).json({ error: 'PlaybackSourceError', message: 'Could not authorize this video source.' });
+  }
+};
+
+export const startLessonPlayback = async (req, res) => {
+  try {
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return res.status(503).json({ error: 'PlaybackCookieSecretMissing', message: 'Protected playback is not configured on the server.' });
+    }
+    const { lessonId } = req.params;
+    const { data: lesson, error } = await supabaseAdmin.from('course_lessons')
+      .select('id, is_published, course_sections!inner(is_published)').eq('id', lessonId).single();
+    if (error) throw error;
+    if (!lesson.is_published && !isAdminLike(req.user)) return res.status(403).json({ error: 'Forbidden', message: 'This lesson is not published yet.' });
+    if (!lesson.course_sections?.is_published && !isAdminLike(req.user)) return res.status(403).json({ error: 'Forbidden', message: 'This course section is not published.' });
+    if (!(await canAccessLesson(lessonId, req.user))) return res.status(403).json({ error: 'PremiumLocked', message: 'This recorded lesson requires premium access.' });
+
+    const now = new Date().toISOString();
+    const { error: expireError } = await supabaseAdmin.from('course_playback_sessions')
+      .update({ revoked_at: now }).eq('user_id', req.user.id).is('revoked_at', null).lte('expires_at', now);
+    if (expireError) throw expireError;
+    const { error: revokePreviousError } = await supabaseAdmin.from('course_playback_sessions')
+      .update({ revoked_at: now }).eq('user_id', req.user.id).is('revoked_at', null);
+    if (revokePreviousError) throw revokePreviousError;
+    const { data: playback, error: insertError } = await supabaseAdmin.from('course_playback_sessions').insert({
+      id: randomUUID(), user_id: req.user.id, lesson_id: lessonId,
+      last_heartbeat_at: now, expires_at: new Date(Date.now() + 45 * 60_000).toISOString()
+    }).select('id, expires_at').single();
+    if (insertError) throw insertError;
+    issuePlaybackCookie(res, playback.id);
+    res.status(201).json({ session_id: playback.id, expires_at: playback.expires_at });
+  } catch (err) {
+    console.error('startLessonPlayback Error:', err);
+    const schemaMissing = err?.code === '42P01' || /course_playback_sessions/i.test(err?.message || '');
+    const concurrencyConflict = err?.code === '23505';
+    res.status(schemaMissing ? 503 : concurrencyConflict ? 409 : 500).json({ error: schemaMissing ? 'PlaybackMigrationRequired' : concurrencyConflict ? 'PlaybackSessionConflict' : 'PlaybackSessionError', message: schemaMissing ? 'Course playback security migration must be applied before protected playback can start.' : concurrencyConflict ? 'Another playback is starting for this account. Retry in a moment.' : 'Could not start lesson playback.' });
+  }
+};
+
+export const heartbeatLessonPlayback = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const now = new Date();
+    const { data: session, error: sessionError } = await supabaseAdmin.from('course_playback_sessions')
+      .select('id, user_id, lesson_id, expires_at, revoked_at')
+      .eq('id', sessionId).eq('user_id', req.user.id).maybeSingle();
+    if (sessionError) throw sessionError;
+    if (!session || session.revoked_at || new Date(session.expires_at).getTime() <= now.getTime()) {
+      if (session && !session.revoked_at) {
+        await supabaseAdmin.from('course_playback_sessions').update({ revoked_at: now.toISOString() }).eq('id', sessionId).is('revoked_at', null);
+      }
+      return res.status(410).json({ error: 'PlaybackSessionExpired', message: 'Your video playback session has ended. Please reopen the lesson to continue.' });
+    }
+    const { data: lesson, error: lessonError } = await supabaseAdmin.from('course_lessons')
+      .select('id, is_published, course_sections!inner(is_published)').eq('id', session.lesson_id).maybeSingle();
+    if (lessonError) throw lessonError;
+    if (!lesson || (!lesson.is_published && !isAdminLike(req.user)) || (!lesson.course_sections?.is_published && !isAdminLike(req.user)) || !(await canAccessLesson(session.lesson_id, req.user))) {
+      await supabaseAdmin.from('course_playback_sessions').update({ revoked_at: now.toISOString() }).eq('id', sessionId).is('revoked_at', null);
+      return res.status(403).json({ error: 'PlaybackAccessRevoked', message: 'Your course access has ended. Please reopen the lesson if you still have access.' });
+    }
+    const { data, error } = await supabaseAdmin.from('course_playback_sessions').update({
+      last_heartbeat_at: now.toISOString(), expires_at: new Date(now.getTime() + 45 * 60_000).toISOString()
+    }).eq('id', sessionId).eq('user_id', req.user.id).is('revoked_at', null).gt('expires_at', now.toISOString()).select('id').maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(410).json({ error: 'PlaybackSessionExpired', message: 'Your video playback session has ended. Please reopen the lesson to continue.' });
+    res.status(204).end();
+  } catch (err) {
+    console.error('heartbeatLessonPlayback Error:', err);
+    res.status(500).json({ error: 'PlaybackHeartbeatError', message: 'Could not refresh playback session.' });
+  }
+};
+
+export const endLessonPlayback = async (req, res) => {
+  const { error } = await supabaseAdmin.from('course_playback_sessions')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('id', req.params.sessionId).eq('user_id', req.user.id).is('revoked_at', null);
+  if (error) return res.status(500).json({ error: 'PlaybackSessionEndError', message: 'Could not end playback session.' });
+  res.status(204).end();
+};
+
+export const getActivePlaybackSessions = async (_req, res) => {
+  const { data, error } = await supabaseAdmin.from('course_playback_sessions')
+    .select('id, user_id, lesson_id, created_at, last_heartbeat_at, expires_at, revoked_at, profiles(full_name, email), course_lessons(title)')
+    .gte('created_at', new Date(Date.now() - 14 * 24 * 60 * 60_000).toISOString())
+    .order('last_heartbeat_at', { ascending: false }).limit(500);
+  if (error) return res.status(500).json({ error: 'PlaybackSessionReportError', message: 'Could not load active playback sessions.' });
+  const now = Date.now();
+  res.status(200).json((data || []).map(session => ({
+    ...session,
+    status: session.revoked_at
+      ? 'revoked'
+      : new Date(session.expires_at).getTime() <= now || new Date(session.last_heartbeat_at).getTime() < now - 90_000
+        ? 'expired'
+        : 'active'
+  })));
+};
+
+export const getPlaybackSecurityEvents = async (_req, res) => {
+  const { data, error } = await supabaseAdmin.from('course_playback_security_events')
+    .select('id, event, lesson_id, user_id, ip_hash, occurred_at, profiles(full_name, email), course_lessons(title)')
+    .gte('occurred_at', new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString())
+    .order('occurred_at', { ascending: false }).limit(500);
+  if (error) return res.status(503).json({ error: 'PlaybackSecurityEventsUnavailable', message: 'Security event history is unavailable. Apply the playback security events migration first.' });
+  res.status(200).json(data || []);
+};
+
+export const revokePlaybackSession = async (req, res) => {
+  const { error } = await supabaseAdmin.from('course_playback_sessions').update({ revoked_at: new Date().toISOString() })
+    .eq('id', req.params.sessionId).is('revoked_at', null);
+  if (error) return res.status(500).json({ error: 'PlaybackSessionRevokeError', message: 'Could not revoke playback session.' });
+  res.status(204).end();
 };
 
 export const getAdminLessonQuestions = async (req, res) => {

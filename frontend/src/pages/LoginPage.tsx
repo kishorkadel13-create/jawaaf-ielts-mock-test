@@ -17,6 +17,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const { login, isAuthenticated, profile, user, isLoading: authLoading } = useAuthStore();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sessionConflict, setSessionConflict] = useState<any>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ export default function LoginPage() {
         navigate('/verify-email', { state: { email: user?.email }, replace: true });
         return;
       }
-      if (profile.role === 'admin') {
+      if (profile.role === 'admin' || profile.role === 'super_admin') {
         navigate('/admin');
       } else if (profile.role === 'teacher') {
         navigate('/teacher');
@@ -48,7 +49,12 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     setSubmitError(null);
+    setSessionConflict(null);
     const result = await login(data.email, data.password);
+    if (result.sessionConflict) {
+      setSessionConflict(result.sessionConflict);
+      return;
+    }
     if (!result.success) {
       if (result.emailUnverified) {
         navigate('/verify-email', { state: { email: data.email } });
@@ -128,6 +134,25 @@ export default function LoginPage() {
             <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 text-[13px] rounded-xl flex items-start gap-3 shadow-sm">
               <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5 text-red-500" />
               <span className="leading-relaxed font-medium">{submitError}</span>
+            </div>
+          )}
+
+          {sessionConflict && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+              <section role="dialog" aria-modal="true" aria-labelledby="student-session-conflict-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-amber-50 text-amber-700"><ShieldAlert className="h-5 w-5" /></div>
+                <h2 id="student-session-conflict-title" className="text-xl font-black text-[#05162E]">Account Already Logged In</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Your account is currently active on another device. Please log out from your previous device before signing in here.</p>
+                <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-600">
+                  <p>Device: {sessionConflict.device_category || 'Unknown'} · {sessionConflict.browser_name || 'Unknown browser'}</p>
+                  {sessionConflict.logged_in_at && <p className="mt-1">Signed in: {new Date(sessionConflict.logged_in_at).toLocaleString()}</p>}
+                  {sessionConflict.last_active_at && <p className="mt-1">Last active: {new Date(sessionConflict.last_active_at).toLocaleString()}</p>}
+                </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <Link to="/contact" className="text-sm font-bold text-[#1E3A6E] hover:underline">Contact Support</Link>
+                  <button type="button" onClick={() => setSessionConflict(null)} className="rounded-xl bg-[#1E3A6E] px-4 py-2.5 text-sm font-bold text-white">Try Again</button>
+                </div>
+              </section>
             </div>
           )}
 

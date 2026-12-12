@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
 
 const getRoleHome = (role) => {
-  if (role === 'admin') return '/admin';
+  if (role === 'admin' || role === 'super_admin') return '/admin';
   if (role === 'teacher') return '/teacher';
   return '/dashboard';
 };
@@ -45,12 +45,12 @@ export default function ProtectedRoute({ children, adminOnly = false, roles = nu
     );
   }
 
-  if (adminOnly && profile?.role !== 'admin') {
+  if (adminOnly && !['admin', 'super_admin'].includes(profile?.role)) {
     console.warn('Unauthorized role access blocked. Redirecting to student portal.');
     return <Navigate to={getRoleHome(profile?.role)} replace />;
   }
 
-  if (roles && !roles.includes(profile?.role)) {
+  if (roles && !roles.includes(profile?.role) && !(profile?.role === 'super_admin' && roles.includes('admin'))) {
     console.warn('Unauthorized role access blocked. Redirecting to student portal.');
     return <Navigate to={getRoleHome(profile?.role)} replace />;
   }

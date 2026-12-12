@@ -33,6 +33,10 @@ if (process.env.NODE_ENV === 'production') {
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
+    // Each video seek/range fetch is already guarded by a session cookie and
+    // its own failed-request limiter. Excluding media chunks prevents normal
+    // watching from exhausting the general API quota.
+    skip: req => /^\/api\/courses\/lessons\/[^/]+\/video$/.test(String(req.originalUrl || '').split('?')[0]),
     message: { error: 'Too many requests from this IP, please try again after 15 minutes.' }
   });
   app.use('/api/', limiter);
@@ -41,7 +45,11 @@ if (process.env.NODE_ENV === 'production') {
 // Request parsing & logging
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
-app.use(morgan('dev'));
+morgan.token('safe-url', req => String(req.originalUrl || req.url || '')
+  .replace(/([?&]session=)[^&]*/gi, '$1[redacted]')
+  .replace(/(\/courses\/playback\/)[0-9a-f-]{36}(?=\/heartbeat|$)/gi, '$1[redacted]')
+  .replace(/(\/course-playback-sessions\/)[0-9a-f-]{36}(?=\/|$)/gi, '$1[redacted]'));
+app.use(morgan(':method :safe-url :status :response-time ms'));
 
 // Static files for uploads (fallback)
 app.use('/uploads', express.static('uploads'));
@@ -68,6 +76,7 @@ import speakingRoutes from './src/routes/speakingRoutes.js';
 import contactRoutes from './src/routes/contactRoutes.js';
 import studentResultRoutes from './src/routes/studentResultRoutes.js';
 import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
+import authSessionRoutes from './src/routes/authSessionRoutes.js';
 
 // Base Status Route
 app.get('/api/status', (req, res) => {
@@ -81,6 +90,7 @@ app.get('/api/status', (req, res) => {
 
 // Register API Route Handlers
 app.use('/api/tests', testRoutes);
+app.use('/api/auth', authSessionRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin/student-results', studentResultRoutes);
 app.use('/api/student-results', publicStudentResultRoutes);
