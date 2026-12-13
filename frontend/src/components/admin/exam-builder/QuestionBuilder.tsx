@@ -26,7 +26,7 @@ const QUESTION_TYPES = [
   { value: 'YES_NO_NOT_GIVEN', label: '7. Yes / No / Not Given', category: 'mcq' },
   { value: 'SINGLE_MCQ', label: '8. Multiple Choice (Single)', category: 'mcq' },
   { value: 'SENTENCE_COMPLETION', label: '9. Sentence Completion', category: 'mcq' },
-  { value: 'MATCHING', label: '10. Matching', category: 'mcq' },
+  { value: 'MATCHING', label: '10. Matching Features', category: 'mcq' },
   { value: 'MATCHING_INFORMATION', label: '11. Matching Information', category: 'mcq' },
   { value: 'MATCHING_HEADINGS', label: '12. Matching Headings', category: 'mcq' },
   { value: 'MULTI_SELECT', label: '13. Choose Two / Multi-Select', category: 'mcq' },
@@ -147,7 +147,7 @@ export default function QuestionBuilder({ question, onChange, onSave, onCancel, 
       'MULTI_SELECT': 'Add options. Click circles to mark ALL correct answers.',
       'SENTENCE_COMPLETION': 'Add sentence completion tails. Click the circle to mark correct.',
       'SUMMARY_COMPLETION_OPTIONS': 'Add the word bank options. Mark all correct ones.',
-      'MATCHING': 'Add the items to match. Mark the correct pairing.',
+      'MATCHING': 'Use a person or other matching entity as the numbered question. Add the statements as lettered options, then mark the correct statement.',
       'MATCHING_INFORMATION': 'Add paragraph labels (A, B, C, D...). Mark the correct paragraph.',
       'MATCHING_HEADINGS': 'Add headings using Roman numerals (i, ii, iii...) OR letters (A, B, C, D...). Mark the correct heading.',
     };
@@ -332,6 +332,11 @@ export default function QuestionBuilder({ question, onChange, onSave, onCancel, 
             <span>Question Text / Statement</span>
             {getBlankHint()}
           </label>
+          {question.question_type === 'MATCHING' && (
+            <p className="text-[11px] leading-5 text-slate-500">
+              Matching Features: put the person or other matching entity here; lettered options should be the statements students match it to.
+            </p>
+          )}
           <textarea 
             rows={3}
             placeholder="Type the question or statement here..."

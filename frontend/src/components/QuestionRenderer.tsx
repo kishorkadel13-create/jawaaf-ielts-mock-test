@@ -1,6 +1,8 @@
 import React from 'react';
 import { isMatchingHeadingsQuestion, toRoman } from '../utils/matchingHeadings';
 import { renderFormattedBlockText, renderFormattedText } from '../utils/renderFormattedText';
+import { findReadingBlankMarkers } from '../utils/readingBlankMarkers';
+import ReadingNumberedAnswerInput from './ReadingNumberedAnswerInput';
 
 interface QuestionRendererProps {
   question: any;
@@ -10,9 +12,11 @@ interface QuestionRendererProps {
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => string | null;
   showQuestionText?: boolean;
   readingExamStyle?: boolean;
+  onActivateQuestion?: (questionId: string) => void;
+  readOnly?: boolean;
 }
 
-export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText, showQuestionText = true, readingExamStyle = false }: QuestionRendererProps) => {
+export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText, showQuestionText = true, readingExamStyle = false, onActivateQuestion, readOnly = false }: QuestionRendererProps) => {
   const { question_type, question_text, options_json } = question;
   const options = options_json || [];
   const isLight = mode === 'light';
@@ -156,6 +160,72 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
     </div>
   );
 
+  const renderReadingTextEntry = () => {
+    const source = String(question_text || '');
+    const matches = findReadingBlankMarkers(source, [question.question_number]);
+    const blankCount = Math.max(1, matches.length);
+    const currentValues = Array.isArray(value) ? value : [String(value || '')];
+    const updateBlank = (index: number, nextValue: string) => {
+      if (blankCount > 1) {
+        const nextValues = [...currentValues];
+        nextValues[index] = nextValue;
+        onChange(nextValues);
+      } else {
+        onChange(nextValue);
+      }
+    };
+    const pasteToBlank = (index: number, event: React.ClipboardEvent<HTMLInputElement>) => {
+      const currentValue = currentValues[index] || '';
+      pasteTextIntoInput(event, currentValue, (nextValue) => updateBlank(index, nextValue));
+    };
+
+    if (matches.length === 0) {
+      return (
+        <div className="font-sans text-[15px] leading-6 text-black">
+          <span className="whitespace-pre-wrap">{renderInlineFormattedText(source, `question-${question.id}-text-entry`)}</span>{' '}
+          <ReadingNumberedAnswerInput
+            questionId={String(question.id)}
+            questionNumber={question.question_number}
+            value={value}
+            onChange={onChange}
+            onActivateQuestion={onActivateQuestion}
+            onPaste={onPasteText ? (event) => pasteToBlank(0, event) : undefined}
+            readOnly={readOnly}
+          />
+        </div>
+      );
+    }
+
+    const content: React.ReactNode[] = [];
+    let cursor = 0;
+    matches.forEach((match, index) => {
+      const start = match.start ?? cursor;
+      if (start > cursor) {
+        content.push(<React.Fragment key={`text-${index}`}>{renderInlineFormattedText(source.slice(cursor, start), `question-${question.id}-text-${index}`)}</React.Fragment>);
+      }
+      content.push(
+        <ReadingNumberedAnswerInput
+          key={`answer-${index}`}
+          questionId={String(question.id)}
+          inputId={matches.length > 1 ? `question-${question.id}-blank-${index + 1}` : undefined}
+          questionNumber={question.question_number}
+          value={currentValues[index] || ''}
+          onChange={(nextValue) => updateBlank(index, nextValue)}
+          onActivateQuestion={onActivateQuestion}
+          onPaste={onPasteText ? (event) => pasteToBlank(index, event) : undefined}
+          readOnly={readOnly}
+          className="mx-1"
+        />
+      );
+      cursor = match.end;
+    });
+    if (cursor < source.length) {
+      content.push(<React.Fragment key="text-end">{renderInlineFormattedText(source.slice(cursor), `question-${question.id}-text-end`)}</React.Fragment>);
+    }
+
+    return <div className="whitespace-pre-wrap font-sans text-[15px] leading-6 text-black">{content}</div>;
+  };
+
   const renderInlineDropdowns = () => {
     const parts = question_text.split('[blank]');
 
@@ -259,12 +329,14 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
   }
 
   // ─── BLANK FILLING TYPES (1-4): Fill in the Blank, Summary Completion, Short Answer, Diagram ───
-  if (['FILL_IN_THE_BLANK', 'SUMMARY_COMPLETION', 'TABLE_COMPLETION', 'DIAGRAM_LABELLING'].includes(question_type)) {
+  if (['FILL_IN_THE_BLANK', 'SUMMARY_COMPLETION', 'TABLE_COMPLETION', 'DIAGRAM_LABELLING', 'NOTE_COMPLETION', 'FLOW_CHART_COMPLETION'].includes(question_type)) {
+    if (readingExamStyle) return renderReadingTextEntry();
     return renderInlineTextInputs('Type your answer here...');
   }
 
   // Short Answer (just a text input, no [blank] parsing)
   if (question_type === 'SHORT_ANSWER') {
+    if (readingExamStyle) return renderReadingTextEntry();
     return renderShortAnswer();
   }
 
@@ -364,6 +436,7 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
 
   // Sentence Completion: choose the correct tail from options
   if (question_type === 'SENTENCE_COMPLETION') {
+    if (readingExamStyle && options.length === 0) return renderReadingTextEntry();
     return renderSelectAnswer('Select sentence ending');
   }
 

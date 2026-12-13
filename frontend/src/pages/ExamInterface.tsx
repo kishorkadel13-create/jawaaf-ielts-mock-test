@@ -23,7 +23,7 @@ import {
 
 type OrderedQuestionBlock = {
   id: string;
-  kind: 'matching' | 'listening-matching' | 'summary' | 'standard';
+  kind: 'matching' | 'reading-matching' | 'listening-matching' | 'summary' | 'standard';
   instruction: string;
   questions: any[];
 };
@@ -32,14 +32,42 @@ const sortQuestionsByNumber = (questions: any[] = []) => (
   [...questions].sort((a, b) => Number(a.question_number || 0) - Number(b.question_number || 0))
 );
 
-const getQuestionInstruction = (question: any) => (
-  question?.extra_data_json?.bulk_instruction || question?.instruction || ''
-);
+const getQuestionInstruction = (question: any) => {
+  const instruction = question?.extra_data_json?.bulk_instruction || question?.instruction || '';
+  if (
+    question?.question_type === 'MATCHING'
+    && /match each statement with the correct (?:person|person or entity)/i.test(instruction)
+  ) {
+    return 'Look at the following people and the list of statements below.\nMatch each person with the correct statement.';
+  }
+  return instruction;
+};
+
+const getReadingMatchingQuestionText = (question: any) => {
+  const savedText = String(question?.question_text || '').trim();
+  const questionNumber = Number(question?.question_number);
+  if (!/^question\s+\d+$/i.test(savedText) || !Number.isFinite(questionNumber)) return savedText;
+
+  const source = String(question?.extra_data_json?.bulk_source || '');
+  const escapedNumber = String(questionNumber).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const numberedItem = new RegExp(`^\\s*${escapedNumber}[.)]?\\s+(.+?)\\s*$`, 'm').exec(source);
+  return numberedItem?.[1]?.trim() || savedText;
+};
 
 const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], sectionType = '') => {
   if (kind === 'listening-matching' || (sectionType === 'listening' && isListeningMatchingTextQuestion(question))) {
     const optionsHash = Array.isArray(question.options_json) ? question.options_json.join('|') : '';
     return question?.extra_data_json?.bulk_batch_id || `listening-matching:${optionsHash}`;
+  }
+
+  if (kind === 'reading-matching') {
+    return [
+      kind,
+      question?.question_type,
+      question?.extra_data_json?.bulk_source,
+      getQuestionInstruction(question),
+      JSON.stringify(question?.options_json || []),
+    ].filter(Boolean).join('|');
   }
 
   return (
@@ -54,6 +82,7 @@ const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], 
 
 const getQuestionKind = (question: any, groupInstruction = '', sectionType = ''): OrderedQuestionBlock['kind'] => {
   if (isMatchingHeadingsQuestion(question, groupInstruction)) return 'matching';
+  if (sectionType === 'reading' && ['MATCHING', 'MATCHING_INFORMATION'].includes(question?.question_type)) return 'reading-matching';
   if (sectionType === 'listening' && isListeningMatchingTextQuestion(question)) return 'listening-matching';
   if (isSummaryCompletionQuestion(question)) return 'summary';
   return 'standard';
@@ -264,9 +293,14 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (activeQuestionId) {
-      const el = document.getElementById(`question-${activeQuestionId}`);
+      const el = document.getElementById(`question-${activeQuestionId}`)
+        || document.querySelector<HTMLElement>(`[data-question-id="${activeQuestionId}"]`);
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const answerInput = el.matches('[data-reading-numbered-answer="true"]')
+          ? el
+          : el.querySelector<HTMLElement>('[data-reading-numbered-answer="true"]');
+        answerInput?.focus({ preventScroll: true });
       }
     }
   }, [activeQuestionId]);
@@ -1139,6 +1173,7 @@ export default function ExamInterface() {
         attemptId={attemptId || 'demo'}
         parts={readingParts}
         answers={answers}
+        readOnly={isFinished}
         activeQuestionId={activeQuestionId}
         onActivateQuestion={setActiveQuestionId}
         onAnswer={setAnswer}
@@ -1735,6 +1770,7 @@ export default function ExamInterface() {
                               onActivateQuestion={setActiveQuestionId}
                               activeQuestionId={activeQuestionId}
                               groupInstruction={group.instruction || ''}
+                              numberedReadingInputs={activeSection?.type === 'reading'}
                             />
                           );
                         }
@@ -2091,6 +2127,7 @@ export default function ExamInterface() {
                               activeQuestionId={activeQuestionId}
                               groupInstruction={group.instruction || ''}
                               onPasteText={activeSection?.type === 'reading' ? handleReadingAnswerPaste : undefined}
+                              numberedReadingInputs={activeSection?.type === 'reading'}
                             />
                           );
                         }
@@ -2381,6 +2418,132 @@ export default function ExamInterface() {
   );
 }
 
+const getLetterLabel = (index: number) => String.fromCharCode(65 + index);
+
+const cleanMatchingRangeFromInstruction = (instruction: string) => instruction
+  .replace(/\s*\(\s*questions?\s+\d+\s*[-–]\s*\d+\s*\)/gi, '')
+  .replace(/^\s*questions?\s+\d+\s*[-–]\s*\d+\s*/gim, '')
+  .trim();
+
+const getMatchingOptionListTitle = (question: any, instruction: string) => {
+  const savedTitle = question?.extra_data_json?.list_title
+    || question?.extra_data_json?.box_title
+    || question?.extra_data_json?.options_title;
+  if (savedTitle && !(question?.question_type === 'MATCHING' && /^list of options$/i.test(savedTitle))) return savedTitle;
+
+  const listMatch = instruction.match(/\blist of (?:the )?([a-z][a-z -]*?)(?=\s+(?:below|above|following)\b|[.,;!?\n]|$)/i);
+  if (listMatch?.[1]) {
+    const label = listMatch[1].trim().replace(/\s+/g, ' ');
+    return `List of ${label.replace(/\b\w/g, (letter) => letter.toUpperCase())}`;
+  }
+  return 'List of Statements';
+};
+
+const ReadingMatchingMatrixGroup = ({
+  questions,
+  instruction,
+  answers,
+  onAnswer,
+  onActivateQuestion,
+  activeQuestionId,
+}: {
+  questions: any[];
+  instruction: string;
+  answers: Record<string, any>;
+  onAnswer: (questionId: string, value: any) => void;
+  onActivateQuestion: (questionId: string) => void;
+  activeQuestionId: string | null;
+}) => {
+  const orderedQuestions = sortQuestionsByNumber(questions);
+  const options: string[] = orderedQuestions.find((question) => Array.isArray(question.options_json) && question.options_json.length)?.options_json || [];
+  const first = orderedQuestions[0]?.question_number;
+  const last = orderedQuestions[orderedQuestions.length - 1]?.question_number;
+  const range = first && last ? (first === last ? `Question ${first}` : `Questions ${first}–${last}`) : 'Questions';
+  const isInformation = orderedQuestions[0]?.question_type === 'MATCHING_INFORMATION';
+  const isFeatures = orderedQuestions[0]?.question_type === 'MATCHING';
+  const visibleInstruction = isFeatures ? cleanMatchingRangeFromInstruction(instruction) : instruction;
+  const isPassageLabels = options.length > 0 && options.every((option) => /^(?:paragraph|section)\s+[a-z0-9]+$/i.test(String(option).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()));
+  const optionTitle = isFeatures
+    ? getMatchingOptionListTitle(orderedQuestions[0], instruction)
+    : orderedQuestions[0]?.extra_data_json?.list_title || orderedQuestions[0]?.extra_data_json?.box_title || orderedQuestions[0]?.extra_data_json?.options_title || 'List of Options';
+  const showOptionList = options.length > 0 && !(isInformation && isPassageLabels);
+
+  return (
+    <section className={`mb-6 scroll-mt-4 text-[14px] leading-[1.35] text-black ${isFeatures ? 'font-sans' : 'font-times'}`}>
+      <h4 className="mb-2 text-[16px] font-bold">{range}</h4>
+      {visibleInstruction && (
+        <div className="mb-3 whitespace-pre-wrap text-[14px] leading-[1.35]">
+          {renderFormattedBlockText(visibleInstruction, `reading-matching-instruction-${orderedQuestions[0]?.id || 'group'}`)}
+        </div>
+      )}
+      <div className="max-w-full overflow-x-auto border border-[#777] bg-white">
+        <table
+          className="w-full table-fixed border-collapse"
+          style={{ minWidth: `${Math.max(520, 280 + options.length * 44)}px` }}
+          aria-label={`${range} matching answers`}
+        >
+          <thead>
+            <tr className="h-10 border-b-2 border-black">
+              <th scope="col" style={{ width: `calc(100% - ${options.length * 44}px)` }} className="min-w-[220px] px-3 py-2 text-left font-normal sm:min-w-[280px]" />
+              {options.map((_, index) => (
+                <th key={index} scope="col" className="w-12 min-w-11 border-l border-[#777] px-2 py-2 text-center text-[14px] font-bold">
+                  {getLetterLabel(index)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {orderedQuestions.map((question) => (
+              <tr key={question.id} id={`question-${question.id}`} className="border-b border-[#777] last:border-b-0" onClick={() => onActivateQuestion(question.id)}>
+                <th scope="row" style={{ width: `calc(100% - ${options.length * 44}px)` }} className="min-w-[220px] break-words px-3 py-2.5 text-left font-normal sm:min-w-[280px]">
+                  <span className={`mr-2 inline-block px-1 font-bold ${activeQuestionId === question.id ? 'outline outline-2 outline-[#4389c8] outline-offset-2' : ''}`}>{question.question_number}</span>
+                  <span className="font-normal" data-annotation-root-id={`question-${question.id}`}>
+                    {renderFormattedBlockText(getReadingMatchingQuestionText(question), `reading-matching-question-${question.id}`)}
+                  </span>
+                </th>
+                {options.map((option, index) => {
+                  const letter = getLetterLabel(index);
+                  const selectedValue = answers[question.id];
+                  const selected = selectedValue === option || selectedValue === letter || selectedValue === `${letter}.`;
+                  return (
+                    <td key={`${question.id}-${index}`} className="w-12 min-w-11 border-l border-[#777] px-2 py-2 text-center align-middle">
+                      <input
+                        type="radio"
+                        name={`reading-matching-${question.id}`}
+                        value={letter}
+                        aria-label={`Question ${question.question_number}, option ${letter}`}
+                        checked={selected}
+                        onFocus={() => onActivateQuestion(question.id)}
+                        onChange={() => onAnswer(question.id, option)}
+                        className="h-4 w-4 cursor-pointer accent-[#1E3A6E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8]"
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {showOptionList && (
+        <div className="mt-4 w-fit max-w-full overflow-x-auto border border-[#777] bg-white">
+          <h5 className="border-b border-[#777] px-3 py-2 text-left font-bold">{optionTitle}</h5>
+          <table className="w-full border-collapse">
+            <tbody>
+              {options.map((option, index) => (
+                <tr key={`${index}-${option}`} className="border-b border-[#aaa] last:border-b-0">
+                  <th scope="row" className="w-12 border-r border-[#aaa] px-3 py-2 text-left align-top font-bold">{getLetterLabel(index)}</th>
+                  <td className="px-3 py-2">{renderFormattedBlockText(option, `reading-matching-option-${orderedQuestions[0]?.id}-${index}`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+};
+
 const MatchingHeadingsList = ({ questions, instruction }: { questions: any[]; instruction: string }) => {
   const headingQuestion = getMatchingHeadingQuestion(questions, instruction);
 
@@ -2582,10 +2745,11 @@ type ReadingExamWorkspaceProps = {
   attemptId: string;
   parts: ReadingPart[];
   answers: Record<string, any>;
+  readOnly: boolean;
   activeQuestionId: string | null;
   onActivateQuestion: (questionId: string | null) => void;
   onAnswer: (questionId: string, value: any) => void;
-  onPasteText: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
+  onPasteText: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => string | null;
   passageRef: React.RefObject<HTMLDivElement | null>;
   timeRemaining: number;
   autosaveStatus: string;
@@ -2727,6 +2891,7 @@ const ReadingExamWorkspace = ({
   attemptId,
   parts,
   answers,
+  readOnly,
   activeQuestionId,
   onActivateQuestion,
   onAnswer,
@@ -3321,19 +3486,36 @@ const ReadingExamWorkspace = ({
                 const last = sortedQuestions[sortedQuestions.length - 1]?.question_number;
                 const range = first && last ? (first === last ? `Question ${first}` : `Questions ${first}–${last}`) : group.title || 'Question group';
                 const optionsOnlySummaryGroup = sortedQuestions.length > 0 && sortedQuestions.every((question: any) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
+                const matchingFeaturesGroup = sortedQuestions.length > 0 && sortedQuestions.every((question: any) => (
+                  question.question_type === 'MATCHING' && !isMatchingHeadingsQuestion(question, group.instruction || '')
+                ));
                 return (
                   <section key={group.id || groupIndex} className="mb-8 border-b border-slate-200 pb-7 last:border-b-0">
-                    {!optionsOnlySummaryGroup && (
+                    {!optionsOnlySummaryGroup && !matchingFeaturesGroup && (
                       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
                         <h3 className="text-[16px] font-bold text-black">{group.title || range}</h3>
                         {first && last && <span className="text-xs font-semibold text-slate-500">{range}</span>}
                       </div>
                     )}
                     {buildOrderedQuestionBlocks(sortedQuestions, group.instruction || '', 'reading').map((block) => {
+                      if (block.kind === 'reading-matching') {
+                        return (
+                          <ReadingMatchingMatrixGroup
+                            key={block.id}
+                            questions={block.questions}
+                            instruction={block.instruction || group.instruction || ''}
+                            answers={answers}
+                            onAnswer={onAnswer}
+                            onActivateQuestion={onActivateQuestion}
+                            activeQuestionId={activeQuestionId}
+                          />
+                        );
+                      }
+
                       if (block.kind === 'summary') {
                         return (
                           <div key={block.id} className="mb-6 scroll-mt-4">
-                            <SummaryCompletionGroup questions={block.questions} values={answers} onChange={onAnswer} mode="light" onActivateQuestion={onActivateQuestion} activeQuestionId={activeQuestionId} groupInstruction={group.instruction || ''} onPasteText={onPasteText} />
+                            <SummaryCompletionGroup questions={block.questions} values={answers} onChange={onAnswer} mode="light" onActivateQuestion={onActivateQuestion} activeQuestionId={activeQuestionId} groupInstruction={group.instruction || ''} onPasteText={onPasteText} numberedReadingInputs readOnly={readOnly} />
                           </div>
                         );
                       }
@@ -3373,25 +3555,31 @@ const ReadingExamWorkspace = ({
                           {isStatementChoiceQuestion(block.questions[0])
                             ? <QuestionGroupHeader instruction={block.instruction} />
                             : block.instruction && <div className="mb-4 text-sm leading-6 text-slate-800">{renderFormattedText(block.instruction, `reading-instruction-${block.id}`)}</div>}
-                          {block.questions.map((question: any) => (
-                            <div key={question.id} id={`question-${question.id}`} onFocus={() => onActivateQuestion(question.id)} onClick={() => onActivateQuestion(question.id)} className={`mb-5 scroll-mt-4 border-l-2 py-2 pl-3 transition-colors sm:pl-4 ${activeQuestionId === question.id ? 'border-[#294b77]' : 'border-transparent'}`}>
-                              <div className="mb-3 flex items-start gap-3 text-[15px] leading-6 text-black">
+                          {block.questions.map((question: any) => {
+                            const inlineReadingTextEntry = ['SHORT_ANSWER', 'DIAGRAM_LABELLING', 'NOTE_COMPLETION', 'FLOW_CHART_COMPLETION'].includes(question.question_type)
+                              || (question.question_type === 'SENTENCE_COMPLETION' && !(question.options_json || []).length);
+                            return (
+                              <div key={question.id} id={inlineReadingTextEntry ? undefined : `question-${question.id}`} onFocus={() => onActivateQuestion(question.id)} onClick={() => onActivateQuestion(question.id)} className={`mb-5 scroll-mt-4 ${inlineReadingTextEntry ? 'font-sans text-[15px] leading-6 text-black' : `border-l-2 py-2 pl-3 transition-colors sm:pl-4 ${activeQuestionId === question.id ? 'border-[#294b77]' : 'border-transparent'}`}`}>
+                              {!inlineReadingTextEntry && <div className="mb-3 flex items-start gap-3 text-[15px] leading-6 text-black">
                                 <span className="shrink-0 font-bold">{question.question_number}.</span>
                                 <div data-annotation-root-id={`question-${question.id}`} className="min-w-0 flex-1">{renderFormattedBlockText(question.question_text, `reading-question-${question.id}`)}</div>
-                              </div>
-                              <div className="pl-7 sm:pl-8">
+                              </div>}
+                              <div className={inlineReadingTextEntry ? '' : 'pl-7 sm:pl-8'}>
                                 <QuestionRenderer
                                   question={question}
                                   value={answers[question.id]}
                                   onChange={(value) => onAnswer(question.id, value)}
                                   mode="light"
                                   onPasteText={onPasteText}
-                                  showQuestionText={!isStatementChoiceQuestion(question)}
+                                  onActivateQuestion={onActivateQuestion}
+                                  readOnly={readOnly}
+                                  showQuestionText={!isStatementChoiceQuestion(question) && !inlineReadingTextEntry}
                                   readingExamStyle
                                 />
                               </div>
-                            </div>
-                          ))}
+                              </div>
+                            );
+                          })}
                         </div>
                       );
                     })}

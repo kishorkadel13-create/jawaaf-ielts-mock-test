@@ -1,5 +1,7 @@
 import React from 'react';
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
+import { findReadingBlankMarkers, mapReadingBlankMarkers, normalizeReadingBlankText } from '../utils/readingBlankMarkers';
+import ReadingNumberedAnswerInput from './ReadingNumberedAnswerInput';
 
 interface SummaryCompletionGroupProps {
   questions: any[];
@@ -10,16 +12,18 @@ interface SummaryCompletionGroupProps {
   activeQuestionId?: string | null;
   groupInstruction?: string;
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement>) => string | null;
+  numberedReadingInputs?: boolean;
+  readOnly?: boolean;
 }
 
-const blankTokenRe = /\b(\d{1,2})\s*[\.\)]?\s*(?:\[\s*blank\s*\]|\.{3,}|_+|-+|…+)/gi;
 const optionLineRe = /^\s*([A-Z])[\.\)]?\s+(.+?)\s*$/;
+// Kept for the option-based drag/drop variant; plain text blanks use the shared parser below.
+const blankTokenRe = /\b(\d{1,2})\s*[\.\)]?\s*(?:\[\s*blank\s*\]|\.{3,}|_+|-+|…+)/gi;
 
 const restoreTargetBlank = (question: any) =>
   String(question.question_text || '').replace('[blank]', `${question.question_number}........`);
 
-const canonicalizeSummaryText = (text: string) =>
-  text.replace(blankTokenRe, (_match, number) => `{{blank-${number}}}`).replace(/\s+/g, ' ').trim();
+const canonicalizeSummaryText = (text: string) => normalizeReadingBlankText(text);
 
 const splitTableRow = (line: string) => {
   const trimmed = line.trim();
@@ -539,8 +543,11 @@ export const SummaryCompletionGroup = ({
   activeQuestionId,
   groupInstruction = '',
   onPasteText,
+  numberedReadingInputs = false,
+  readOnly = false,
 }: SummaryCompletionGroupProps) => {
   const orderedQuestions = [...questions].sort((a, b) => Number(a.question_number) - Number(b.question_number));
+  const questionNumbers = orderedQuestions.map((question) => question.question_number);
   const questionByNumber = new Map(orderedQuestions.map((question) => [Number(question.question_number), question]));
   const segments = splitSummarySegments(orderedQuestions);
   const isDark = mode === 'dark';
@@ -553,23 +560,25 @@ export const SummaryCompletionGroup = ({
     ? 'inline-block min-w-32 mx-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-500 text-white px-2 py-0.5 rounded-lg outline-none text-[14px] font-times'
     : 'inline-block min-w-36 mx-1 bg-slate-50 border-2 border-slate-200 focus:border-[#1E3A6E] text-[#05162E] px-2 py-0.5 rounded-lg outline-none text-[14px] font-times';
 
-  const textClass = isDark
+  const textClass = numberedReadingInputs
+    ? 'text-[15px] text-black leading-6 font-sans'
+    : isDark
     ? 'text-[15px] text-slate-300 leading-[1.25] font-times'
     : 'text-[15px] text-[#05162E] leading-[1.25] font-medium font-times';
 
   const optionsOnlyGroup = orderedQuestions.length > 0 && orderedQuestions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
   const panelClass = optionsOnlyGroup
     ? 'font-times'
+    : numberedReadingInputs
+    ? 'font-sans'
     : isDark
     ? 'p-6 rounded-2xl border-2 bg-slate-900 border-[#1E3A6E]/40 shadow-lg font-times'
     : 'bg-white border border-slate-200 rounded-2xl p-6 shadow-sm font-times';
 
-  const renderTextWithBlanks = (source: string, segmentKey: string) => {
+  const renderTextWithBlanks = (source: string, segmentKey: string, mapping: any, markerCursor: { value: number }) => {
     const parts: React.ReactNode[] = [];
     const sourceOptionBank = extractOptionBank(source);
     let lastIndex = 0;
-    const re = new RegExp(blankTokenRe.source, 'gi');
-    let match: RegExpExecArray | null;
     const pushFormattedText = (text: string, key: string) => {
       if (!text) return;
       parts.push(...(renderFormattedBlockText(text, key) || []));
@@ -597,11 +606,19 @@ export const SummaryCompletionGroup = ({
       });
     };
 
-    while ((match = re.exec(source)) !== null) {
-      const number = Number(match[1]);
-      const question = questionByNumber.get(number);
+    const markers = findReadingBlankMarkers(source, questionNumbers);
+    markers.forEach((marker, markerIndex) => {
+      const orderedMarker = mapping.markers[markerCursor.value++];
+      // Explicit blank numbers are the strongest link to a scored question.
+      // Use them directly so line-by-line rendering cannot drift from the
+      // segment's marker list when source formatting differs between lines.
+      const mappedMarker = marker.number !== null
+        ? { question: questionByNumber.get(Number(marker.number)) || orderedMarker?.question }
+        : orderedMarker;
+      const question = mappedMarker?.question;
+      const number = question?.question_number ?? marker.number;
 
-      pushFormattedText(source.slice(lastIndex, match.index), `${segmentKey}-text-${lastIndex}`);
+      pushFormattedText(source.slice(lastIndex, marker.start), `${segmentKey}-text-${lastIndex}`);
 
       if (question) {
         const isDropdown = question.question_type === 'SUMMARY_COMPLETION_OPTIONS';
@@ -613,9 +630,10 @@ export const SummaryCompletionGroup = ({
           }))
           : sourceOptionBank;
         parts.push(
-          <React.Fragment key={`${segmentKey}-${answerKey}-${match.index}`}>
-            <span className={isDark ? 'font-bold text-white' : 'font-black text-[#05162E]'}>{number}</span>
+          <React.Fragment key={`${segmentKey}-${answerKey}-${marker.start}-${markerIndex}`}>
             {isDropdown ? (
+              <>
+                <span className={isDark ? 'font-bold text-white' : 'font-black text-[#05162E]'}>{number}</span>
               <select
                 id={`question-${answerKey}`}
                 value={values[answerKey] || ''}
@@ -628,35 +646,138 @@ export const SummaryCompletionGroup = ({
                   <option key={option.letter} value={option.text}>{option.letter}</option>
                 ))}
               </select>
+              </>
             ) : (
-              <input
-                id={`question-${answerKey}`}
-                type="text"
-                value={values[answerKey] || ''}
-                onFocus={() => onActivateQuestion?.(answerKey)}
-                onChange={(event) => onChange(answerKey, event.target.value)}
-                onPaste={(event) => pasteTextIntoInput(event, answerKey)}
-                data-reading-answer={onPasteText ? 'true' : undefined}
-                className={inputClass}
-              />
+              numberedReadingInputs ? (
+                <ReadingNumberedAnswerInput
+                  questionId={String(answerKey)}
+                  questionNumber={question.question_number}
+                  value={values[answerKey] || ''}
+                  onActivateQuestion={onActivateQuestion}
+                  onChange={(nextValue) => onChange(answerKey, nextValue)}
+                  onPaste={onPasteText ? (event) => pasteTextIntoInput(event, answerKey) : undefined}
+                  readOnly={readOnly}
+                  className="mx-1"
+                />
+              ) : (
+                <>
+                  <span className={isDark ? 'font-bold text-white' : 'font-black text-[#05162E]'}>{number}</span>
+                  <input
+                    id={`question-${answerKey}`}
+                    type="text"
+                    value={values[answerKey] || ''}
+                    onFocus={() => onActivateQuestion?.(answerKey)}
+                    onChange={(event) => onChange(answerKey, event.target.value)}
+                    onPaste={(event) => pasteTextIntoInput(event, answerKey)}
+                    data-reading-answer={onPasteText ? 'true' : undefined}
+                    className={inputClass}
+                  />
+                </>
+              )
             )}
           </React.Fragment>
         );
       } else {
-        pushFormattedText(match[0], `${segmentKey}-missing-${match.index}`);
+        // Extra ellipses or punctuation without a corresponding scored question
+        // stay as source text; they are not guessed to belong to another answer.
+        pushFormattedText(source.slice(marker.start, marker.end), `${segmentKey}-missing-${marker.start}`);
       }
 
-      lastIndex = match.index + match[0].length;
-    }
+      lastIndex = marker.end;
+    });
 
     pushFormattedText(source.slice(lastIndex), `${segmentKey}-text-${lastIndex}`);
     return parts;
+  };
+
+  const renderFallbackInputs = (segment: { source: string; questions: any[] }, segmentKey: string, mapping: any) => {
+    const { unmappedQuestions } = mapping;
+    if (mapping.unmappedMarkers.length > 0) {
+      console.warn('[Reading answer input integrity]', {
+        questionIds: segment.questions.map((question) => question.id),
+        expected: segment.questions.length,
+        inline: mapping.markers.filter((marker: any) => marker.question).length,
+        fallback: unmappedQuestions.length,
+        unmappedMarkers: mapping.unmappedMarkers.length,
+      });
+    }
+    if (!unmappedQuestions.length) return null;
+
+    return (
+      <div className="mt-4 space-y-3" aria-label="Additional answer fields">
+        {unmappedQuestions.map((question: any) => {
+          const answerKey = String(question.id);
+          return (
+            <div key={`${segmentKey}-fallback-${answerKey}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] leading-6 text-black">
+              <ReadingNumberedAnswerInput
+                questionId={answerKey}
+                questionNumber={question.question_number}
+                value={values[answerKey] || ''}
+                onActivateQuestion={onActivateQuestion}
+                onChange={(nextValue) => onChange(answerKey, nextValue)}
+                onPaste={onPasteText ? (event) => {
+                  const pasteText = onPasteText(event);
+                  if (pasteText === null) return;
+                  const input = event.currentTarget;
+                  const currentValue = String(values[answerKey] || '');
+                  const start = input.selectionStart ?? currentValue.length;
+                  const end = input.selectionEnd ?? currentValue.length;
+                  onChange(answerKey, `${currentValue.slice(0, start)}${pasteText}${currentValue.slice(end)}`);
+                } : undefined}
+                readOnly={readOnly}
+              />
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderSpacedQuestionLines = (source: string, segmentKey: string, mapping: any, markerCursor: { value: number }) => {
+    const lines = source.split('\n');
+    const numberedMarkerLineCount = lines.filter((line) => {
+      const isNumberedPrompt = /^\s*(?:[-*•]\s*)?(?:Q(?:uestion)?\s*)?\d{1,3}[.)]?\s+/.test(line);
+      const isBulletedPrompt = /^\s*[•*–—-]\s+/.test(line);
+      return (isNumberedPrompt || isBulletedPrompt) && findReadingBlankMarkers(line, questionNumbers).length > 0;
+    }).length;
+
+    // Only change layout when the source is clearly a list of numbered answer
+    // prompts. Continuous summary prose keeps its original line wrapping.
+    if (numberedMarkerLineCount < 2) {
+      return <div className={`${textClass} whitespace-pre-wrap`}>{renderTextWithBlanks(source, segmentKey, mapping, markerCursor)}</div>;
+    }
+
+    return (
+      <div className={`${textClass} space-y-4`}>
+        {lines.map((originalLine, lineIndex) => {
+          if (!originalLine.trim()) return <div key={`${segmentKey}-line-${lineIndex}`} aria-hidden="true" className="h-2" />;
+
+          let line = originalLine;
+          const prefixMatch = line.match(/^(\s*)([-*•]\s*)?((?:Q(?:uestion)?\s*)?\d{1,3}[.)]?)\s+/);
+          if (prefixMatch && findReadingBlankMarkers(line, questionNumbers).length > 0) {
+            const leadingNumber = Number(prefixMatch[3].match(/\d{1,3}/)?.[0]);
+            const mappedQuestion = mapping.markers[markerCursor.value]?.question;
+            if (mappedQuestion && Number(mappedQuestion.question_number) === leadingNumber) {
+              line = `${prefixMatch[1]}${prefixMatch[2] || ''}${line.slice(prefixMatch[0].length)}`;
+            }
+          }
+
+          return (
+            <div key={`${segmentKey}-line-${lineIndex}`} className="min-h-7">
+              {renderTextWithBlanks(line, `${segmentKey}-line-${lineIndex}`, mapping, markerCursor)}
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
   return (
     <div className={panelClass}>
       <div className="space-y-8">
         {segments.map((segment, segmentIndex) => {
+          const mapping = mapReadingBlankMarkers(segment.source, segment.questions);
+          const markerCursor = { value: 0 };
           const tableSegment = parseTableSegment(segment.source);
           const fallbackHeading = getSegmentRange(segment.questions);
           const instruction = getSegmentInstruction(segment.questions, groupInstruction);
@@ -757,7 +878,7 @@ export const SummaryCompletionGroup = ({
                                   } ${headerRow ? 'text-center text-[15px] font-bold' : 'text-[14.5px] font-medium'} ${cellIndex === 0 ? 'w-[15%]' : cellIndex === 1 ? 'w-[25%]' : 'w-[30%]'
                                   }`}
                               >
-                                {renderTextWithBlanks(cell, `${segmentIndex}-${rowIndex}-${cellIndex}`)}
+                                {renderTextWithBlanks(cell, `${segmentIndex}-${rowIndex}-${cellIndex}`, mapping, markerCursor)}
                               </td>
                             ))}
                           </tr>
@@ -773,6 +894,7 @@ export const SummaryCompletionGroup = ({
                     ))}
                   </div>
                 )}
+                {renderFallbackInputs(segment, `${segmentIndex}-table`, mapping)}
               </div>
             );
           }
@@ -780,9 +902,8 @@ export const SummaryCompletionGroup = ({
           return (
             <div key={segmentIndex}>
               {instructionBlock}
-              <div className={`${textClass} whitespace-pre-wrap`}>
-                {renderTextWithBlanks(segment.source, String(segmentIndex))}
-              </div>
+              {renderSpacedQuestionLines(segment.source, String(segmentIndex), mapping, markerCursor)}
+              {renderFallbackInputs(segment, String(segmentIndex), mapping)}
             </div>
           );
         })}

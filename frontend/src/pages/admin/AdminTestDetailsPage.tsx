@@ -28,6 +28,17 @@ const getStorageUploadMessage = (message: string, file: File, maxSizeMb = MAX_UP
   return message || 'Failed to upload listening audio.';
 };
 
+const getQuestionTextForDisplay = (question: any) => {
+  const savedText = String(question?.question_text || '').trim();
+  const number = Number(question?.question_number);
+  if (question?.question_type !== 'MATCHING' || !/^question\s+\d+$/i.test(savedText) || !Number.isFinite(number)) return savedText;
+
+  const source = String(question?.extra_data_json?.bulk_source || '');
+  const escapedNumber = String(number).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const numberedItem = new RegExp(`^\\s*${escapedNumber}[.)]?\\s+(.+?)\\s*$`, 'm').exec(source);
+  return numberedItem?.[1]?.trim() || savedText;
+};
+
 export default function AdminTestDetailsPage() {
   const { id } = useParams();
   const [test, setTest] = useState<any>(null);
@@ -890,8 +901,9 @@ export default function AdminTestDetailsPage() {
 
           <div className="font-semibold text-[14px] text-[#05162E] leading-snug whitespace-pre-wrap">
             {['MATCHING', 'MATCHING_INFORMATION'].includes(q.question_type) ? (() => {
-              const { text: cleanTxt } = parseQuestionHeadingAndText(q.question_text, q.extra_data_json);
-              return renderFormattedText(cleanTxt || q.question_text, `admin-question-${q.id}`);
+              const questionText = getQuestionTextForDisplay(q);
+              const { text: cleanTxt } = parseQuestionHeadingAndText(questionText, q.extra_data_json);
+              return renderFormattedText(cleanTxt || questionText, `admin-question-${q.id}`);
             })() : q.question_text.includes('[blank]') ? (
               q.question_text.split('[blank]').map((part: string, i: number, arr: any[]) => (
                 <React.Fragment key={i}>

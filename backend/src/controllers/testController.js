@@ -455,30 +455,23 @@ export const duplicateTest = async (req, res) => {
 // Public endpoint for free demo mock test (no auth required)
 export const getPublicDemoTest = async (req, res) => {
   try {
-    // 1. Fetch any published mock test marked as demo by admin (most recently updated first)
-    let { data: test, error: testError } = await supabaseAdmin
+    // This table has no updated_at column. Order by its actual created_at column,
+    // and never substitute an arbitrary published test when no demo is configured.
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+
+    const { data: test, error: testError } = await supabaseAdmin
       .from('mock_tests')
       .select('*')
       .eq('is_published', true)
       .eq('is_demo', true)
-      .order('updated_at', { ascending: false })
+      .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
-    if (!test) {
-      // Fallback: look for test d0242c49-4214-4578-b7d2-1b10f3fdfca3 or any published test
-      const { data: fallback } = await supabaseAdmin
-        .from('mock_tests')
-        .select('*')
-        .eq('is_published', true)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      test = fallback;
-    }
+    if (testError) throw testError;
 
     if (!test) {
-      return res.status(404).json({ error: 'NotFoundError', message: 'No demo test available.' });
+      return res.status(404).json({ error: 'NotFoundError', message: 'No published free demo test is configured.' });
     }
 
     // 2. Fetch nested sections

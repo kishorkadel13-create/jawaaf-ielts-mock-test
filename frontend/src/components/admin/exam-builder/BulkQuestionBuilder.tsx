@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Bold, FileText, Heading2, Image, Plus, Wand2, X } from 'lucide-react';
+import { AlertCircle, Bold, FileText, Heading2, Image, List, Plus, Wand2, X } from 'lucide-react';
 import { QuestionData } from './QuestionBuilder';
 import { SummaryCompletionGroup, isSummaryCompletionQuestion } from '../../SummaryCompletionGroup';
 import { parseQuestionHeadingAndText } from '../../ListeningMatchingTextGroup';
@@ -33,7 +33,7 @@ const BULK_TYPES = [
   { value: 'YES_NO_NOT_GIVEN', label: '7. Yes / No / Not Given' },
   { value: 'SINGLE_MCQ', label: '8. Standard Multiple Choice' },
   { value: 'SENTENCE_COMPLETION', label: '9. Sentence Completion / Find the Tail' },
-  { value: 'MATCHING', label: '10. Matching Question' },
+  { value: 'MATCHING', label: '10. Matching Features' },
   { value: 'MATCHING_INFORMATION', label: '11. Matching Information' },
   { value: 'MATCHING_HEADINGS', label: '12. Matching Headings' },
   { value: 'MULTI_SELECT', label: '13. Choose Two / Multi-select' },
@@ -97,9 +97,9 @@ const FORMAT_GUIDES: Record<string, { title: string; hint: string; example: stri
     example: `1. Silk was used by officials as\n2. Silk was sent by emperors as\n\nA. diplomatic gifts\nB. salary\nC. building material\nD. food\n\nAnswer Key:\n1 B\n2 A`,
   },
   MATCHING: {
-    title: '10. Matching Question',
-    hint: 'Paste numbered prompts and matching options. Students select the matching option.',
-    example: `1. Lei Tzu\n2. Han Dynasty\n3. Qin Dynasty\n\nA. Silk used as currency\nB. Discovery legend\nC. Rules relaxed\n\nAnswer Key:\n1 B\n2 A\n3 C`,
+    title: '10. Matching Features',
+    hint: 'For Matching Features, number the people, researchers, places or other entities as questions, then add the statements students match them to as lettered options.',
+    example: `1. Richard Kovacs\n2. August Rollier\n3. W. Coblenz\n4. Leonard Dodds\n\nA. believes that the benefits of the sun are not scientifically provable\nB. claims to have discovered the vitamin released in the skin by the sun\nC. suggests that the sun is an excellent healer\nD. invented the first sunscreen\nE. suggests that the sun assists with common illnesses\nF. thinks that initially, the sun is of benefit to the body\nG. is unsure about the benefits of the sun\nH. opened the first specialised hospital\n\nAnswer Key:\n1 E\n2 C\n3 H\n4 D`,
   },
   MATCHING_INFORMATION: {
     title: '11. Matching Information',
@@ -135,7 +135,7 @@ const SUGGESTED_STATEMENTS: Record<string, string> = {
   YES_NO_NOT_GIVEN: 'Questions 14-18 Do the following statements agree with the views of the writer? Write YES, NO or NOT GIVEN.',
   SINGLE_MCQ: 'Questions 1-5 Choose the correct letter, A, B, C or D.',
   SENTENCE_COMPLETION: 'Questions 1-5 Complete each sentence with the correct ending, A-F.',
-  MATCHING: 'Questions 1-5 Match each statement with the correct option.',
+  MATCHING: 'Questions 1-5 Look at the following people and the list of statements below. Match each person with the correct statement. Write the correct letter, A-H, next to each question.',
   MATCHING_INFORMATION: 'Questions 1-5 Which paragraph contains the following information? Write the correct letter, A-D.',
   MATCHING_HEADINGS: 'Questions 1-5 Choose the correct heading for each paragraph from the list of headings below.',
   MULTI_SELECT: 'Questions 1-2 Choose TWO letters, A-E.',
@@ -184,10 +184,15 @@ Answer Key:
 16 G`;
 
 const OPTION_RE = /^([A-Z]|[ivxlcdm]+)[\.\)]\s+(.+)$/i;
-const FLEXIBLE_OPTION_RE = /^([A-Z]|[ivxlcdm]+)[\.\)]?\s+(.+)$/i;
+// Keep option labels distinct from sentence text. Without punctuation, a
+// one-letter prefix is only treated as an option when separated by 2+ spaces
+// (the listening matching format); this prevents "a reference..." or
+// "i think..." from being consumed as option A / roman numeral I.
+const FLEXIBLE_OPTION_RE = /^([A-Z]|[ivxlcdm]+)(?:[\.\)]\s+|\s{2,})(.+)$/i;
 const QUESTION_START_RE = /^\s*(\d{1,2})[\.\)]?\s+(.+)$/;
 const NUMBERED_BLANK_RE = (num: number) => new RegExp(`["'“”‘’]?\\b${num}\\s*[\\.\\)]?\\s*(?:\\[\\s*blank\\s*\\]|\\.{3,}|_+|-+|…+)["'“”‘’]?`, 'i');
 const ANY_NUMBERED_BLANK_RE = /["'“”‘’]?\b(\d{1,2})\s*[\.\)]?\s*(?:\[\s*blank\s*\]|\.{3,}|_+|-+|…+)["'“”‘’]?/i;
+const ANY_BLANK_TOKEN_RE = /(?:(\d{1,2})\s*[\.\)]?\s*)?(\[\s*blank\s*\]|\.{4,}|_{4,}|-{4,}|…+)/gi;
 const ROMAN_RE = /^[ivxlcdm]+$/i;
 
 type AnswerMap = Record<number, string[]>;
@@ -236,6 +241,7 @@ const parseAnswerLine = (line: string): Array<[number, string[]]> => {
 const extractAnswerMap = (lines: string[]) => {
   const answerMap: AnswerMap = {};
   const questionLines: string[] = [];
+  const unparsedAnswerLines: string[] = [];
   let inAnswerKey = false;
 
   lines.forEach((line) => {
@@ -243,11 +249,11 @@ const extractAnswerMap = (lines: string[]) => {
     const startsAnswerKey = /^(?:answer(?:s)?|ans|key|correct answers?)\b/i.test(trimmed);
     const answerPairs = startsAnswerKey ? parseAnswerLine(trimmed) : [];
     const isAnswerKeyHeader = /^(?:answer\s*key|answers|key|correct answers?)\b/i.test(trimmed);
-    const compactAnswerPair = /^((?:\d{1,2}\s*(?:&|and|\/|[–-])\s*)*\d{1,2})[\.\):\-]?\s+(.+)$/i.exec(trimmed);
 
     if (startsAnswerKey) {
       if (answerPairs.length === 0 && !isAnswerKeyHeader) {
-        questionLines.push(line);
+        if (inAnswerKey) unparsedAnswerLines.push(line);
+        else questionLines.push(line);
         return;
       }
 
@@ -258,18 +264,24 @@ const extractAnswerMap = (lines: string[]) => {
       return;
     }
 
-    if (inAnswerKey && compactAnswerPair && !OPTION_RE.test(trimmed)) {
-      const nums = compactAnswerPair[1]
-        .split(/\s*(?:&|and|\/|[–-])\s*/i)
-        .map(Number)
-        .filter(Boolean);
-      const answer = compactAnswerPair[2].trim();
-      if (nums.length && answer) {
-        nums.forEach((num) => {
-          answerMap[num] = splitAnswers(answer);
-        });
+    if (inAnswerKey) {
+      if (!trimmed) {
+        questionLines.push('');
         return;
       }
+
+      // parseAnswerLine handles both one pair per line ("15 B") and compact
+      // sequences ("15.B 16.H 17.G"). The latter must not leak into the final
+      // question block as question text.
+      const pairs = parseAnswerLine(trimmed);
+      if (pairs.length > 0) {
+        pairs.forEach(([num, answers]) => {
+          answerMap[num] = answers;
+        });
+      } else {
+        unparsedAnswerLines.push(line);
+      }
+      return;
     }
 
     if (/^\s*$/.test(line)) {
@@ -280,22 +292,23 @@ const extractAnswerMap = (lines: string[]) => {
     questionLines.push(line);
   });
 
-  return { answerMap, questionLines };
+  return { answerMap, questionLines, unparsedAnswerLines };
 };
 
-const splitQuestionBlocks = (text: string) => {
+const splitQuestionBlocks = (text: string, numberedItemsAreQuestions = false) => {
   const lines = text.split('\n').map((line) => line.trimEnd());
-  const blocks: Array<{ number: number; lines: string[] }> = [];
-  let current: { number: number; lines: string[] } | null = null;
+  const blocks: Array<{ number: number; lines: string[]; numberedText?: string }> = [];
+  let current: { number: number; lines: string[]; numberedText?: string } | null = null;
   let pendingPreamble: string[] = [];
 
   lines.forEach((line) => {
     const startMatch = line.match(QUESTION_START_RE);
     const optionMatch = line.match(OPTION_RE);
 
-    if (startMatch && !optionMatch) {
+    if (startMatch && (numberedItemsAreQuestions || !optionMatch)) {
       if (current) blocks.push(current);
-      current = { number: Number(startMatch[1]), lines: [...pendingPreamble, startMatch[2].trim()].filter(Boolean) };
+      const numberedText = startMatch[2].trim();
+      current = { number: Number(startMatch[1]), lines: [...pendingPreamble, numberedText].filter(Boolean), numberedText };
       pendingPreamble = [];
       return;
     }
@@ -525,6 +538,88 @@ export default function BulkQuestionBuilder({
     });
   };
 
+  const addBulletsToBlankLines = () => {
+    const textarea = rawTextRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const hasSelection = start !== end;
+    const rangeStart = hasSelection ? rawText.lastIndexOf('\n', Math.max(0, start - 1)) + 1 : 0;
+    const nextLineBreak = rawText.indexOf('\n', hasSelection ? Math.max(start, end - 1) : rawText.length);
+    const rangeEnd = hasSelection ? (nextLineBreak === -1 ? rawText.length : nextLineBreak) : rawText.length;
+    const target = rawText.slice(rangeStart, rangeEnd);
+    const allBlankTokens = Array.from(rawText.matchAll(new RegExp(ANY_BLANK_TOKEN_RE.source, 'gi')));
+    const questionNumberCandidates = Array.from(new Set([
+      ...extractQuestionNumbersFromInstruction(questionStatement),
+      ...Object.keys(extractAnswerMap(rawText.split('\n')).answerMap).map(Number),
+    ].filter((number) => Number.isFinite(number) && number > 0)));
+    const usedQuestionNumbers = new Set(allBlankTokens.map((match) => Number(match[1])).filter(Boolean));
+    const questionNumberByPosition = new Map<number, number>();
+    let candidateIndex = 0;
+    let generatedNumber = nextOrderNo;
+
+    allBlankTokens.forEach((match) => {
+      const existingNumber = Number(match[1]);
+      if (existingNumber) {
+        questionNumberByPosition.set(match.index ?? 0, existingNumber);
+        return;
+      }
+
+      while (candidateIndex < questionNumberCandidates.length && usedQuestionNumbers.has(questionNumberCandidates[candidateIndex])) {
+        candidateIndex += 1;
+      }
+      let questionNumber = questionNumberCandidates[candidateIndex];
+      if (questionNumber) candidateIndex += 1;
+      else {
+        while (usedQuestionNumbers.has(generatedNumber)) generatedNumber += 1;
+        questionNumber = generatedNumber++;
+      }
+      usedQuestionNumbers.add(questionNumber);
+      questionNumberByPosition.set(match.index ?? 0, questionNumber);
+    });
+
+    let sourceOffset = rangeStart;
+    const transformed = target.split('\n').map((line) => {
+      const localTokens = Array.from(line.matchAll(new RegExp(ANY_BLANK_TOKEN_RE.source, 'gi')));
+      if (localTokens.length === 0) {
+        sourceOffset += line.length + 1;
+        return line;
+      }
+
+      const lineParts = line.match(/^(\s*)([•*–—-]\s+)?(.*)$/);
+      if (!lineParts) {
+        sourceOffset += line.length + 1;
+        return line;
+      }
+
+      const [, indent, existingBullet, rawBody] = lineParts;
+      let tokenIndex = 0;
+      const numberedBody = rawBody.replace(new RegExp(ANY_BLANK_TOKEN_RE.source, 'gi'), (token, existingNumber, marker) => {
+        const originalToken = localTokens[tokenIndex++];
+        const questionNumber = questionNumberByPosition.get(sourceOffset + (originalToken?.index ?? 0));
+        return existingNumber ? token : `${questionNumber ?? ''}${marker}`;
+      });
+      const firstQuestionNumber = questionNumberByPosition.get(sourceOffset + (localTokens[0]?.index ?? 0));
+      const duplicatedPrefix = numberedBody.match(/^(\d{1,2})[.)]\s+/);
+      const body = duplicatedPrefix && Number(duplicatedPrefix[1]) === Number(firstQuestionNumber)
+        ? numberedBody.slice(duplicatedPrefix[0].length)
+        : numberedBody;
+
+      sourceOffset += line.length + 1;
+      return `${indent}${existingBullet || '• '}${body}`;
+    }).join('\n');
+
+    if (transformed === target) return;
+
+    const nextValue = `${rawText.slice(0, rangeStart)}${transformed}${rawText.slice(rangeEnd)}`;
+    setRawText(nextValue);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(rangeStart, rangeStart + transformed.length);
+    });
+  };
+
   const boldSelectedStatementText = () => {
     applyTextareaFormat(statementRef.current, questionStatement, setQuestionStatement, 'bold');
   };
@@ -576,7 +671,11 @@ export default function BulkQuestionBuilder({
     }
 
     const normalized = sourceText.replace(/\r/g, '').replace(/\u00a0/g, ' ');
-    const { answerMap, questionLines } = extractAnswerMap(normalized.split('\n'));
+    const { answerMap, questionLines, unparsedAnswerLines } = extractAnswerMap(normalized.split('\n'));
+    if (unparsedAnswerLines.length > 0) {
+      setError(`Could not read this Answer Key line: "${unparsedAnswerLines[0].trim()}". Use formats like "15 B" or "15.B 16.H 17.G".`);
+      return;
+    }
     const questionTextSource = questionLines.join('\n');
     const optionBankOptions = bulkType === 'SUMMARY_COMPLETION_OPTIONS' ? extractSharedOptions(questionTextSource) : [];
     const parseTextSource = bulkType === 'SUMMARY_COMPLETION_OPTIONS' && optionBankOptions.length > 0
@@ -651,7 +750,7 @@ export default function BulkQuestionBuilder({
     }
 
     const blankBlocks = splitNumberedBlankBlocks(parseTextSource);
-    const regularBlocks = splitQuestionBlocks(parseTextSource);
+    const regularBlocks = splitQuestionBlocks(parseTextSource, bulkType === 'MATCHING');
     const shouldPreferBlankBlocks = blankFocusedTypes.has(bulkType) || (bulkType === 'AUTO' && blankBlocks.length > regularBlocks.length);
     const blocks = shouldPreferBlankBlocks && blankBlocks.length > 0 ? blankBlocks : regularBlocks;
 
@@ -697,6 +796,11 @@ export default function BulkQuestionBuilder({
       return;
     }
 
+    if (bulkType === 'MATCHING' && parseTextSource.split('\n').some((line) => /^\s*\d{1,2}[.)]?\s*$/.test(line))) {
+      setError('A numbered Matching Features item is blank. Add its statement text before parsing.');
+      return;
+    }
+
     let order = nextOrderNo;
     const batchId = isListeningMatching ? `listening-matching-${Date.now()}` : undefined;
     const parsed = blocks.map((block) => {
@@ -711,7 +815,8 @@ export default function BulkQuestionBuilder({
           return;
         }
 
-        const optionMatch = line.match(FLEXIBLE_OPTION_RE);
+        const isNumberedMatchingStem = bulkType === 'MATCHING' && line === block.numberedText;
+        const optionMatch = isNumberedMatchingStem ? null : line.match(FLEXIBLE_OPTION_RE);
         if (optionMatch) {
           options.push(optionMatch[2].trim());
           return;
@@ -990,7 +1095,17 @@ export default function BulkQuestionBuilder({
                 This appears above the questions for students. Select text and click Bold to save it like **this**.
               </span>
             </div>
-            <div className="flex items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {!isListening && ['FILL_IN_THE_BLANK', 'SUMMARY_COMPLETION'].includes(bulkType) && (
+                  <button
+                    type="button"
+                    onClick={addBulletsToBlankLines}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-black text-[#1E3A6E] hover:bg-[#EFF4FB]"
+                    title="Add bullets to blank lines and remove a duplicated leading question number when it matches the blank"
+                  >
+                    <List className="h-3.5 w-3.5" /> Add bullets &amp; blank numbers
+                  </button>
+                )}
               <button
                 type="button"
                 onClick={() => applyTextareaFormat(rawTextRef.current, rawText, setRawText, 'heading')}
@@ -1008,6 +1123,11 @@ export default function BulkQuestionBuilder({
                 <Bold className="h-3.5 w-3.5" /> Bold
               </button>
             </div>
+            {!isListening && ['FILL_IN_THE_BLANK', 'SUMMARY_COMPLETION'].includes(bulkType) && (
+              <span className="-mt-1 text-right text-[11px] text-slate-400">
+                Select lines first to format only those; leave the selection empty to add bullets and question numbers to every blank.
+              </span>
+            )}
             {bulkType === 'MATCHING_HEADINGS' || isListeningMatching ? (
               <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
                 <div className="bg-[#EFF4FB] border-b border-[#1E3A6E]/10 px-4 py-3">
