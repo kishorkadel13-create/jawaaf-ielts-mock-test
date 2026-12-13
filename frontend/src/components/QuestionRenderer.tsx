@@ -12,11 +12,15 @@ interface QuestionRendererProps {
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => string | null;
   showQuestionText?: boolean;
   readingExamStyle?: boolean;
+  listeningExamStyle?: boolean;
+  activeQuestionId?: string | null;
   onActivateQuestion?: (questionId: string) => void;
   readOnly?: boolean;
 }
 
-export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText, showQuestionText = true, readingExamStyle = false, onActivateQuestion, readOnly = false }: QuestionRendererProps) => {
+export const QuestionRenderer = ({ question, value, onChange, mode = 'light', onPasteText, showQuestionText = true, readingExamStyle = false, listeningExamStyle = false, activeQuestionId, onActivateQuestion, readOnly = false }: QuestionRendererProps) => {
+  const selectionBeforePointerRef = React.useRef('');
+  const suppressOptionActivationRef = React.useRef(false);
   const { question_type, question_text, options_json } = question;
   const options = options_json || [];
   const isLight = mode === 'light';
@@ -160,6 +164,24 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
     </div>
   );
 
+  const renderListeningShortAnswer = () => (
+    <div className="space-y-2 font-sans text-[15px] leading-6 text-black" onClick={() => onActivateQuestion?.(String(question.id))}>
+      <div className="whitespace-pre-wrap">{renderInlineFormattedText(String(question_text || ''), `question-${question.id}-listening-short`)}</div>
+      <ReadingNumberedAnswerInput
+        questionId={String(question.id)}
+        inputId={`question-${question.id}-answer`}
+        questionNumber={question.question_number}
+        value={value}
+        onChange={onChange}
+        onActivateQuestion={onActivateQuestion}
+        onPaste={onPasteText ? (event) => pasteTextIntoInput(event, String(value || ''), onChange) : undefined}
+        variant="listening"
+        readOnly={readOnly}
+        className="block w-[190px]"
+      />
+    </div>
+  );
+
   const renderReadingTextEntry = () => {
     const source = String(question_text || '');
     const matches = findReadingBlankMarkers(source, [question.question_number]);
@@ -185,7 +207,9 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
           <span className="whitespace-pre-wrap">{renderInlineFormattedText(source, `question-${question.id}-text-entry`)}</span>{' '}
           <ReadingNumberedAnswerInput
             questionId={String(question.id)}
+            inputId={listeningExamStyle ? `question-${question.id}-answer` : undefined}
             questionNumber={question.question_number}
+            variant={listeningExamStyle ? 'listening' : 'reading'}
             value={value}
             onChange={onChange}
             onActivateQuestion={onActivateQuestion}
@@ -207,8 +231,9 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
         <ReadingNumberedAnswerInput
           key={`answer-${index}`}
           questionId={String(question.id)}
-          inputId={matches.length > 1 ? `question-${question.id}-blank-${index + 1}` : undefined}
+          inputId={matches.length > 1 ? `question-${question.id}-blank-${index + 1}` : listeningExamStyle ? `question-${question.id}-answer` : undefined}
           questionNumber={question.question_number}
+          variant={listeningExamStyle ? 'listening' : 'reading'}
           value={currentValues[index] || ''}
           onChange={(nextValue) => updateBlank(index, nextValue)}
           onActivateQuestion={onActivateQuestion}
@@ -225,6 +250,8 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
 
     return <div className="whitespace-pre-wrap font-sans text-[15px] leading-6 text-black">{content}</div>;
   };
+
+  if (question_type === 'FORM_COMPLETION' && listeningExamStyle) return renderReadingTextEntry();
 
   const renderInlineDropdowns = () => {
     const parts = question_text.split('[blank]');
@@ -330,12 +357,13 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
 
   // ─── BLANK FILLING TYPES (1-4): Fill in the Blank, Summary Completion, Short Answer, Diagram ───
   if (['FILL_IN_THE_BLANK', 'SUMMARY_COMPLETION', 'TABLE_COMPLETION', 'DIAGRAM_LABELLING', 'NOTE_COMPLETION', 'FLOW_CHART_COMPLETION'].includes(question_type)) {
-    if (readingExamStyle) return renderReadingTextEntry();
+    if (readingExamStyle || (listeningExamStyle && question_type !== 'DIAGRAM_LABELLING')) return renderReadingTextEntry();
     return renderInlineTextInputs('Type your answer here...');
   }
 
   // Short Answer (just a text input, no [blank] parsing)
   if (question_type === 'SHORT_ANSWER') {
+    if (listeningExamStyle) return renderListeningShortAnswer();
     if (readingExamStyle) return renderReadingTextEntry();
     return renderShortAnswer();
   }
@@ -436,12 +464,63 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
 
   // Sentence Completion: choose the correct tail from options
   if (question_type === 'SENTENCE_COMPLETION') {
-    if (readingExamStyle && options.length === 0) return renderReadingTextEntry();
+    if ((readingExamStyle || listeningExamStyle) && options.length === 0) return renderReadingTextEntry();
     return renderSelectAnswer('Select sentence ending');
   }
 
   // Standard MCQ
   if (question_type === 'SINGLE_MCQ') {
+    if (listeningExamStyle) {
+      return (
+        <div className="font-sans text-black">
+          {showQuestionText && (
+            <p className="mb-3 text-[15px] font-normal leading-6">
+              <button
+                type="button"
+                onClick={() => onActivateQuestion?.(String(question.id))}
+                className={`mr-1 inline-block rounded-[2px] px-1 font-bold text-black ${activeQuestionId === question.id ? 'outline outline-2 outline-[#4389c8] outline-offset-1' : ''}`}
+              >{question.question_number}</button>
+              {renderQuestionText(`question-${question.id}-mcq`)}
+            </p>
+          )}
+          <div className="w-full max-w-[70%] max-md:max-w-[calc(100%-5.5rem)]">
+            {options.map((opt: string, idx: number) => {
+              const isSelected = value === opt;
+              return (
+                <label
+                  key={idx}
+                  onMouseDown={() => { selectionBeforePointerRef.current = window.getSelection()?.toString() || ''; }}
+                  onMouseUp={() => {
+                    const selection = window.getSelection()?.toString() || '';
+                    suppressOptionActivationRef.current = Boolean(selection && selection !== selectionBeforePointerRef.current);
+                  }}
+                  onClick={(event) => {
+                    if (!suppressOptionActivationRef.current) return;
+                    event.preventDefault();
+                    suppressOptionActivationRef.current = false;
+                  }}
+                  className={`flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-2 text-[15px] font-normal leading-5 transition-colors ${isSelected ? 'bg-[#B8D7ED]' : 'bg-white hover:bg-[#f3f4f6]'}`}
+                >
+                  <input
+                    type="radio"
+                    name={`q-${question.id}`}
+                    value={opt}
+                    checked={isSelected}
+                    onChange={() => {
+                      onActivateQuestion?.(String(question.id));
+                      onChange(opt);
+                    }}
+                    className="h-[14px] w-[14px] shrink-0 accent-[#1682e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8]"
+                  />
+                  <span className="min-w-0 select-text">{renderFormattedText(opt.replace(/^[A-Z][.)]\s*/, ''), `mcq-option-${question.id}-${idx}`)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex flex-col gap-3 font-times">
         <div className={`text-[15px] ${bodyTextClass} font-semibold leading-[1.25] whitespace-pre-wrap`}>
@@ -490,21 +569,50 @@ export const QuestionRenderer = ({ question, value, onChange, mode = 'light', on
   // Choose Two / Multi Select
   if (question_type === 'MULTI_SELECT') {
     const selectedValues = Array.isArray(value) ? value : [];
+    const correctAnswerCount = Array.isArray(question.correct_answers_json)
+      ? question.correct_answers_json.filter((answer: string) => answer && answer !== '[NO ANSWER DETECTED]').length
+      : 0;
     const maxSelections = Math.max(
-      1,
-      Number(question.extra_data_json?.max_selections) ||
-        Number(question.marks) ||
-        (Array.isArray(question.correct_answers_json) ? question.correct_answers_json.filter((answer: string) => answer && answer !== '[NO ANSWER DETECTED]').length : 0) ||
-        2
+      2,
+      Number(question.extra_data_json?.max_selections) || 0,
+      correctAnswerCount,
     );
     
     const toggleValue = (opt: string) => {
+      onActivateQuestion?.(String(question.id));
       if (selectedValues.includes(opt)) {
         onChange(selectedValues.filter((v: string) => v !== opt));
       } else if (selectedValues.length < maxSelections) {
         onChange([...selectedValues, opt]);
       }
     };
+
+    if (listeningExamStyle) {
+      return (
+        <div className="font-sans text-black">
+          {showQuestionText && <p className="mb-3 text-[15px] leading-6"><button type="button" onClick={() => onActivateQuestion?.(question.id)} className={`mr-1 inline-block rounded-[2px] px-1 font-bold text-black ${activeQuestionId === question.id ? 'outline outline-2 outline-[#4389c8] outline-offset-1' : ''}`}>{question.question_number}</button>{renderQuestionText(`question-${question.id}-multi`)}</p>}
+          <div className="w-full max-w-[70%] max-md:max-w-[calc(100%-5.5rem)]">
+            {options.map((opt: string, idx: number) => {
+              const isSelected = selectedValues.includes(opt);
+              const isDisabled = !isSelected && selectedValues.length >= maxSelections;
+              return (
+                <label key={idx} onMouseDown={() => { selectionBeforePointerRef.current = window.getSelection()?.toString() || ''; }} onMouseUp={() => {
+                  const selection = window.getSelection()?.toString() || '';
+                  suppressOptionActivationRef.current = Boolean(selection && selection !== selectionBeforePointerRef.current);
+                }} onClick={(event) => {
+                  if (!suppressOptionActivationRef.current) return;
+                  event.preventDefault();
+                  suppressOptionActivationRef.current = false;
+                }} className={`flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-2 text-[15px] leading-5 transition-colors ${isSelected ? 'bg-[#B8D7ED]' : 'bg-white hover:bg-[#f3f4f6]'} ${isDisabled ? 'cursor-not-allowed' : ''}`}>
+                  <input type="checkbox" checked={isSelected} disabled={readOnly || isDisabled} onChange={() => toggleValue(opt)} className="h-[14px] w-[14px] shrink-0 accent-[#1682e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8]" />
+                  <span className="min-w-0 select-text">{renderFormattedText(opt.replace(/^[A-Z][.)]\s*/, ''), `multi-select-option-${question.id}-${idx}`)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="flex flex-col gap-3 font-times">

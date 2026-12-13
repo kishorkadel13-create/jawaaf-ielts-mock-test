@@ -1,5 +1,5 @@
 import React from 'react';
-import { renderFormattedBlockText, renderFormattedText } from '../utils/renderFormattedText';
+import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
 
 interface MultiSelectAnswerGroupProps {
   questions: any[];
@@ -8,6 +8,8 @@ interface MultiSelectAnswerGroupProps {
   onChange: (questionId: string, value: any) => void;
   disabled?: boolean;
   onActivateQuestion?: (questionId: string) => void;
+  listeningExamStyle?: boolean;
+  activeQuestionId?: string | null;
 }
 
 const optionLetter = (index: number) => String.fromCharCode(65 + index);
@@ -30,7 +32,11 @@ export const MultiSelectAnswerGroup = ({
   onChange,
   disabled = false,
   onActivateQuestion,
+  listeningExamStyle = false,
+  activeQuestionId,
 }: MultiSelectAnswerGroupProps) => {
+  const selectionBeforePointerRef = React.useRef('');
+  const suppressOptionActivationRef = React.useRef(false);
   const orderedQuestions = [...questions].sort((a, b) => Number(a.question_number || 0) - Number(b.question_number || 0));
   const firstQuestion = orderedQuestions[0];
   const options = firstQuestion?.options_json || [];
@@ -39,13 +45,22 @@ export const MultiSelectAnswerGroup = ({
     value: values[question.id] || '',
   }));
   const selectedValues = selectedByQuestion.map((item) => item.value).filter(Boolean);
-  const maxSelections = orderedQuestions.length;
+  const correctAnswerCount = Array.isArray(firstQuestion?.correct_answers_json)
+    ? firstQuestion.correct_answers_json.filter((answer: string) => answer && answer !== '[NO ANSWER DETECTED]').length
+    : 0;
+  const maxSelections = Math.max(
+    2,
+    Number(firstQuestion?.extra_data_json?.max_selections) || 0,
+    correctAnswerCount,
+    orderedQuestions.length,
+  );
 
   const toggleOption = (option: string) => {
     if (disabled) return;
 
     const existing = selectedByQuestion.find((item) => item.value === option);
     if (existing) {
+      onActivateQuestion?.(existing.question.id);
       onChange(existing.question.id, '');
       return;
     }
@@ -53,12 +68,79 @@ export const MultiSelectAnswerGroup = ({
     const emptySlot = selectedByQuestion.find((item) => !item.value);
     if (!emptySlot || selectedValues.length >= maxSelections) return;
 
+    onActivateQuestion?.(emptySlot.question.id);
     onChange(emptySlot.question.id, option);
   };
 
   const rangeLabel = orderedQuestions.length === 2
     ? `${orderedQuestions[0].question_number} and ${orderedQuestions[1].question_number}`
     : `${orderedQuestions[0].question_number}-${orderedQuestions[orderedQuestions.length - 1].question_number}`;
+
+  if (listeningExamStyle) {
+    const { body: instructionBody } = splitQuestionInstruction(instruction);
+    const numberRange = orderedQuestions.length === 1
+      ? String(orderedQuestions[0].question_number)
+      : `${orderedQuestions[0].question_number}–${orderedQuestions[orderedQuestions.length - 1].question_number}`;
+
+    return (
+      <section className="font-sans text-black" data-multi-select-group>
+        {instruction && (
+          <div className="mb-3 whitespace-pre-wrap text-[15px] leading-6">
+            {instructionBody ? renderFormattedBlockText(instructionBody, `multi-select-instruction-${firstQuestion?.id || 'group'}`) : null}
+          </div>
+        )}
+        <div id={`question-${firstQuestion?.id}`} data-question-id={firstQuestion?.id} className="scroll-mt-6">
+          {orderedQuestions.slice(1).map((question) => <span key={question.id} id={`question-${question.id}`} data-question-id={question.id} className="block h-0 scroll-mt-6" />)}
+          <p className="mb-3 text-[15px] leading-6">
+            <button
+              type="button"
+              onClick={() => onActivateQuestion?.(activeQuestionId && orderedQuestions.some((question) => question.id === activeQuestionId) ? activeQuestionId : firstQuestion?.id)}
+              aria-label={`Questions ${numberRange}`}
+              className={`mr-1 inline-block rounded-[2px] px-1 font-bold text-black ${orderedQuestions.some((question) => question.id === activeQuestionId) ? 'outline outline-2 outline-[#4389c8] outline-offset-1' : ''}`}
+            >{numberRange}</button>
+            <span>{renderFormattedBlockText(firstQuestion?.question_text || '', `multi-select-question-${firstQuestion?.id || 'group'}`)}</span>
+          </p>
+          <div className="w-full max-w-[70%] max-md:max-w-[calc(100%-5.5rem)]">
+            {options.map((option: string, index: number) => {
+              const isSelected = selectedValues.includes(option);
+              const isDisabled = !isSelected && selectedValues.length >= maxSelections;
+              return (
+                <label
+                  key={`${option}-${index}`}
+                  onMouseDown={() => { selectionBeforePointerRef.current = window.getSelection()?.toString() || ''; }}
+                  onMouseUp={() => {
+                    const selection = window.getSelection()?.toString() || '';
+                    suppressOptionActivationRef.current = Boolean(selection && selection !== selectionBeforePointerRef.current);
+                  }}
+                  onClick={(event) => {
+                    if (suppressOptionActivationRef.current) {
+                      event.preventDefault();
+                      suppressOptionActivationRef.current = false;
+                      return;
+                    }
+                    event.preventDefault();
+                    if (!isDisabled) toggleOption(option);
+                  }}
+                  className={`flex min-h-9 cursor-pointer items-center gap-2 px-2.5 py-2 text-[15px] leading-5 transition-colors ${isSelected ? 'bg-[#B8D7ED]' : 'bg-white hover:bg-[#f3f4f6]'} ${isDisabled ? 'cursor-not-allowed' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    disabled={disabled || isDisabled}
+                    onChange={() => toggleOption(option)}
+                    onClick={(event) => event.stopPropagation()}
+                    className="h-[14px] w-[14px] shrink-0 cursor-pointer accent-[#1682e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8] disabled:cursor-not-allowed"
+                    aria-label={option.replace(/^[A-Z][.)]\s*/, '')}
+                  />
+                  <span className="min-w-0 select-text">{renderFormattedText(option.replace(/^[A-Z][.)]\s*/, ''), `multi-select-option-${index}`)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 font-times">

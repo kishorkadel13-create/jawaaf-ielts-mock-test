@@ -859,12 +859,13 @@ export default function StudentPreviewModal({ test, onClose }: StudentPreviewMod
                             <div className="flex flex-col gap-2 mt-4">
                               {q.options_json.map((opt: string, idx: number) => {
                                 const selectedValues = Array.isArray(previewAnswers[q.id]) ? previewAnswers[q.id] : [];
+                                const correctAnswerCount = Array.isArray(q.correct_answers_json)
+                                  ? q.correct_answers_json.filter((answer: string) => answer && answer !== '[NO ANSWER DETECTED]').length
+                                  : 0;
                                 const maxSelections = Math.max(
-                                  1,
-                                  Number(q.extra_data_json?.max_selections) ||
-                                    Number(q.marks) ||
-                                    (Array.isArray(q.correct_answers_json) ? q.correct_answers_json.filter((answer: string) => answer && answer !== '[NO ANSWER DETECTED]').length : 0) ||
-                                    2
+                                  2,
+                                  Number(q.extra_data_json?.max_selections) || 0,
+                                  correctAnswerCount,
                                 );
                                 const isMultiSelected = selectedValues.includes(opt);
                                 const isMultiDisabled = q.question_type === 'MULTI_SELECT' && !isMultiSelected && selectedValues.length >= maxSelections;

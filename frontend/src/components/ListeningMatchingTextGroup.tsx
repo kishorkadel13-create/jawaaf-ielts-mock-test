@@ -1,4 +1,3 @@
-import React from 'react';
 import { renderFormattedBlockText, renderFormattedText } from '../utils/renderFormattedText';
 
 interface ListeningMatchingTextGroupProps {
@@ -8,6 +7,7 @@ interface ListeningMatchingTextGroupProps {
   onChange: (questionId: string, value: any) => void;
   disabled?: boolean;
   onActivateQuestion?: (questionId: string) => void;
+  activeQuestionId?: string | null;
 }
 
 const optionLetter = (index: number) => String.fromCharCode(65 + index);
@@ -117,89 +117,89 @@ export const ListeningMatchingTextGroup = ({
   onChange,
   disabled = false,
   onActivateQuestion,
+  activeQuestionId,
 }: ListeningMatchingTextGroupProps) => {
   const orderedQuestions = [...questions].sort((a, b) => Number(a.question_number || 0) - Number(b.question_number || 0));
   const { boxTitle, options } = getParsedOptionsAndBoxTitle(orderedQuestions);
+  const parsedQuestions = orderedQuestions.map((question) => ({
+    question,
+    answerKey: question.id || `q-${question.question_number}`,
+    ...parseQuestionHeadingAndText(question.question_text, question.extra_data_json, boxTitle),
+  }));
+  const sharedHeading = parsedQuestions.length > 0 && parsedQuestions.every((item) => item.heading === parsedQuestions[0].heading)
+    ? parsedQuestions[0].heading
+    : null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 font-times">
+    <section className="font-sans text-[15px] leading-6 text-black">
       {instruction && (
-        <div className="mb-4 text-[14px] leading-[1.25] text-[#05162E]">
+        <div className="mb-5 whitespace-pre-wrap">
           {renderFormattedBlockText(instruction, `listening-matching-instruction-${orderedQuestions[0]?.id || 'group'}`)}
         </div>
       )}
 
+      <div className="max-w-full overflow-x-auto border border-[#4b4b4b]">
+        <table className="w-full min-w-max border-collapse bg-white text-left">
+          <colgroup>
+            <col className="w-[300px]" />
+            {options.map((_, index) => <col key={index} className="w-[42px]" />)}
+          </colgroup>
+          <thead>
+            <tr className="border-b-2 border-[#333]">
+              <th scope="col" className="border-r-2 border-[#333] px-3 py-2 font-bold">{sharedHeading ? renderFormattedText(sharedHeading, 'listening-matching-matrix-heading') : boxTitle || 'Questions'}</th>
+              {options.map((_, index) => <th key={index} scope="col" className="border-l border-[#777] px-2 py-2 text-center font-bold">{optionLetter(index)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {parsedQuestions.map(({ question, answerKey, heading, text }) => {
+              const selectedValue = String(values[answerKey] || '');
+              const rowActive = String(activeQuestionId) === String(answerKey);
+              return (
+                <tr key={answerKey} id={`question-${answerKey}`} className="min-h-[48px] border-b border-[#777] last:border-b-0">
+                  <th scope="row" className="border-r-2 border-[#333] px-3 py-2 text-left font-normal">
+                    <button type="button" onClick={() => onActivateQuestion?.(answerKey)} className={`mr-2 inline-block min-w-7 rounded-[2px] px-1 text-center font-bold text-black ${rowActive ? 'outline outline-2 outline-[#4389c8] outline-offset-1' : ''}`}>{question.question_number}</button>
+                    {heading && !sharedHeading && <span className="mr-1 font-semibold">{renderFormattedText(heading, `listening-matching-row-heading-${answerKey}`)}</span>}
+                    <span>{renderFormattedText(text, `listening-matching-question-${answerKey}`)}</span>
+                  </th>
+                  {options.map((_, index) => {
+                    const letter = optionLetter(index);
+                    return (
+                      <td key={letter} className="border-l border-[#aaa] px-1 py-2 text-center" onClick={(event) => {
+                        if ((event.target as HTMLElement).closest('input')) return;
+                        const selection = window.getSelection()?.toString();
+                        if (selection) return;
+                        onActivateQuestion?.(answerKey);
+                        if (!disabled) onChange(answerKey, letter);
+                      }}>
+                        <input type="radio" name={`listening-matching-${answerKey}`} value={letter} checked={selectedValue === letter} disabled={disabled} onChange={() => {
+                          onActivateQuestion?.(answerKey);
+                          onChange(answerKey, letter);
+                        }} aria-label={`Question ${question.question_number}, answer ${letter}`} className="h-[14px] w-[14px] cursor-pointer accent-[#1682e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8] disabled:cursor-not-allowed" />
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
       {options.length > 0 && (
-        <div className="mb-6 max-w-2xl rounded-md border-2 border-slate-700 bg-white p-4 shadow-sm">
-          {boxTitle && (
-            <h4 className="mb-2.5 text-center text-[16px] font-bold text-[#05162E]">{boxTitle}</h4>
-          )}
-          <div className="flex flex-col gap-1.5">
-            {options.map((option: string, index: number) => (
-              <div key={`${option}-${index}`} className="flex items-start gap-3.5 text-[14px] leading-[1.25] text-[#05162E]">
-                <span className="w-5 font-bold shrink-0 text-[#05162E]">{optionLetter(index)}</span>
-                <span className="font-medium text-[#1E293B]">
-                  {renderFormattedText(option, `listening-matching-option-${index}`)}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="mt-6 max-w-2xl border border-[#4b4b4b] bg-white">
+          <div className="border-b border-[#555] px-3 py-2 font-bold">{boxTitle || 'List of Options'}</div>
+          <table className="w-full border-collapse text-left">
+            <tbody>
+              {options.map((option: string, index: number) => (
+                <tr key={`${option}-${index}`} className="border-b border-slate-200 last:border-b-0">
+                  <th scope="row" className="w-10 px-3 py-1 font-bold">{optionLetter(index)}</th>
+                  <td className="px-2 py-1">{renderFormattedText(option.replace(/^[A-Z][.)]\s*/, ''), `listening-matching-option-${index}`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-
-      <div className="max-w-2xl divide-y divide-slate-100">
-        {orderedQuestions.map((question) => {
-          const answerKey = question.id || `q-${question.question_number}`;
-          const currentVal = values[answerKey] || '';
-          const { heading, text: cleanText } = parseQuestionHeadingAndText(question.question_text, question.extra_data_json, boxTitle);
-
-          return (
-            <React.Fragment key={answerKey}>
-              {heading && (
-                <div className="pt-5 pb-2 border-b-0 first:pt-1">
-                  <h4 className="text-[16px] font-bold text-[#05162E] tracking-tight">
-                    {renderFormattedText(heading, `heading-${answerKey}`)}
-                  </h4>
-                </div>
-              )}
-              <div
-                id={`question-${answerKey}`}
-                className="flex items-center justify-between gap-4 py-2.5"
-                onClick={() => onActivateQuestion?.(answerKey)}
-              >
-                <div className="flex items-center gap-3.5 flex-1 min-w-0">
-                  <span className="text-[15px] font-bold text-[#05162E] w-6 shrink-0">
-                    {question.question_number}
-                  </span>
-                  <span className="text-[15px] font-medium leading-[1.25] text-[#1E293B]">
-                    {renderFormattedText(cleanText, `listening-matching-question-${answerKey}`)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <select
-                    disabled={disabled}
-                    value={currentVal}
-                    onFocus={() => onActivateQuestion?.(answerKey)}
-                    onChange={(event) => onChange(answerKey, event.target.value)}
-                    aria-label={`Answer for question ${question.question_number}`}
-                    className="h-9 min-w-[64px] cursor-pointer rounded-lg border-2 border-slate-300 bg-white px-2.5 text-center text-[14px] font-bold uppercase text-[#05162E] outline-none transition-all hover:border-slate-400 focus:border-[#1E3A6E] focus:ring-2 focus:ring-[#1E3A6E]/20 disabled:cursor-not-allowed disabled:opacity-60 font-times"
-                  >
-                    <option value="">—</option>
-                    {options.map((_: string, index: number) => {
-                      const letter = optionLetter(index);
-                      return (
-                        <option key={letter} value={letter}>
-                          {letter}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-              </div>
-            </React.Fragment>
-          );
-        })}
-      </div>
-    </div>
+    </section>
   );
 };

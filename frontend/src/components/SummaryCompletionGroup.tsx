@@ -13,6 +13,7 @@ interface SummaryCompletionGroupProps {
   groupInstruction?: string;
   onPasteText?: (event: React.ClipboardEvent<HTMLInputElement>) => string | null;
   numberedReadingInputs?: boolean;
+  numberedListeningInputs?: boolean;
   readOnly?: boolean;
 }
 
@@ -544,6 +545,7 @@ export const SummaryCompletionGroup = ({
   groupInstruction = '',
   onPasteText,
   numberedReadingInputs = false,
+  numberedListeningInputs = false,
   readOnly = false,
 }: SummaryCompletionGroupProps) => {
   const orderedQuestions = [...questions].sort((a, b) => Number(a.question_number) - Number(b.question_number));
@@ -551,6 +553,8 @@ export const SummaryCompletionGroup = ({
   const questionByNumber = new Map(orderedQuestions.map((question) => [Number(question.question_number), question]));
   const segments = splitSummarySegments(orderedQuestions);
   const isDark = mode === 'dark';
+  const optionsOnlyGroup = orderedQuestions.length > 0 && orderedQuestions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
+  const useNumberedInputs = numberedReadingInputs || (numberedListeningInputs && !optionsOnlyGroup);
 
   const inputClass = isDark
     ? 'inline-block w-32 mx-1 bg-slate-950 border-b-2 border-slate-600 focus:border-emerald-500 text-white px-2 py-0.5 text-center outline-none rounded-t-sm text-[14px] font-times'
@@ -560,16 +564,15 @@ export const SummaryCompletionGroup = ({
     ? 'inline-block min-w-32 mx-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-500 text-white px-2 py-0.5 rounded-lg outline-none text-[14px] font-times'
     : 'inline-block min-w-36 mx-1 bg-slate-50 border-2 border-slate-200 focus:border-[#1E3A6E] text-[#05162E] px-2 py-0.5 rounded-lg outline-none text-[14px] font-times';
 
-  const textClass = numberedReadingInputs
+  const textClass = useNumberedInputs
     ? 'text-[15px] text-black leading-6 font-sans'
     : isDark
     ? 'text-[15px] text-slate-300 leading-[1.25] font-times'
     : 'text-[15px] text-[#05162E] leading-[1.25] font-medium font-times';
 
-  const optionsOnlyGroup = orderedQuestions.length > 0 && orderedQuestions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS');
   const panelClass = optionsOnlyGroup
     ? 'font-times'
-    : numberedReadingInputs
+    : useNumberedInputs
     ? 'font-sans'
     : isDark
     ? 'p-6 rounded-2xl border-2 bg-slate-900 border-[#1E3A6E]/40 shadow-lg font-times'
@@ -648,10 +651,11 @@ export const SummaryCompletionGroup = ({
               </select>
               </>
             ) : (
-              numberedReadingInputs ? (
+              useNumberedInputs ? (
                 <ReadingNumberedAnswerInput
                   questionId={String(answerKey)}
                   questionNumber={question.question_number}
+                  variant={numberedListeningInputs ? 'listening' : 'reading'}
                   value={values[answerKey] || ''}
                   onActivateQuestion={onActivateQuestion}
                   onChange={(nextValue) => onChange(answerKey, nextValue)}
@@ -712,6 +716,7 @@ export const SummaryCompletionGroup = ({
               <ReadingNumberedAnswerInput
                 questionId={answerKey}
                 questionNumber={question.question_number}
+                variant={numberedListeningInputs ? 'listening' : 'reading'}
                 value={values[answerKey] || ''}
                 onActivateQuestion={onActivateQuestion}
                 onChange={(nextValue) => onChange(answerKey, nextValue)}
@@ -776,15 +781,24 @@ export const SummaryCompletionGroup = ({
     <div className={panelClass}>
       <div className="space-y-8">
         {segments.map((segment, segmentIndex) => {
-          const mapping = mapReadingBlankMarkers(segment.source, segment.questions);
+          const firstQuestionNumber = Number(segment.questions[0]?.question_number);
+          const lastQuestionNumber = Number(segment.questions[segment.questions.length - 1]?.question_number);
+          const source = numberedListeningInputs
+            ? segment.source.split('\n').filter((line) => {
+              const comparableLine = line.trim().replace(/^#{1,3}\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
+              const rangeHeading = comparableLine.match(/^questions?\s+(\d{1,3})\s*[-–]\s*(\d{1,3})$/i);
+              return !rangeHeading || Number(rangeHeading[1]) !== firstQuestionNumber || Number(rangeHeading[2]) !== lastQuestionNumber;
+            }).join('\n')
+            : segment.source;
+          const mapping = mapReadingBlankMarkers(source, segment.questions);
           const markerCursor = { value: 0 };
-          const tableSegment = parseTableSegment(segment.source);
+          const tableSegment = parseTableSegment(source);
           const fallbackHeading = getSegmentRange(segment.questions);
           const instruction = getSegmentInstruction(segment.questions, groupInstruction);
           const { heading, lines } = formatInstructionLines(instruction, fallbackHeading);
           const rangeKey = heading.toLowerCase().replace(/[^a-z0-9]/g, '');
           const optionInstructionLines = lines.filter((line) => line.replace(/\*/g, '').toLowerCase().replace(/[^a-z0-9]/g, '') !== rangeKey);
-          const dropdownOptionBank = getDropdownOptionBank(segment.questions, segment.source);
+          const dropdownOptionBank = getDropdownOptionBank(segment.questions, source);
           if (segment.questions.every((question) => question.question_type === 'SUMMARY_COMPLETION_OPTIONS')) {
             return (
               <SummaryCompletionOptionsSegment
@@ -902,7 +916,7 @@ export const SummaryCompletionGroup = ({
           return (
             <div key={segmentIndex}>
               {instructionBlock}
-              {renderSpacedQuestionLines(segment.source, String(segmentIndex), mapping, markerCursor)}
+              {renderSpacedQuestionLines(source, String(segmentIndex), mapping, markerCursor)}
               {renderFallbackInputs(segment, String(segmentIndex), mapping)}
             </div>
           );

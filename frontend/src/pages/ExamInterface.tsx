@@ -7,6 +7,7 @@ import { QuestionRenderer } from '../components/QuestionRenderer';
 import { SummaryCompletionGroup, isSummaryCompletionQuestion } from '../components/SummaryCompletionGroup';
 import { ListeningMatchingTextGroup, isListeningMatchingTextBlock, isListeningMatchingTextQuestion } from '../components/ListeningMatchingTextGroup';
 import { MultiSelectAnswerGroup, isMultiSelectAnswerGroup } from '../components/MultiSelectAnswerGroup';
+import { isListeningLetterDiagramQuestion, isListeningMapPlanQuestion, ListeningVisualSelectionMatrix } from '../components/ListeningVisualSelectionMatrix';
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
 import { normalizePassageHtml } from '../utils/passageHtml';
 import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, getMatchingHeadingGapMapping, getMatchingHeadingSectionLabel, isMatchingHeadingsQuestion, normalizeMatchingQuestionType, renderMatchingHeadingPassage, toRoman, type MatchingHeadingZoneGroup } from '../utils/matchingHeadings';
@@ -43,6 +44,11 @@ const getQuestionInstruction = (question: any) => {
   return instruction;
 };
 
+const isListeningTypedTextInputQuestion = (question: any) => (
+  ['FILL_IN_THE_BLANK', 'FORM_COMPLETION', 'SUMMARY_COMPLETION', 'TABLE_COMPLETION', 'NOTE_COMPLETION', 'FLOW_CHART_COMPLETION', 'SHORT_ANSWER'].includes(question?.question_type)
+  || (question?.question_type === 'SENTENCE_COMPLETION' && !(question.options_json || []).length)
+);
+
 const getReadingMatchingQuestionText = (question: any) => {
   const savedText = String(question?.question_text || '').trim();
   const questionNumber = Number(question?.question_number);
@@ -58,6 +64,17 @@ const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], 
   if (kind === 'listening-matching' || (sectionType === 'listening' && isListeningMatchingTextQuestion(question))) {
     const optionsHash = Array.isArray(question.options_json) ? question.options_json.join('|') : '';
     return question?.extra_data_json?.bulk_batch_id || `listening-matching:${optionsHash}`;
+  }
+
+  if (sectionType === 'listening' && (isListeningMapPlanQuestion(question) || isListeningLetterDiagramQuestion(question))) {
+    return [
+      'listening-visual-matrix',
+      question?.question_type,
+      question?.extra_data_json?.bulk_batch_id || question?.extra_data_json?.bulk_source || question?.extra_data_json?.bulk_id,
+      question?.extra_data_json?.map_image_url || question?.extra_data_json?.plan_image_url || question?.extra_data_json?.diagram_image_url || question?.extra_data_json?.image_url || '',
+      getQuestionInstruction(question),
+      JSON.stringify(question?.options_json || []),
+    ].filter(Boolean).join('|');
   }
 
   if (kind === 'reading-matching') {
@@ -319,14 +336,35 @@ export default function ExamInterface() {
   const [audioCheckComplete, setAudioCheckComplete] = useState(false);
   const [audioCurrentTime, setAudioCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
+  const [audioHasEnded, setAudioHasEnded] = useState(false);
+  const [listeningNotesOpen, setListeningNotesOpen] = useState(false);
+  const [listeningNotes, setListeningNotes] = useState<ReadingAnnotation[]>([]);
+  const [activeListeningNoteId, setActiveListeningNoteId] = useState<string | null>(null);
+  const [annotationsLoadedForListeningAttempt, setAnnotationsLoadedForListeningAttempt] = useState<string | null>(null);
+  const [listeningIsOnline, setListeningIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [isAdvancingSection, setIsAdvancingSection] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
-  const [isPartDropdownOpen, setIsPartDropdownOpen] = useState(false);
+  const [isExamMenuOpen, setIsExamMenuOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const listeningQuestionPanelRef = useRef<HTMLElement>(null);
+  const activeListeningNoteInputRef = useRef<HTMLTextAreaElement>(null);
+  const pendingListeningNoteRef = useRef<ReadingAnnotation | null>(null);
+  const knownListeningAnnotationIds = useRef<Set<string>>(new Set());
+  const deletedListeningAnnotationIds = useRef<Set<string>>(new Set());
   const sectionSecondsRef = useRef<number | null>(null);
   const sectionTransitionInProgressRef = useRef(false);
   const expiredSectionIdRef = useRef<string | null>(null);
   const isFullMockAttempt = (activeTest?.sections?.length || 0) > 1;
+
+  useEffect(() => {
+    const updateOnline = () => setListeningIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
+  }, []);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -337,15 +375,15 @@ export default function ExamInterface() {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('#part-dropdown-btn') && !target.closest('#part-dropdown-menu')) {
-        setIsPartDropdownOpen(false);
+      if (!target.closest('#exam-menu-btn') && !target.closest('#exam-menu')) {
+        setIsExamMenuOpen(false);
       }
     };
-    if (isPartDropdownOpen) {
+    if (isExamMenuOpen) {
       window.addEventListener('click', handleClickOutside);
       return () => window.removeEventListener('click', handleClickOutside);
     }
-  }, [isPartDropdownOpen]);
+  }, [isExamMenuOpen]);
 
   // Load attempt and test on mount
   useEffect(() => {
@@ -469,7 +507,14 @@ export default function ExamInterface() {
   const [highlightCoords, setHighlightCoords] = useState<{ top: number, left: number } | null>(null);
   const [highlightedPassages, setHighlightedPassages] = useState<Record<string, string>>({});
 
-  const handleSelection = () => {
+  const handleSelection = (event?: React.SyntheticEvent<HTMLElement>) => {
+    const eventTarget = event?.target;
+    if (activeSection?.type === 'listening' && eventTarget instanceof Element && eventTarget.closest('input, textarea, select, [contenteditable="true"], [data-listening-annotation-ui="true"]')) {
+      highlightTargetRef.current = null;
+      selectedPassageTextRef.current = '';
+      setHighlightCoords(null);
+      return;
+    }
     const selection = window.getSelection();
     if (!selection || !selection.rangeCount) return;
 
@@ -485,9 +530,14 @@ export default function ExamInterface() {
       passageRef.current?.contains(focusNode)
     ) {
       const range = selection.getRangeAt(0);
-      const passageEl = range.commonAncestorContainer.parentElement?.closest<HTMLElement>('[data-passage-id]');
+      const passageEl = activeSection?.type === 'listening'
+        ? (range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement)?.closest<HTMLElement>('[data-listening-annotation-root]')
+        : range.commonAncestorContainer.parentElement?.closest<HTMLElement>('[data-passage-id]');
+      const endRoot = activeSection?.type === 'listening'
+        ? (range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement)?.closest<HTMLElement>('[data-listening-annotation-root]')
+        : passageEl;
 
-      if (!passageEl) {
+      if (!passageEl || endRoot !== passageEl) {
         highlightTargetRef.current = null;
         setHighlightCoords(null);
         return;
@@ -505,9 +555,10 @@ export default function ExamInterface() {
       highlightTargetRef.current = target;
       selectedPassageTextRef.current = text;
 
+      const toolbarWidth = 180;
       setHighlightCoords({
-        top: Math.max(72, rect.top - 42),
-        left: Math.max(16, rect.left + rect.width / 2 - 42),
+        top: Math.max(64, Math.min(window.innerHeight - 64, rect.top - 48)),
+        left: Math.max(toolbarWidth / 2 + 8, Math.min(window.innerWidth - toolbarWidth / 2 - 8, rect.left + rect.width / 2)),
       });
     } else {
       highlightTargetRef.current = null;
@@ -523,6 +574,33 @@ export default function ExamInterface() {
     const target = highlightTargetRef.current;
 
     if (!target) return;
+
+    if (activeSection?.type === 'listening') {
+      const groupId = String(target.passageId || '');
+      if (!groupId) return;
+      const existing = listeningNotes.find((item) => item.type === 'highlight' && item.partId === groupId && item.anchor.start === target.start && item.anchor.end === target.end && item.selectedText === selectedPassageTextRef.current);
+      if (existing) {
+        deletedListeningAnnotationIds.current.add(existing.id);
+        setListeningNotes((current) => current.filter((item) => item.id !== existing.id));
+      } else {
+      const annotation: ReadingAnnotation = {
+        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `annotation-${Date.now()}`,
+        partId: groupId,
+        rootId: groupId,
+        type: 'highlight',
+        selectedText: selectedPassageTextRef.current,
+        anchor: target,
+        content: '',
+        createdAt: new Date().toISOString(),
+      };
+      setListeningNotes((current) => [...current, annotation]);
+      }
+      window.getSelection()?.removeAllRanges();
+      highlightTargetRef.current = null;
+      selectedPassageTextRef.current = '';
+      setHighlightCoords(null);
+      return;
+    }
 
     const passageEl = passageRef.current?.querySelector<HTMLElement>(`[data-passage-id="${target.passageId}"]`);
 
@@ -543,6 +621,38 @@ export default function ExamInterface() {
     selectedPassageTextRef.current = '';
     setHighlightCoords(null);
   };
+
+  const addListeningNote = (event?: React.MouseEvent | React.PointerEvent) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    const target = highlightTargetRef.current;
+    const groupId = String(target?.passageId || '');
+    const selectedText = selectedPassageTextRef.current;
+    if (!target || !groupId || !selectedText) return;
+    const annotation: ReadingAnnotation = {
+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `annotation-${Date.now()}`,
+      partId: groupId,
+      rootId: groupId,
+      type: 'note',
+      selectedText,
+      anchor: target,
+      content: '',
+      createdAt: new Date().toISOString(),
+    };
+    setListeningNotes((current) => [...current, annotation]);
+    setActiveListeningNoteId(annotation.id);
+    setListeningNotesOpen(true);
+    window.getSelection()?.removeAllRanges();
+    highlightTargetRef.current = null;
+    selectedPassageTextRef.current = '';
+    setHighlightCoords(null);
+  };
+
+  useEffect(() => {
+    if (!listeningNotesOpen || !activeListeningNoteId) return;
+    const frame = window.requestAnimationFrame(() => activeListeningNoteInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeListeningNoteId, listeningNotesOpen]);
 
   const copySelectedPassageText = async (event?: React.MouseEvent | React.PointerEvent) => {
     event?.preventDefault();
@@ -779,7 +889,100 @@ export default function ExamInterface() {
     activeGroups.findIndex((g: any) => g.questions?.some((q: any) => q.id === activeQuestionId))
   );
   const currentListeningPartNumber = currentListeningGroupIndex + 1;
-  const totalListeningParts = activeGroups.length || 4;
+  const studentTestTakerLabel = testTakerId ? String(testTakerId).slice(-12).toUpperCase() : 'Guest';
+
+  useEffect(() => {
+    if (activeSection?.type !== 'listening' || !attemptId) return;
+    let cancelled = false;
+    const load = async () => {
+      const key = `jawaaf-listening-annotations:${attemptId}`;
+      let cached: ReadingAnnotation[] = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || '[]');
+        if (Array.isArray(saved)) cached = saved;
+        const deleted = JSON.parse(localStorage.getItem(`${key}:deleted`) || '[]');
+        deletedListeningAnnotationIds.current = new Set(Array.isArray(deleted) ? deleted.map(String) : []);
+      } catch {
+        cached = [];
+        deletedListeningAnnotationIds.current = new Set();
+      }
+      if (!cancelled) setListeningNotes(cached);
+      if (attemptId === 'demo' || attemptId.startsWith('demo-') || !UUID_PATTERN.test(attemptId)) {
+        if (!cancelled) setAnnotationsLoadedForListeningAttempt(attemptId);
+        return;
+      }
+      const { data, error } = await supabase.from('reading_annotations').select('*').eq('attempt_id', attemptId).order('created_at', { ascending: true });
+      if (cancelled) return;
+      if (error) {
+        console.warn('Could not load Listening annotations; using this device’s saved copy.', error);
+        setAnnotationsLoadedForListeningAttempt(attemptId);
+        return;
+      }
+      const allowedGroups = new Set(activeGroups.map((group: any) => String(group.id)));
+      const remote: ReadingAnnotation[] = (data || [])
+        .filter((row: any) => allowedGroups.has(String(row.part_id)))
+        .map((row: any) => ({ id: row.id, partId: row.part_id, rootId: row.content_root_id, type: row.annotation_type, selectedText: row.selected_text, anchor: row.anchor, content: row.note_content || '', createdAt: row.created_at }));
+      knownListeningAnnotationIds.current = new Set(remote.map((item) => item.id));
+      const merged = new Map(remote.map((item) => [item.id, item]));
+      cached.forEach((item) => merged.set(item.id, item));
+      deletedListeningAnnotationIds.current.forEach((deletedId) => merged.delete(deletedId));
+      setListeningNotes([...merged.values()]);
+      setAnnotationsLoadedForListeningAttempt(attemptId);
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [activeSection?.id, activeGroups, attemptId]);
+
+  useEffect(() => {
+    if (activeSection?.type !== 'listening' || !attemptId || annotationsLoadedForListeningAttempt !== attemptId) return;
+    try {
+      localStorage.setItem(`jawaaf-listening-annotations:${attemptId}`, JSON.stringify(listeningNotes));
+      localStorage.setItem(`jawaaf-listening-annotations:${attemptId}:deleted`, JSON.stringify([...deletedListeningAnnotationIds.current]));
+    } catch { /* Notes remain editable for the current session if storage is unavailable. */ }
+    if (attemptId === 'demo' || attemptId.startsWith('demo-') || !UUID_PATTERN.test(attemptId) || !listeningIsOnline) return;
+    const timer = window.setTimeout(() => {
+      const currentIds = new Set(listeningNotes.map((item) => item.id));
+      const removed = [...new Set([
+        ...[...knownListeningAnnotationIds.current].filter((id) => !currentIds.has(id)),
+        ...deletedListeningAnnotationIds.current,
+      ])];
+      void (async () => {
+        if (removed.length) {
+          const { error } = await supabase.from('reading_annotations').delete().eq('attempt_id', attemptId).in('id', removed);
+          if (error) throw error;
+          removed.forEach((id) => { knownListeningAnnotationIds.current.delete(id); deletedListeningAnnotationIds.current.delete(id); });
+        }
+        if (listeningNotes.length) {
+          const rows = listeningNotes.map((note) => ({ id: note.id, attempt_id: attemptId, part_id: note.partId, content_root_id: note.rootId, annotation_type: note.type, selected_text: note.selectedText, anchor: note.anchor, note_content: note.content, updated_at: new Date().toISOString() }));
+          const { error } = await supabase.from('reading_annotations').upsert(rows, { onConflict: 'id' });
+          if (error) throw error;
+          listeningNotes.forEach((note) => knownListeningAnnotationIds.current.add(note.id));
+        }
+        try { localStorage.setItem(`jawaaf-listening-annotations:${attemptId}:deleted`, JSON.stringify([...deletedListeningAnnotationIds.current])); } catch { /* Remote copy is already saved. */ }
+      })().catch((error) => console.warn('Could not sync Listening annotations; the device copy is retained.', error));
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [activeSection?.id, attemptId, annotationsLoadedForListeningAttempt, listeningNotes, listeningIsOnline]);
+
+  useLayoutEffect(() => {
+    if (activeSection?.type !== 'listening') return;
+    const roots = [...document.querySelectorAll<HTMLElement>('[data-annotation-root-id]')];
+    const activeGroupId = String(activeGroups[currentListeningGroupIndex]?.id || '');
+    renderTextAnnotations(roots, listeningNotes.filter((item) => item.partId === activeGroupId));
+  }, [activeSection?.type, activeGroups, currentListeningGroupIndex, listeningNotes, activeQuestionId]);
+
+  useLayoutEffect(() => {
+    const note = pendingListeningNoteRef.current;
+    if (!note || activeSection?.type !== 'listening' || !listeningQuestionPanelRef.current) return;
+    const root = [...document.querySelectorAll<HTMLElement>('[data-annotation-root-id]')]
+      .find((candidate) => candidate.dataset.annotationRootId === note.rootId);
+    const range = root ? getAnnotationRange(note.anchor, root) : null;
+    if (!root || !range) return;
+    const rect = range.getClientRects()[0] || range.getBoundingClientRect();
+    const panel = listeningQuestionPanelRef.current;
+    panel.scrollTo({ top: Math.max(0, panel.scrollTop + rect.top - panel.getBoundingClientRect().top - 72), behavior: 'smooth' });
+    pendingListeningNoteRef.current = null;
+  }, [activeSection?.type, activeQuestionId, listeningNotes]);
 
   const getSectionDurationMinutes = useCallback((section: any) => {
     if (Number(section?.duration) > 0) return Number(section.duration);
@@ -931,6 +1134,7 @@ export default function ExamInterface() {
     setAudioCheckPlaying(false);
     setAudioCheckProgress(0);
     setAudioCheckComplete(false);
+    setAudioHasEnded(false);
     setAudioLoadingMessage('Loading listening audio...');
     audioRef.current.currentTime = 0;
     audioRef.current.playbackRate = 1;
@@ -1207,13 +1411,15 @@ export default function ExamInterface() {
           onCanPlayThrough={handleAudioReady}
           onProgress={handleAudioReady}
           onLoadedData={handleAudioReady}
-          onWaiting={() => setAudioLoadingMessage('Buffering listening audio...')}
+          onPlay={() => { setAudioPlaying(true); setAudioAutoplayBlocked(false); }}
+          onPlaying={() => { setAudioPlaying(true); setAudioAutoplayBlocked(false); }}
+          onWaiting={() => { setAudioPlaying(false); setAudioLoadingMessage('Buffering listening audio...'); }}
           onError={() => {
             setAudioLoadError('Listening audio could not be loaded. Ask the admin to upload the file again.');
             setAudioReady(false);
           }}
           onTimeUpdate={updateAudioProgress}
-          onEnded={() => setAudioPlaying(false)}
+          onEnded={() => { setAudioPlaying(false); setAudioHasEnded(true); }}
           onRateChange={() => {
             if (audioRef.current && audioRef.current.playbackRate !== 1) {
               audioRef.current.playbackRate = 1;
@@ -1221,6 +1427,7 @@ export default function ExamInterface() {
           }}
           onPause={() => {
             if (examStartedByStudent && !audioRef.current?.ended && !isFinished) {
+              setAudioPlaying(false);
               audioRef.current?.play().catch(() => setAudioAutoplayBlocked(true));
             }
           }}
@@ -1388,115 +1595,42 @@ export default function ExamInterface() {
       {showExamUI && (
         <>
         {activeSection?.type === 'listening' ? (
-        <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 bg-[#0B1528] px-4 py-2.5 sm:px-6 shadow-md text-slate-200">
-          {/* Left: Brand Logo + Test Name */}
-          <div className="flex min-w-0 items-center gap-3">
-            <JawaafLogo isWhite className="h-8 w-auto shrink-0" />
-            <div className="hidden sm:block h-6 w-px bg-white/15 mx-1" />
-            <div className="min-w-0">
-              <h1 className="truncate text-[14px] sm:text-[15px] font-bold tracking-wide text-white">
-                {activeTest.title || 'IELTS Listening'}
-              </h1>
-              <p className="text-[11px] text-slate-400 font-medium leading-none mt-0.5">
-                Full Mock Test
-              </p>
+        <header className="relative z-30 flex h-[56px] shrink-0 items-center justify-between border-b border-[#c8c8c8] bg-white px-3 text-slate-800 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+            <JawaafLogo className="h-8 w-auto max-w-[104px] shrink-0" />
+            <div className="min-w-0 border-l border-slate-200 pl-3 sm:pl-5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:text-[10px]">Test taker ID</p>
+              <p className="text-[11px] font-semibold text-slate-800 sm:text-xs">{studentTestTakerLabel}</p>
+              <span className="inline-flex items-center gap-1 text-[9px] font-semibold leading-none sm:text-[10px]" aria-live="polite">
+                {audioLoadError ? <WifiOff className="h-3 w-3 text-rose-600" /> : audioPlaying ? <Volume2 className="h-3 w-3 text-emerald-600" /> : <Headphones className="h-3 w-3 text-slate-500" />}
+                <span className={audioLoadError ? 'text-rose-700' : audioPlaying ? 'text-emerald-700' : 'text-slate-600'}>
+                  {audioLoadError ? 'Audio error' : audioHasEnded ? 'Audio completed' : audioPlaying ? 'Audio is Playing' : audioAutoplayBlocked ? 'Audio needs attention' : audioReady ? 'Audio ready' : 'Audio loading'}
+                </span>
+                {audioAutoplayBlocked && examStartedByStudent && <button type="button" onClick={startLockedAudio} className="ml-1 underline">Start</button>}
+              </span>
             </div>
           </div>
 
-          {/* Center & Right Controls */}
-          <div className="flex items-center gap-3 sm:gap-6">
-            {/* Part Selector Pill */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <div className="hidden items-center gap-1.5 px-1 text-[10px] font-semibold text-slate-600 sm:flex" title={listeningIsOnline ? 'Connected' : 'Offline'}>
+              {listeningIsOnline ? <Wifi className="h-5 w-5 text-slate-700" /> : <WifiOff className="h-5 w-5 text-rose-600" />}
+              <span className="hidden lg:inline">{listeningIsOnline ? 'Connected' : 'Offline'}</span>
+            </div>
+            <div className="rounded-md border border-slate-300 px-2 py-1 font-mono text-xs font-bold tabular-nums text-slate-800 sm:px-3 sm:text-sm" aria-label={`Time remaining ${formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}`}>
+              {formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}
+            </div>
+            <button type="button" onClick={() => setListeningNotesOpen((open) => !open)} aria-label={listeningNotesOpen ? 'Close notes' : 'Open notes'} aria-pressed={listeningNotesOpen} className={`flex h-9 w-9 items-center justify-center rounded-md ${listeningNotesOpen ? 'bg-slate-100 text-[#294b77]' : 'text-slate-500 hover:bg-slate-100'}`}>
+              <StickyNote className="h-5 w-5" />
+            </button>
             <div className="relative">
-              <button
-                id="part-dropdown-btn"
-                type="button"
-                onClick={() => setIsPartDropdownOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-slate-800 transition-colors"
-              >
-                <span>Part {currentListeningPartNumber} of {totalListeningParts}</span>
-                <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${isPartDropdownOpen ? 'rotate-180' : ''}`} />
+              <button id="exam-menu-btn" type="button" onClick={() => setIsExamMenuOpen((open) => !open)} aria-label="Examination menu" aria-expanded={isExamMenuOpen} className="flex h-9 w-9 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100">
+                {isExamMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
-
-              {isPartDropdownOpen && (
-                <div
-                  id="part-dropdown-menu"
-                  className="absolute top-full mt-2 left-0 w-48 rounded-xl border border-slate-700 bg-[#0D224A] py-1.5 shadow-2xl z-50 overflow-hidden"
-                >
-                  {activeGroups.map((grp: any, gIdx: number) => {
-                    const gQuestions = grp.questions || [];
-                    const firstQ = gQuestions[0]?.question_number;
-                    const lastQ = gQuestions[gQuestions.length - 1]?.question_number;
-                    const qRange = firstQ && lastQ ? (firstQ === lastQ ? `Q${firstQ}` : `Q${firstQ}-${lastQ}`) : '';
-                    return (
-                      <button
-                        key={grp.id}
-                        type="button"
-                        onClick={() => {
-                          if (gQuestions[0]?.id) {
-                            setActiveQuestionId(gQuestions[0].id);
-                            const el = document.getElementById(`group-${grp.id}`);
-                            if (el) el.scrollIntoView({ behavior: 'smooth' });
-                          }
-                          setIsPartDropdownOpen(false);
-                        }}
-                        className={`w-full text-left px-3.5 py-2 text-xs font-semibold flex items-center justify-between transition-colors ${currentListeningGroupIndex === gIdx ? 'bg-blue-600/40 text-white font-bold' : 'text-slate-300 hover:bg-white/10'
-                          }`}
-                      >
-                        <span>Part {gIdx + 1}</span>
-                        {qRange && <span className="text-[11px] text-slate-400">{qRange}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {isExamMenuOpen && <div id="exam-menu" className="absolute right-0 top-11 z-50 w-48 border border-slate-200 bg-white p-2 shadow-lg">
+                <button type="button" onClick={() => { setIsExamMenuOpen(false); toggleFullscreen(); }} className="w-full rounded px-2 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">{isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}</button>
+                <button type="button" onClick={() => { setIsExamMenuOpen(false); void handleSubmit(); }} disabled={isSubmitting || isAdvancingSection} className="mt-1 w-full rounded px-2 py-2 text-left text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">{isSubmitting ? 'Ending test…' : isAdvancingSection ? 'Saving…' : 'End test'}</button>
+              </div>}
             </div>
-
-            {/* Time Remaining */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full border border-slate-700/80 bg-slate-900/60 flex items-center justify-center shrink-0">
-                <Clock className="h-4 w-4 text-slate-300" />
-              </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 leading-none">Time Remaining</span>
-                <span className="text-[17px] font-black tracking-wide text-[#F59E0B] leading-tight font-mono">
-                  {formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}
-                </span>
-              </div>
-            </div>
-
-            {/* Question Progress */}
-            <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-bold text-slate-200">
-                Question {activeQuestionNumber} / {sectionQuestions.length || 40}
-              </span>
-              <div className="w-28 sm:w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
-                <div
-                  className="h-full bg-blue-500 rounded-full transition-all duration-300"
-                  style={{ width: `${((activeQuestionIndex + 1) / (sectionQuestions.length || 1)) * 100}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Fullscreen Button */}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="hidden sm:flex h-8 w-8 rounded-lg border border-slate-700 bg-slate-900/60 text-slate-300 hover:text-white hover:bg-slate-800 items-center justify-center transition-colors"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            >
-              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            </button>
-
-            {/* End Test Button */}
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSubmitting || isAdvancingSection}
-              className="flex items-center gap-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors active:scale-95 disabled:opacity-60"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>{isSubmitting ? 'Ending...' : isAdvancingSection ? 'Saving...' : 'End Test'}</span>
-            </button>
           </div>
         </header>
       ) : (
@@ -1620,220 +1754,163 @@ export default function ExamInterface() {
       {/* 2. Main CBT Split Screen Layout — only renders once the audio check is cleared */}
       {showExamUI && (
         <>
-        {activeSection?.type === 'listening' ? (
-        <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F4F7FB] pb-20 lg:flex-row lg:overflow-hidden lg:pb-0">
-          {/* LEFT: Audio Deck Card - compact on mobile */}
-          <div className="w-full lg:w-[44%] xl:w-[40%] flex-shrink-0 flex flex-col p-3 sm:p-4 lg:p-6 lg:pr-3">
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-auto lg:h-[calc(100vh-156px)] sticky top-4">
-              {/* Top Navy Banner - compact on mobile */}
-              <div className="bg-[#0B1E48] text-white px-4 sm:px-5 py-2 sm:py-3 flex items-center gap-1 sm:gap-3 shrink-0">
-                <div className="w-7 sm:w-8 h-7 sm:h-8 rounded-full bg-white/10 flex items-center justify-center shrink-0">
-                  <Headphones className="h-3 sm:h-4 w-3 sm:w-4 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-[12px] sm:text-[14px] text-white leading-tight">Listen and Answer</h3>
-                  <p className="text-[9px] sm:text-[10px] text-blue-200/80 mt-0.5">You will hear a recording. Answer questions below.</p>
-                </div>
-              </div>
+        {activeSection?.type === 'listening' ? (() => {
+          const part = activeGroups[currentListeningGroupIndex];
+          const partQuestions = sortQuestionsByNumber(part?.questions || []);
+          const firstNumber = partQuestions[0]?.question_number;
+          const lastNumber = partQuestions[partQuestions.length - 1]?.question_number;
+          const rangeText = firstNumber && lastNumber
+            ? `questions ${firstNumber}${firstNumber === lastNumber ? '' : `–${lastNumber}`}`
+            : 'the questions below';
+          const goToQuestion = (direction: -1 | 1) => {
+            const next = sectionQuestions[activeQuestionIndex + direction];
+            if (next) setActiveQuestionId(next.id);
+          };
 
-              {/* Center Player Widget */}
-              <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-3 flex flex-col items-center text-center">
-                <div className="relative flex items-center justify-center my-1 sm:my-2">
-                  {/* Outer Pulsing Ring - compact on mobile */}
-                  <div className={`w-28 sm:w-36 h-28 sm:h-36 rounded-full bg-[#EBF3FE] border border-blue-100 flex items-center justify-center transition-all duration-700 ${audioPlaying ? 'scale-105 animate-pulse' : ''}`}>
-                    {/* Middle Ring */}
-                    <div className="w-20 sm:w-28 h-20 sm:h-28 rounded-full bg-[#D7E7FC]/80 flex items-center justify-center">
-                      {/* Status / Play Button */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!audioPlaying) {
-                            startLockedAudio();
-                          }
-                        }}
-                        className={`w-14 sm:w-16 h-14 sm:h-16 rounded-full bg-[#0D224A] text-white shadow-lg flex items-center justify-center transition-transform ${!audioPlaying ? 'hover:scale-105 active:scale-95 cursor-pointer' : 'cursor-default'
-                          }`}
-                        title={audioPlaying ? 'Audio Playing (Locked)' : 'Click to Start Audio'}
-                      >
-                        {audioPlaying ? (
-                          <Volume2 className="h-4 sm:h-7 w-4 sm:w-7 text-white animate-pulse" />
-                        ) : (
-                          <Play className="h-4 sm:h-7 w-4 sm:w-7 text-white fill-current ml-0.5 sm:ml-1" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="mt-1 sm:mt-1.5 text-[12px] sm:text-[15px] font-bold text-[#0D224A] tracking-tight leading-tight">
-                  {audioPlaying ? 'Audio Playing...' : audioAutoplayBlocked ? 'Click to Start Audio' : 'Audio Ready'}
-                </p>
-
-                {/* Scrubber Progress Bar - compact on mobile */}
-                <div className="w-full max-w-xs mt-2 sm:mt-3 space-y-1 select-none">
-                  <div className="relative w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
-                    <div
-                      style={{ width: `${audioProgress}%` }}
-                      className="absolute h-full bg-[#0D224A] rounded-full transition-all duration-300"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 font-mono">
-                    <span>{formatTime(audioCurrentTime)}</span>
-                    <span>- {formatTime(Math.max(0, (audioDuration || 0) - audioCurrentTime))}</span>
-                  </div>
-                </div>
-
-                {/* Notice Alert Banner */}
-                <div className="w-full max-w-xs mt-3 bg-[#EFF6FF] border border-blue-200/70 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-left">
-                  <Info className="h-3.5 w-3.5 text-[#2563EB] shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-slate-600 leading-tight">
-                    The audio will play automatically. You cannot pause, rewind or fast-forward.
-                  </p>
-                </div>
-              </div>
-
-              {/* Bottom Landmark Illustration Banner (Seamless natural fit) */}
-              <div className="relative w-full overflow-hidden shrink-0 select-none pointer-events-none" style={{ height: 'clamp(140px, 35%, 220px)' }}>
-                <img
-                  src="/banner-asset.png"
-                  alt="Landmarks Banner"
-                  className="w-full h-full object-cover object-bottom block"
-                />
-                {/* Soft gradient to seamlessly blend the top of illustration into white card background */}
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white via-white/50 to-transparent" />
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Questions Area */}
-          <div className="w-full lg:w-[56%] xl:w-[60%] flex-1 p-4 lg:p-6 lg:pl-3 overflow-y-auto font-times">
-            <div className="space-y-6">
-              {activeGroups.map((group: any, gIdx: number) => {
-                const gQuestions = group.questions || [];
-                const sortedGQ = [...gQuestions].sort((a: any, b: any) => Number(a.question_number || 0) - Number(b.question_number || 0));
-                const firstQ = sortedGQ[0]?.question_number;
-                const lastQ = sortedGQ[sortedGQ.length - 1]?.question_number;
-                const questionRange = firstQ && lastQ ? (firstQ === lastQ ? `Question ${firstQ}` : `Questions ${firstQ}-${lastQ}`) : '';
-
-                return (
-                  <div
-                    key={group.id}
-                    id={`group-${group.id}`}
-                    className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5"
-                  >
-                    {/* Header Row: Part Badge & Question Range */}
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                      <span className="px-4 py-1.5 rounded-full bg-[#0D224A] text-white text-xs font-bold tracking-wide font-sans">
-                        Part {gIdx + 1}
-                      </span>
-                      {questionRange && (
-                        <span className="text-xs font-bold text-slate-500 font-sans">
-                          {questionRange}
-                        </span>
+          return (
+            <div className="relative flex min-h-0 flex-1 flex-col bg-white text-[#05162E]">
+              <style>{`
+                [data-listening-selection-scope], [data-listening-selection-scope] * { -webkit-user-select: text !important; user-select: text !important; }
+                [data-listening-selection-scope] * { font-family: inherit !important; }
+                [data-listening-selection-scope] [style*="font-size"] { font-size: 1em !important; }
+                [data-listening-summary-group] > div { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+              `}</style>
+              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+                <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+                  <section className="mx-3 mt-3 shrink-0 rounded-sm border border-[#d7d7d7] bg-[#f1f2ec] px-4 py-2 sm:mx-4 sm:px-5">
+                    <h2 className="text-sm font-bold leading-5 text-black sm:text-base">Part {currentListeningPartNumber}</h2>
+                    <p className="text-[13px] leading-5 text-black sm:text-[15px]">Listen and answer {rangeText}.</p>
+                  </section>
+                <main
+                  ref={(node) => { listeningQuestionPanelRef.current = node; }}
+                  className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-5 pt-5 font-sans text-[15px] leading-6 text-black sm:px-6"
+                  onMouseUp={handleSelection}
+                  onKeyUp={handleSelection}
+                  data-listening-selection-scope
+                >
+                  <div ref={passageRef}>
+                  {part ? (
+                    <section id={`group-${part.id}`} data-passage-id={String(part.id)} data-annotation-root-id={String(part.id)} data-listening-annotation-root="true" className="scroll-mt-5">
+                      {part.title && !/^part\s+\d+$/i.test(String(part.title).trim()) && <h3 className="mb-4 border-b border-slate-200 pb-2 text-base font-bold">{renderFormattedText(part.title)}</h3>}
+                      {part.instruction && (
+                        <div className="mb-5 text-[15px] leading-6">
+                          {renderFormattedText(part.instruction)}
+                        </div>
                       )}
-                    </div>
-
-                    {/* Instruction Box */}
-                    {group.instruction && (
-                      <div className="bg-[#EFF6FF] border border-blue-200/80 rounded-xl p-3 flex items-center gap-3 font-times">
-                        <FileText className="h-4 w-4 text-[#2563EB] shrink-0" />
-                        <span className="text-[14px] font-bold text-[#0D224A] leading-[1.25]">
-                          {renderFormattedText(group.instruction)}
-                        </span>
+                      <div className="space-y-5">
+                        {buildOrderedQuestionBlocks(partQuestions, part.instruction || '', 'listening').map((block) => {
+                          if (block.kind === 'listening-matching' || isListeningMatchingTextBlock(block.questions)) {
+                            return <div key={block.id} className="font-sans"><ListeningMatchingTextGroup questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} /></div>;
+                          }
+                          if (block.questions.length > 0 && block.questions.every(isListeningMapPlanQuestion)) {
+                            return <ListeningVisualSelectionMatrix key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} kind="map" />;
+                          }
+                          if (block.questions.length > 0 && block.questions.every(isListeningLetterDiagramQuestion)) {
+                            return <ListeningVisualSelectionMatrix key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} kind="diagram" />;
+                          }
+                          if (block.kind === 'summary') {
+                            return <div key={block.id} data-listening-summary-group className="font-sans"><SummaryCompletionGroup questions={block.questions} values={answers} onChange={setAnswer} mode="light" onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} groupInstruction={part.instruction || ''} numberedListeningInputs /></div>;
+                          }
+                          return (
+                            <div key={block.id} className="space-y-4 font-sans">
+                              {isMultiSelectAnswerGroup(block.questions) ? (
+                                <MultiSelectAnswerGroup questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} listeningExamStyle activeQuestionId={activeQuestionId} />
+                              ) : (
+                                <>
+                                  {block.instruction && <div className="mb-3 text-[15px] leading-6">{renderFormattedText(block.instruction, `listening-instruction-${block.id}`)}</div>}
+                                  {block.questions[0]?.question_type === 'MAP_LABELLING' && block.questions[0]?.extra_data_json?.map_image_url && (
+                                    <img src={block.questions[0].extra_data_json.map_image_url} alt="Map to label" className="mx-auto max-h-[65vh] max-w-full object-contain" />
+                                  )}
+                                  {block.questions.map((question: any) => (
+                                    <div key={question.id} id={`question-${question.id}`} data-question-id={question.id} className={`scroll-mt-6 py-3 ${activeQuestionId === question.id && !['MULTI_SELECT', 'SINGLE_MCQ'].includes(question.question_type) ? 'outline outline-1 outline-[#294b77]/25 outline-offset-4' : ''}`} onClick={() => setActiveQuestionId(question.id)}>
+                                      <div className="min-w-0">
+                                        <QuestionRenderer question={question} value={answers[question.id]} onChange={(value) => setAnswer(question.id, value)} mode="light" onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} listeningExamStyle={isListeningTypedTextInputQuestion(question) || ['MULTI_SELECT', 'SINGLE_MCQ'].includes(question.question_type)} />
+                                      </div>
+                                    </div>
+                                  ))}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
-                    )}
-
-                    {/* Group Questions */}
-                    <div className="space-y-6 pt-1">
-                      {buildOrderedQuestionBlocks(group.questions || [], group.instruction || '', activeSection?.type).map((block) => {
-                        if (block.kind === 'listening-matching' || isListeningMatchingTextBlock(block.questions)) {
-                          return (
-                            <ListeningMatchingTextGroup
-                              key={block.id}
-                              questions={block.questions}
-                              instruction={block.instruction}
-                              values={answers}
-                              onChange={setAnswer}
-                              onActivateQuestion={setActiveQuestionId}
-                            />
-                          );
-                        }
-
-                        if (block.kind === 'summary') {
-                          return (
-                            <SummaryCompletionGroup
-                              key={block.id}
-                              questions={block.questions}
-                              values={answers}
-                              onChange={setAnswer}
-                              mode="light"
-                              onActivateQuestion={setActiveQuestionId}
-                              activeQuestionId={activeQuestionId}
-                              groupInstruction={group.instruction || ''}
-                              numberedReadingInputs={activeSection?.type === 'reading'}
-                            />
-                          );
-                        }
-
-                        return (
-                          <div key={block.id} className="space-y-4">
-                            {isMultiSelectAnswerGroup(block.questions) ? (
-                              <MultiSelectAnswerGroup
-                                questions={block.questions}
-                                instruction={block.instruction}
-                                values={answers}
-                                onChange={setAnswer}
-                                onActivateQuestion={setActiveQuestionId}
-                              />
-                            ) : (
-                              <>
-                                <QuestionInstructionCard instruction={block.instruction} />
-                                {block.questions[0]?.question_type === 'MAP_LABELLING' && block.questions[0]?.extra_data_json?.map_image_url && (
-                                  <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm my-4">
-                                    <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-3">🗺️ Map / Plan — Label the locations</p>
-                                    <img
-                                      src={block.questions[0].extra_data_json.map_image_url}
-                                      alt="Map to label"
-                                      className="w-full max-h-96 object-contain rounded-xl border border-slate-100 bg-slate-50"
-                                    />
-                                  </div>
-                                )}
-                                {block.questions.map((question: any) => (
-                                  <div
-                                    key={question.id}
-                                    id={`question-${question.id}`}
-                                    className={`flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm transition-all sm:flex-row sm:items-start sm:p-6 ${activeQuestionId === question.id
-                                      ? 'border-[#0D224A]/60 ring-1 ring-[#0D224A]/20'
-                                      : 'border-slate-200'
-                                      }`}
-                                    onClick={() => setActiveQuestionId(question.id)}
-                                  >
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D224A] text-[13px] font-black text-white shadow-md">
-                                      {question.question_number}
-                                    </div>
-                                    <div className="flex-1">
-                                      <QuestionRenderer
-                                        question={question}
-                                        value={answers[question.id]}
-                                        onChange={(val) => setAnswer(question.id, val)}
-                                        mode="light"
-                                      />
-                                    </div>
-                                  </div>
-                                ))}
-                              </>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                      {partQuestions.length === 0 && <p className="text-sm text-slate-500">Questions for this Part are not available.</p>}
+                    </section>
+                  ) : <p className="text-sm text-slate-500">No Listening question groups are available.</p>}
                   </div>
-                );
-              })}
+                  <div data-listening-annotation-ui="true" className="mt-6 flex justify-end gap-2 pb-2">
+                    <button type="button" disabled={activeQuestionIndex <= 0} onClick={() => goToQuestion(-1)} aria-label="Previous question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-[#4b4b4b] text-white hover:bg-[#333] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft className="h-5 w-5" /></button>
+                    <button type="button" disabled={activeQuestionIndex >= sectionQuestions.length - 1} onClick={() => goToQuestion(1)} aria-label="Next question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-black text-white hover:bg-[#222] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight className="h-5 w-5" /></button>
+                  </div>
+                </main>
+                  <footer className="z-20 flex min-h-[62px] shrink-0 items-center gap-1 border-t border-[#c8c8c8] bg-[#f8f8f8] px-2 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-4" aria-label="Listening question and part navigation">
+                    <nav className="grid min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap" style={{ gridTemplateColumns: `repeat(${Math.max(activeGroups.length, 1)}, minmax(0, 1fr))` }} aria-label="Listening parts">
+                      {activeGroups.map((group: any, index: number) => {
+                        const questions = sortQuestionsByNumber(group.questions || []);
+                        const answered = questions.filter((question: any) => {
+                          const value = answers[question.id];
+                          return Array.isArray(value) ? value.some((item) => String(item ?? '').trim()) : String(value ?? '').trim().length > 0;
+                        }).length;
+                        const isActive = index === currentListeningGroupIndex;
+                        return <div key={group.id} className="flex h-[52px] min-w-0 items-center justify-center border-r border-slate-200 px-1.5 last:border-r-0 sm:px-2">
+                          {isActive ? <div className="flex w-full min-w-0 items-center justify-center gap-1">
+                            <div className="flex shrink-0 flex-col items-center leading-tight"><span className="text-[10px] font-bold text-black sm:text-xs">Part {index + 1}</span><span className="mt-0.5 text-[9px] text-slate-500">{answered} of {questions.length}</span></div>
+                            <div className="flex min-w-0 flex-1 items-center justify-center gap-0 overflow-x-auto" aria-label={`Part ${index + 1} question navigator`}>
+                              {questions.map((question: any) => {
+                                const value = answers[question.id];
+                                const isAnswered = Array.isArray(value) ? value.some((item) => String(item ?? '').trim()) : String(value ?? '').trim().length > 0;
+                                const isCurrent = question.id === activeQuestionId;
+                                return <div key={question.id} className="flex shrink-0 flex-col items-center gap-0.5"><span aria-hidden="true" className={`h-[3px] w-4 sm:w-[18px] ${isAnswered ? 'bg-[#258a2c]' : 'bg-[#d5d5d5]'}`} /><button type="button" onClick={() => setActiveQuestionId(question.id)} aria-current={isCurrent ? 'location' : undefined} aria-label={`Question ${question.question_number}${isAnswered ? ', answered' : ', unanswered'}`} className={`flex h-7 min-w-7 items-center justify-center rounded-sm px-1 text-[11px] font-medium tabular-nums sm:text-xs ${isCurrent ? 'border-2 border-[#3f91d0] bg-white text-slate-900' : 'border border-transparent text-slate-800 hover:border-slate-300'}`}>{question.question_number}</button></div>;
+                              })}
+                            </div>
+                          </div> : <button type="button" onClick={() => questions[0] && setActiveQuestionId(questions[0].id)} className="flex min-w-0 items-center justify-center gap-1.5 text-[10px] text-slate-700 hover:text-[#1E3A6E] sm:gap-2 sm:text-xs"><span className="font-medium">Part {index + 1}</span><span className="text-slate-500">{answered} of {questions.length}</span></button>}
+                        </div>;
+                      })}
+                    </nav>
+                    <button type="button" onClick={() => { setIsExamMenuOpen(false); void handleSubmit(); }} disabled={isSubmitting || isAdvancingSection} aria-label="End listening test" className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#eeeeee] text-slate-700 hover:bg-slate-200 disabled:cursor-wait disabled:opacity-60">{isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}</button>
+                  </footer>
+                </div>
+                {listeningNotesOpen && (
+                  <aside className="flex max-h-[35vh] w-full shrink-0 flex-col border-t border-slate-300 bg-[#e9e9e9] md:max-h-none md:w-[280px] md:border-l md:border-t-0" aria-label="Notes">
+                    <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-slate-300 bg-white px-4">
+                      <h3 className="text-base font-medium text-slate-900">Notes</h3>
+                      <button type="button" onClick={() => setListeningNotesOpen(false)} className="flex h-8 w-8 items-center justify-center rounded text-slate-700 hover:bg-slate-100" aria-label="Close notes"><X className="h-5 w-5" /></button>
+                    </div>
+                    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-1">
+                      {listeningNotes.filter((note) => note.type === 'note').map((note) => {
+                        const partIndex = activeGroups.findIndex((group: any) => String(group.id) === note.partId);
+                        const noteQuestions = sortQuestionsByNumber(activeGroups[partIndex]?.questions || []);
+                        const first = noteQuestions[0]?.question_number;
+                        const last = noteQuestions[noteQuestions.length - 1]?.question_number;
+                        const range = first && last ? `${first}${first === last ? '' : `–${last}`}` : '—';
+                        const isActiveNote = activeListeningNoteId === note.id;
+                        return <article key={note.id} className={`p-3 shadow-sm ${isActiveNote ? 'bg-[#2046cc] text-white' : 'bg-white text-slate-900'}`}>
+                          <button type="button" onClick={() => {
+                            pendingListeningNoteRef.current = note;
+                            setActiveListeningNoteId(note.id);
+                            if (noteQuestions[0]) setActiveQuestionId(noteQuestions[0].id);
+                          }} className="mb-2 flex w-full items-baseline gap-2 text-left">
+                            <strong className="shrink-0 text-sm">{range}</strong><span className={`line-clamp-2 text-sm italic ${isActiveNote ? 'text-white/90' : 'text-slate-700'}`}>{note.selectedText}</span>
+                          </button>
+                          <textarea ref={isActiveNote ? activeListeningNoteInputRef : null} value={note.content} onClick={(event) => event.stopPropagation()} onChange={(event) => setListeningNotes((current) => current.map((item) => item.id === note.id ? { ...item, content: event.target.value } : item))} placeholder="Start typing your note" aria-label={`Note for questions ${range}`} className="min-h-[72px] w-full resize-y rounded-sm border border-[#999] bg-white p-2 text-sm leading-5 text-slate-900 outline-none focus:border-[#294b77]" />
+                          <div className="mt-2 flex justify-end"><button type="button" onClick={() => { deletedListeningAnnotationIds.current.add(note.id); setListeningNotes((current) => current.filter((item) => item.id !== note.id)); if (isActiveNote) setActiveListeningNoteId(null); }} className={`px-1 py-1 text-sm font-medium hover:underline ${isActiveNote ? 'text-white' : 'text-[#064b88]'}`}>Delete</button></div>
+                        </article>;
+                      })}
+                      {listeningNotes.filter((note) => note.type === 'note').length === 0 && <p className="p-4 text-sm text-slate-500">Select text in a question and choose Note to add a private note.</p>}
+                    </div>
+                  </aside>
+                )}
+              </div>
+
+              {highlightCoords && activeSection?.type === 'listening' && (
+                <div data-listening-annotation-ui="true" style={{ top: highlightCoords.top, left: highlightCoords.left }} className="fixed z-50 flex -translate-x-1/2 overflow-hidden rounded border border-slate-900/10 bg-slate-950 text-xs font-bold text-white shadow-lg">
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={addListeningNote} className="px-3 py-2 hover:bg-[#294b77]">Note</button>
+                  <button type="button" onPointerDown={(event) => event.preventDefault()} onClick={applyHighlight} className="border-l border-white/15 bg-[#7b3f48] px-3 py-2 hover:bg-[#65333b]">Highlight</button>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-      ) : (
+          );
+        })() : (
         <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-20 lg:flex-row lg:overflow-hidden lg:pb-0">
 
           {/* Highlighter Tooltip overlay */}
@@ -2145,6 +2222,14 @@ export default function ExamInterface() {
                           );
                         }
 
+                        if (activeSection?.type === 'listening' && block.questions.length > 0 && block.questions.every(isListeningMapPlanQuestion)) {
+                          return <ListeningVisualSelectionMatrix key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} kind="map" />;
+                        }
+
+                        if (activeSection?.type === 'listening' && block.questions.length > 0 && block.questions.every(isListeningLetterDiagramQuestion)) {
+                          return <ListeningVisualSelectionMatrix key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} kind="diagram" />;
+                        }
+
                         return (
                           <div key={block.id} className="space-y-4">
                             {isMultiSelectAnswerGroup(block.questions) ? (
@@ -2154,10 +2239,14 @@ export default function ExamInterface() {
                                 values={answers}
                                 onChange={setAnswer}
                                 onActivateQuestion={setActiveQuestionId}
+                                listeningExamStyle={activeSection?.type === 'listening'}
+                                activeQuestionId={activeQuestionId}
                               />
                             ) : (
                               <>
-                                <QuestionInstructionCard instruction={block.instruction} />
+                              {activeSection?.type === 'listening' && ['SINGLE_MCQ', 'MULTI_SELECT'].includes(block.questions[0]?.question_type)
+                                ? block.instruction && <div className="mb-3 text-[15px] leading-6 text-black">{renderFormattedText(block.instruction, `listening-instruction-${block.id}`)}</div>
+                                : <QuestionInstructionCard instruction={block.instruction} />}
                                 {block.questions[0]?.question_type === 'MAP_LABELLING' && block.questions[0]?.extra_data_json?.map_image_url && (
                                   <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm my-4">
                                     <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-3">🗺️ Map / Plan — Label the locations</p>
@@ -2172,18 +2261,18 @@ export default function ExamInterface() {
                                   <div
                                     key={question.id}
                                     id={`question-${question.id}`}
-                                    className={`flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm transition-all sm:flex-row sm:items-start sm:p-6 ${activeQuestionId === question.id
+                                    className={`${activeSection?.type === 'listening' && ['SINGLE_MCQ', 'MULTI_SELECT'].includes(question.question_type)
+                                      ? 'scroll-mt-6 py-3'
+                                      : `flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm transition-all sm:flex-row sm:items-start sm:p-6 ${activeQuestionId === question.id
                                       ? 'border-[#1E3A6E]/50'
                                       : 'border-slate-200'
-                                      }`}
+                                      }`}`}
                                     onClick={() => setActiveQuestionId(question.id)}
                                   >
-                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A6E] text-[13px] font-black text-white shadow-md">
-                                      {question.question_number}
-                                    </div>
+                                    {!(activeSection?.type === 'listening' && ['SINGLE_MCQ', 'MULTI_SELECT'].includes(question.question_type)) && <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1E3A6E] text-[13px] font-black text-white shadow-md">{question.question_number}</div>}
 
                                     <div className="min-w-0 flex-1">
-                                      <div className="flex justify-end mb-2">
+                                      {!(activeSection?.type === 'listening' && ['SINGLE_MCQ', 'MULTI_SELECT'].includes(question.question_type)) && <div className="flex justify-end mb-2">
                                         <button
                                           onClick={(e) => {
                                             e.stopPropagation();
@@ -2197,7 +2286,7 @@ export default function ExamInterface() {
                                         >
                                           <Flag className="h-4 w-4 fill-current" />
                                         </button>
-                                      </div>
+                                      </div>}
 
                                       <QuestionRenderer
                                         question={question}
@@ -2205,6 +2294,9 @@ export default function ExamInterface() {
                                         onChange={(val) => setAnswer(question.id, val)}
                                         mode="light"
                                         onPasteText={activeSection?.type === 'reading' ? handleReadingAnswerPaste : undefined}
+                                        listeningExamStyle={activeSection?.type === 'listening' && ['SINGLE_MCQ', 'MULTI_SELECT'].includes(question.question_type)}
+                                        activeQuestionId={activeQuestionId}
+                                        onActivateQuestion={setActiveQuestionId}
                                       />
                                     </div>
                                   </div>
@@ -2229,120 +2321,7 @@ export default function ExamInterface() {
       {/* 3. Bottom Palette Navigation Dock — only renders once the audio check is cleared */}
       {showExamUI && (
         <>
-        {activeSection?.type === 'listening' ? (
-        <footer className="sticky bottom-0 z-30 bg-white border-t border-slate-200 px-4 sm:px-6 py-2.5 sm:py-3 shrink-0 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
-          {/* Left: Two Rows of Question Number Chips */}
-          <div className="flex flex-col gap-1.5 overflow-x-auto py-0.5">
-            {/* Row 1: 1 to 25 */}
-            <div className="flex items-center gap-1 sm:gap-1.5">
-              {sectionQuestions.slice(0, 25).map((q: any) => {
-                const isAnswered = answers[q.id] !== undefined && answers[q.id] !== '';
-                const isFlagged = flaggedQuestions.includes(q.id);
-                const isActiveQ = activeQuestionId === q.id;
-
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => setActiveQuestionId(q.id)}
-                    className={`h-7 min-w-7 px-1 sm:h-8 sm:min-w-8 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center transition-all ${isActiveQ
-                      ? 'bg-[#0D224A] text-white ring-2 ring-[#0D224A]/40 shadow-sm'
-                      : isFlagged
-                        ? 'bg-[#F59E0B] text-white'
-                        : isAnswered
-                          ? 'bg-[#0D224A] text-white'
-                          : 'bg-white text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50'
-                      }`}
-                  >
-                    {q.question_number}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Row 2: 26 to 40 */}
-            {sectionQuestions.length > 25 && (
-              <div className="flex items-center gap-1 sm:gap-1.5">
-                {sectionQuestions.slice(25).map((q: any) => {
-                  const isAnswered = answers[q.id] !== undefined && answers[q.id] !== '';
-                  const isFlagged = flaggedQuestions.includes(q.id);
-                  const isActiveQ = activeQuestionId === q.id;
-
-                  return (
-                    <button
-                      key={q.id}
-                      type="button"
-                      onClick={() => setActiveQuestionId(q.id)}
-                      className={`h-7 min-w-7 px-1 sm:h-8 sm:min-w-8 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center transition-all ${isActiveQ
-                        ? 'bg-[#0D224A] text-white ring-2 ring-[#0D224A]/40 shadow-sm'
-                        : isFlagged
-                          ? 'bg-[#F59E0B] text-white'
-                          : isAnswered
-                            ? 'bg-[#0D224A] text-white'
-                            : 'bg-white text-slate-700 border border-slate-300 hover:border-slate-400 hover:bg-slate-50'
-                        }`}
-                    >
-                      {q.question_number}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Right: Legend and Action Buttons */}
-          <div className="flex items-center justify-between xl:justify-end gap-4 sm:gap-6 shrink-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-100">
-            {/* Legend */}
-            <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium text-slate-600">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0D224A]"></span>
-                <span className="text-[11px] sm:text-xs">Answered</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
-                <span className="text-[11px] sm:text-xs">Flagged</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full border border-slate-400 bg-white"></span>
-                <span className="text-[11px] sm:text-xs">Unanswered</span>
-              </div>
-            </div>
-
-            {/* Actions: Flag & Next */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                disabled={isSubmitting || isAdvancingSection}
-                onClick={() => {
-                  if (activeQuestionId) toggleFlag(activeQuestionId);
-                }}
-                className={`px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors ${activeQuestionId && flaggedQuestions.includes(activeQuestionId)
-                  ? 'bg-amber-50 border-amber-300 text-amber-800'
-                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-              >
-                <Flag className="h-3.5 w-3.5 text-slate-500" />
-                <span>Flag</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (activeQuestionIndex < sectionQuestions.length - 1) {
-                    setActiveQuestionId(sectionQuestions[activeQuestionIndex + 1].id);
-                  } else {
-                    handleSubmit();
-                  }
-                }}
-                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] disabled:cursor-wait disabled:opacity-60 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all active:scale-95"
-              >
-                <span>{isAdvancingSection ? 'Saving...' : 'Next'}</span>
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </footer>
-      ) : (
+        {activeSection?.type === 'listening' ? null : (
         <footer className={`fixed inset-x-0 bottom-0 z-40 flex max-h-[72dvh] shrink-0 select-none flex-col gap-4 overflow-hidden border-t border-slate-200 bg-white px-4 pb-4 pt-2 text-slate-500 shadow-[0_-4px_20px_rgba(15,23,42,0.10)] transition-transform duration-300 lg:static lg:max-h-none lg:translate-y-0 lg:flex-row lg:items-center lg:justify-between lg:overflow-visible lg:px-6 lg:py-4 ${isPaletteOpen ? 'translate-y-0' : 'translate-y-[calc(100%-56px)]'
           }`}>
           <button
