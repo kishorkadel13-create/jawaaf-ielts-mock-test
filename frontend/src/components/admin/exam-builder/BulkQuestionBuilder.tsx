@@ -19,6 +19,7 @@ interface BulkQuestionBuilderProps {
   sectionType?: string;
   passage?: string;
   initialMatchingMappings?: Record<number, any>;
+  existingQuestionNumbers?: number[];
 }
 
 const BULK_TYPES = [
@@ -38,6 +39,7 @@ const BULK_TYPES = [
   { value: 'MATCHING_HEADINGS', label: '12. Matching Headings' },
   { value: 'MULTI_SELECT', label: '13. Choose Two / Multi-select' },
   { value: 'MAP_LABELLING', label: '14. Map / Plan Labelling (Listening)' },
+  { value: 'FLOW_CHART_WITH_OPTIONS', label: '15. Flow-chart Completion with Options' },
 ];
 
 const FORMAT_GUIDES: Record<string, { title: string; hint: string; example: string }> = {
@@ -121,6 +123,11 @@ const FORMAT_GUIDES: Record<string, { title: string; hint: string; example: stri
     hint: 'Upload the map/plan image above, set the dropdown letters (e.g. A–J), then paste numbered questions. Each question gets a letter dropdown. Answer must be one of the configured letters.',
     example: `15. coffee room\n16. warehouse\n17. staff canteen\n18. meeting room\n19. human resources\n20. boardroom\n\nAnswer Key:\n15 A\n16 D\n17 F\n18 B\n19 E\n20 C`,
   },
+  FLOW_CHART_WITH_OPTIONS: {
+    title: '15. Flow-chart Completion with Options',
+    hint: 'Listening only. Separate rows with ↓. Use {{21}} for blanks. For parallel branches, separate cells with | (or 3+ spaces); put one ↓ per outgoing arrow on the divider row.',
+    example: `Title:\nCity centre field trip\n\nFlow-chart:\nChoose area of city to study\n↓\nDid a survey of {{21}} in city centre\n↓  ↓\n{{22}} was assessed in five locations | Measured {{23}} twice a day\n↓  ↓\nResearched {{24}} during one afternoon\n↓\nLooked at official figures\n↓  ↓\nMeasured {{25}} in several locations | Asked questions about {{26}}\n\nOptions:\nA. air quality\nB. journey times\nC. land use\nD. leisure facilities\nE. means of transport\nF. parking facilities\nG. number of pedestrians\nH. places of employment\nI. traffic flow\n\nAnswer Key:\n21 C\n22 A\n23 B\n24 D\n25 F\n26 G`,
+  },
 };
 
 const SUGGESTED_STATEMENTS: Record<string, string> = {
@@ -140,6 +147,7 @@ const SUGGESTED_STATEMENTS: Record<string, string> = {
   MATCHING_HEADINGS: 'Questions 1-5 Choose the correct heading for each paragraph from the list of headings below.',
   MULTI_SELECT: 'Questions 1-2 Choose TWO letters, A-E.',
   MAP_LABELLING: 'Questions 15-20 Label the map below. Write the correct letter, A–J, next to each question.',
+  FLOW_CHART_WITH_OPTIONS: 'Complete the flow-chart. Choose the correct answer and move it into the gap.',
 };
 
 const MATCHING_HEADINGS_OPTIONS_PLACEHOLDER = `i. Early discovery of silk
@@ -462,6 +470,7 @@ export default function BulkQuestionBuilder({
   sectionType = 'reading',
   passage = '',
   initialMatchingMappings = {},
+  existingQuestionNumbers = [],
 }: BulkQuestionBuilderProps) {
   const isListening = sectionType === 'listening';
   const [rawText, setRawText] = useState(initialRawText);
@@ -665,6 +674,101 @@ export default function BulkQuestionBuilder({
       return;
     }
 
+    if (bulkType === 'FLOW_CHART_WITH_OPTIONS') {
+      if (!isListening) { setError('Flow-chart Completion with Options is available for Listening sections only.'); return; }
+      const normalizedFlow = sourceText.replace(/\r/g, '').replace(/\u00a0/g, ' ');
+      const section = (name: string, next: string[]) => {
+        const match = new RegExp(`(?:^|\\n)\\s*${name}\\s*:\\s*\\n?`, 'i').exec(normalizedFlow);
+        if (!match) return null;
+        const start = match.index + match[0].length;
+        const stop = next.map(label => {
+          const found = new RegExp(`(?:^|\\n)\\s*${label}\\s*:\\s*`, 'i').exec(normalizedFlow.slice(start));
+          return found ? start + found.index : Infinity;
+        }).sort((a, b) => a - b)[0];
+        return normalizedFlow.slice(start, stop).trim();
+      };
+      const title = section('Title', ['Flow-chart', 'Options', 'Answer Key']);
+      const chartRaw = section('Flow-chart', ['Options', 'Answer Key']);
+      const optionRaw = section('Options', ['Answer Key']);
+      const keyRaw = section('Answer Key', []);
+      if (!title || !chartRaw || !optionRaw || !keyRaw) { setError('Use all four sections: Title:, Flow-chart:, Options:, and Answer Key:.'); return; }
+      const segments: { content: string; arrowsAfter: number }[] = [];
+      const arrowLine = /\n([ \t]*(?:(?:↓|⬇️?|▼|v)[ \t]*)+)\n/g;
+      let segmentStart = 0;
+      let arrowMatch: RegExpExecArray | null;
+      while ((arrowMatch = arrowLine.exec(chartRaw)) !== null) {
+        segments.push({ content: chartRaw.slice(segmentStart, arrowMatch.index).trim(), arrowsAfter: (arrowMatch[1].match(/↓|⬇️?|▼|v/g) || []).length });
+        segmentStart = arrowLine.lastIndex;
+      }
+      segments.push({ content: chartRaw.slice(segmentStart).trim(), arrowsAfter: 0 });
+      const rows = segments.map((segment, i) => {
+        const lines = segment.content.split('\n');
+        const cellLines = lines.map(line => {
+          if (line.includes('|')) return line.split(/\s*\|\s*/).map(cell => cell.trim());
+          const parts = line.split(/[ \t]{3,}/).map(cell => cell.trim()).filter(Boolean);
+          return parts.length > 1 && (line.match(/\{\{/g) || []).length > 1 ? parts : [line.trim()];
+        });
+        const columnCount = Math.max(1, ...cellLines.map(line => line.length));
+        const cells = Array.from({ length: columnCount }, (_, col) => cellLines.map(line => line[col] || '').filter(Boolean).join('\n').trim());
+        return { id: `step-${i + 1}`, cells, arrowsAfter: segment.arrowsAfter };
+      });
+      if (rows.some(row => row.cells.every(cell => !cell))) { setError('Every flow-chart row must contain text; check for consecutive or trailing arrows.'); return; }
+      const options: { letter: string; text: string }[] = [];
+      for (const line of optionRaw.split('\n').filter(line => line.trim())) {
+        const match = line.trim().match(/^([A-Z])\s*[.)]\s*(.+)$/i);
+        if (!match) { setError(`Could not read option line: “${line.trim()}”. Use a letter and period, e.g. “A. option text”.`); return; }
+        const letter = match[1].toUpperCase();
+        if (options.some(option => option.letter === letter)) { setError(`Option ${letter} is duplicated.`); return; }
+        options.push({ letter, text: match[2].trim() });
+      }
+      if (options.length < 2) { setError('Add at least two valid answer options.'); return; }
+      const seen = new Set<number>();
+      let duplicateNumber: number | null = null;
+      const blankRegex = /\{\{\s*(\d+)\s*\}\}|(?<!\d)(\d{1,3})\s*(?:\.{4,}|_{3,}|…{2,})/g;
+      rows.forEach(row => { row.cells = row.cells.map(cell => cell.replace(blankRegex, (_all, explicit, conventional) => {
+        const number = Number(explicit || conventional);
+        if (!Number.isInteger(number) || number < 1) return _all;
+        if (seen.has(number)) duplicateNumber = number;
+        seen.add(number); return `{{${number}}}`;
+      })); });
+      const malformedPlaceholder = rows.find(row => row.cells.some(cell => {
+        const withoutValidBlanks = cell.replace(/\{\{\s*\d+\s*\}\}/g, '');
+        return withoutValidBlanks.includes('{{') || withoutValidBlanks.includes('}}');
+      }));
+      if (malformedPlaceholder) { setError('A flow-chart blank is malformed. Use a numbered placeholder such as {{21}}.'); return; }
+      if (duplicateNumber !== null) { setError(`Question number ${duplicateNumber} appears more than once in the flow-chart.`); return; }
+      if (!seen.size) { setError('No numbered blanks found. Add placeholders such as {{21}}.'); return; }
+      const collision = [...seen].find(number => existingQuestionNumbers.includes(number));
+      if (collision !== undefined) { setError(`Question ${collision} is already used in this Listening section. Choose a different number.`); return; }
+      const keyMap = new Map<number, string>();
+      for (const line of keyRaw.split('\n').filter(line => line.trim())) {
+        const match = line.trim().match(/^(\d+)\s*[.): -]?\s*(.+?)\s*$/i);
+        if (!match) { setError(`Could not read answer key line: “${line.trim()}”. Use “21 H” or “21 option text”.`); return; }
+        const number = Number(match[1]);
+        if (keyMap.has(number)) { setError(`Answer key for question ${number} is duplicated.`); return; }
+        const answer = match[2].trim();
+        const option = /^[A-Z]$/i.test(answer)
+          ? options.find(item => item.letter === answer.toUpperCase())
+          : options.find(item => item.text.replace(/\s+/g, ' ').toLowerCase() === answer.replace(/\s+/g, ' ').toLowerCase());
+        if (!option) { setError(`Answer key ${number} refers to “${answer}”, which does not match an option letter or its exact text.`); return; }
+        keyMap.set(number, option.text);
+      }
+      const missing = [...seen].filter(number => !keyMap.has(number));
+      if (missing.length) { setError(`Add an answer key for question${missing.length > 1 ? 's' : ''} ${missing.join(', ')}.`); return; }
+      const orphan = [...keyMap.keys()].find(number => !seen.has(number));
+      if (orphan) { setError(`Answer key question ${orphan} does not match a flow-chart blank.`); return; }
+      if (options.length < seen.size) { setError(`Add at least ${seen.size} options so each blank can use a unique answer.`); return; }
+      const groupId = `flow-chart-${Date.now()}`;
+      const safeBulkSource = normalizedFlow.split(/(?:^|\n)\s*Answer Key\s*:/i)[0].trim();
+      const metadata = { bulk_source: safeBulkSource, bulk_instruction: questionStatement.trim(), flow_chart_group_id: groupId, flow_chart_title: title.replace(/^\*\*(.*)\*\*$/, '$1').trim(), flow_chart_steps: rows, flow_chart_options: options, allow_option_reuse: false };
+      const parsed = [...seen].sort((a, b) => a - b).map((number, index) => ({
+        question_type: 'FLOW_CHART_WITH_OPTIONS', question_number: number,
+        question_text: rows.flatMap(row => row.cells).find(cell => cell.includes(`{{${number}}}`))?.replace(`{{${number}}}`, `[${number}]`) || `Question ${number}`,
+        options_json: options.map(option => option.text), correct_answers_json: [keyMap.get(number)!], extra_data_json: metadata, marks: 1, order_no: nextOrderNo + index,
+      }));
+      setParsedQuestions(parsed); return;
+    }
+
     if (bulkType === 'MATCHING_HEADINGS' && !extractSharedOptions(sourceText).length) {
       setError('Please add the List of Headings options. Use roman numerals (i. ..., ii. ...) OR letters (A. ..., B. ..., C. ...).');
       return;
@@ -815,7 +919,7 @@ export default function BulkQuestionBuilder({
           return;
         }
 
-        const isNumberedMatchingStem = bulkType === 'MATCHING' && line === block.numberedText;
+        const isNumberedMatchingStem = bulkType === 'MATCHING' && line === (block as { numberedText?: string }).numberedText;
         const optionMatch = isNumberedMatchingStem ? null : line.match(FLEXIBLE_OPTION_RE);
         if (optionMatch) {
           options.push(optionMatch[2].trim());
@@ -1033,7 +1137,7 @@ export default function BulkQuestionBuilder({
               }}
               className="px-4 py-3 bg-white border border-slate-200 rounded-xl text-[13px] font-bold text-[#05162E] outline-none focus:border-[#1E3A6E]"
             >
-              {BULK_TYPES.map((type) => (
+              {BULK_TYPES.filter(type => type.value !== 'FLOW_CHART_WITH_OPTIONS' || isListening).map((type) => (
                 <option key={type.value} value={type.value}>{type.label}</option>
               ))}
             </select>
@@ -1298,6 +1402,30 @@ export default function BulkQuestionBuilder({
             </div>
 
             <div className="space-y-4 max-h-[420px] overflow-y-auto pr-2 font-times">
+              {parsedQuestions[0]?.question_type === 'FLOW_CHART_WITH_OPTIONS' && (() => {
+                const meta = parsedQuestions[0].extra_data_json || {};
+                return <section className="rounded-lg border border-slate-400 bg-white p-4 font-sans">
+                  <p className="mb-2 text-xs font-semibold text-slate-600">Questions {Math.min(...parsedQuestions.map(q => q.question_number))}–{Math.max(...parsedQuestions.map(q => q.question_number))} · {parsedQuestions.length} scored blanks</p>
+                  <p className="mb-4 text-sm">{questionStatement}</p><h5 className="mb-4 text-base font-bold">{meta.flow_chart_title}</h5>
+                  <div className="grid gap-5 md:grid-cols-[minmax(300px,720px)_1fr]">
+                    <div>{meta.flow_chart_steps?.map((step: any, index: number) => {
+                      const cells = step.cells?.length ? step.cells : [step.content || ''];
+                      const arrowCount = step.arrowsAfter ?? (index < meta.flow_chart_steps.length - 1 ? 1 : 0);
+                      const arrowColumns = Math.max(arrowCount, cells.length, 1);
+                      return <React.Fragment key={step.id}>
+                        <div className={`grid gap-3 ${cells.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{cells.map((content: string, cell: number) => <div key={cell} className="border border-gray-700 px-3 py-2 text-sm leading-7">{content.split(/(\{\{\d+\}\})/g).map((part: string, i: number) => {
+                          const match = part.match(/^\{\{(\d+)\}\}$/);
+                          return match ? <span key={i} className="mx-1 inline-flex min-w-[70px] justify-center border border-dashed border-gray-500 px-2 font-bold">{match[1]}</span> : <span key={i}>{part}</span>;
+                        })}</div>)}</div>
+                        {arrowCount > 0 && <div className="grid h-7 items-center text-center text-xl" style={{ gridTemplateColumns: `repeat(${arrowColumns}, minmax(0, 1fr))` }}>{Array.from({ length: arrowCount }, (_, arrow) => <span key={arrow}>↓</span>)}</div>}
+                      </React.Fragment>;
+                    })}</div>
+                    <div><strong className="text-sm">Options</strong><div className="mt-1 flex flex-col items-start gap-1">{meta.flow_chart_options?.map((option: any) => <span key={option.letter} className="rounded border border-gray-400 px-2 py-0.5 text-sm">{option.text}</span>)}</div>
+                      <details className="mt-3 text-xs"><summary className="cursor-pointer font-semibold">Answer key review</summary>{parsedQuestions.map(q => <p key={q.question_number}>{q.question_number}: {q.correct_answers_json?.[0]}</p>)}</details>
+                    </div>
+                  </div>
+                </section>;
+              })()}
               {isListeningMatching && parsedQuestions.some((q) => q.options_json?.length) && (() => {
                 const sampleQ = parsedQuestions.find((q) => q.options_json?.length);
                 const pBoxTitle = sampleQ?.extra_data_json?.box_title;
@@ -1399,7 +1527,7 @@ export default function BulkQuestionBuilder({
                 />
               )}
 
-              {parsedQuestions.filter((q) => !isSummaryCompletionQuestion(q)).map((q, idx) => {
+              {parsedQuestions.filter((q) => !isSummaryCompletionQuestion(q) && q.question_type !== 'FLOW_CHART_WITH_OPTIONS').map((q, idx) => {
                 const showInlineOptions = Boolean(q.options_json?.length) && !sharedOptionTypes.has(q.question_type);
                 const { heading, text: cleanText } = parseQuestionHeadingAndText(
                   q.question_text,

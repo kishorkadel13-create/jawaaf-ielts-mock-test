@@ -8,6 +8,7 @@ import { SummaryCompletionGroup, isSummaryCompletionQuestion } from '../componen
 import { ListeningMatchingTextGroup, isListeningMatchingTextBlock, isListeningMatchingTextQuestion } from '../components/ListeningMatchingTextGroup';
 import { MultiSelectAnswerGroup, isMultiSelectAnswerGroup } from '../components/MultiSelectAnswerGroup';
 import { isListeningLetterDiagramQuestion, isListeningMapPlanQuestion, ListeningVisualSelectionMatrix } from '../components/ListeningVisualSelectionMatrix';
+import { isListeningFlowChartQuestion, ListeningFlowChartOptions } from '../components/ListeningFlowChartOptions';
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../utils/renderFormattedText';
 import { normalizePassageHtml } from '../utils/passageHtml';
 import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, getMatchingHeadingGapMapping, getMatchingHeadingSectionLabel, isMatchingHeadingsQuestion, normalizeMatchingQuestionType, renderMatchingHeadingPassage, toRoman, type MatchingHeadingZoneGroup } from '../utils/matchingHeadings';
@@ -24,7 +25,7 @@ import {
 
 type OrderedQuestionBlock = {
   id: string;
-  kind: 'matching' | 'reading-matching' | 'listening-matching' | 'summary' | 'standard';
+  kind: 'matching' | 'reading-matching' | 'listening-matching' | 'flow-chart' | 'summary' | 'standard';
   instruction: string;
   questions: any[];
 };
@@ -61,6 +62,7 @@ const getReadingMatchingQuestionText = (question: any) => {
 };
 
 const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], sectionType = '') => {
+  if (kind === 'flow-chart') return question?.extra_data_json?.flow_chart_group_id || `flow-chart:${question?.id}`;
   if (kind === 'listening-matching' || (sectionType === 'listening' && isListeningMatchingTextQuestion(question))) {
     const optionsHash = Array.isArray(question.options_json) ? question.options_json.join('|') : '';
     return question?.extra_data_json?.bulk_batch_id || `listening-matching:${optionsHash}`;
@@ -98,6 +100,7 @@ const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], 
 };
 
 const getQuestionKind = (question: any, groupInstruction = '', sectionType = ''): OrderedQuestionBlock['kind'] => {
+  if (sectionType === 'listening' && isListeningFlowChartQuestion(question)) return 'flow-chart';
   if (isMatchingHeadingsQuestion(question, groupInstruction)) return 'matching';
   if (sectionType === 'reading' && ['MATCHING', 'MATCHING_INFORMATION'].includes(question?.question_type)) return 'reading-matching';
   if (sectionType === 'listening' && isListeningMatchingTextQuestion(question)) return 'listening-matching';
@@ -1799,6 +1802,7 @@ export default function ExamInterface() {
                       )}
                       <div className="space-y-5">
                         {buildOrderedQuestionBlocks(partQuestions, part.instruction || '', 'listening').map((block) => {
+                          if (block.kind === 'flow-chart') return <ListeningFlowChartOptions key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} />;
                           if (block.kind === 'listening-matching' || isListeningMatchingTextBlock(block.questions)) {
                             return <div key={block.id} className="font-sans"><ListeningMatchingTextGroup questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} /></div>;
                           }
@@ -2175,6 +2179,7 @@ export default function ExamInterface() {
                     {/* Render questions inside group */}
                     <div className="space-y-6">
                       {buildOrderedQuestionBlocks(group.questions || [], group.instruction || '', activeSection?.type).map((block) => {
+                          if (block.kind === 'flow-chart' && activeSection?.type === 'listening') return <ListeningFlowChartOptions key={block.id} questions={block.questions} instruction={block.instruction} values={answers} onChange={setAnswer} onActivateQuestion={setActiveQuestionId} activeQuestionId={activeQuestionId} />;
                         if (block.kind === 'matching') {
                           const headingQuestion = getMatchingHeadingQuestion(block.questions, block.instruction || group.instruction || '');
                           if (headingQuestion) {

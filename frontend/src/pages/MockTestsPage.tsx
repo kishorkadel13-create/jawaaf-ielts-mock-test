@@ -2182,7 +2182,7 @@ export default function MockTestsPage() {
                             >
                               {startingTestId === test.id ? (
                                 <>Starting Exam...</>
-                              ) : activeAttemptId ? (
+                              ) : activeAttemptsByTestId.get(test.id) ? (
                                 <>Continue Attempt <Play className="h-3.5 w-3.5 fill-current" /></>
                               ) : completedTestIds.has(test.id) ? (
                                 <>Retake Practice <Play className="h-3.5 w-3.5 fill-current" /></>
@@ -2190,7 +2190,7 @@ export default function MockTestsPage() {
                                 <>Open Questions <Play className="h-3 w-3 fill-current" /></>
                               )}
                             </button>
-                            {activeAttemptId && (
+                            {activeAttemptsByTestId.get(test.id) && (
                               <button
                                 type="button"
                                 disabled={startingTestId === test.id}

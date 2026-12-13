@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS questions (
         'SINGLE_MCQ',
         'MATCHING',
         'MULTI_SELECT',
+        'FLOW_CHART_WITH_OPTIONS',
         'WRITING_TASK'
     )),
     question_number INTEGER NOT NULL,

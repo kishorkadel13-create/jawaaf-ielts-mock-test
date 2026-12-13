@@ -5,6 +5,7 @@ import { applyHighlightTarget, getHighlightTarget, type HighlightTarget } from '
 import { SummaryCompletionGroup, isSummaryCompletionQuestion } from '../../SummaryCompletionGroup';
 import { ListeningMatchingTextGroup, isListeningMatchingTextBlock, isListeningMatchingTextQuestion } from '../../ListeningMatchingTextGroup';
 import { MultiSelectAnswerGroup, isMultiSelectAnswerGroup } from '../../MultiSelectAnswerGroup';
+import { isListeningFlowChartQuestion, ListeningFlowChartOptions } from '../../ListeningFlowChartOptions';
 import { renderFormattedBlockText, renderFormattedText, splitQuestionInstruction } from '../../../utils/renderFormattedText';
 import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, isMatchingHeadingsQuestion, toRoman } from '../../../utils/matchingHeadings';
 import { resolveListeningAudioUrl } from '../../../utils/audioUrl';
@@ -16,7 +17,7 @@ interface StudentPreviewModalProps {
 
 type OrderedQuestionBlock = {
   id: string;
-  kind: 'matching' | 'listening-matching' | 'summary' | 'standard';
+  kind: 'matching' | 'listening-matching' | 'flow-chart' | 'summary' | 'standard';
   instruction: string;
   questions: any[];
 };
@@ -30,6 +31,7 @@ const getQuestionInstruction = (question: any) => (
 );
 
 const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], sectionType = '') => {
+  if (kind === 'flow-chart') return question?.extra_data_json?.flow_chart_group_id || `flow-chart:${question?.id}`;
   if (kind === 'listening-matching' || (sectionType === 'listening' && isListeningMatchingTextQuestion(question))) {
     const optionsHash = Array.isArray(question.options_json) ? question.options_json.join('|') : '';
     return question?.extra_data_json?.bulk_batch_id || `listening-matching:${optionsHash}`;
@@ -46,6 +48,7 @@ const getQuestionBlockKey = (question: any, kind: OrderedQuestionBlock['kind'], 
 };
 
 const getQuestionKind = (question: any, groupInstruction = '', sectionType = ''): OrderedQuestionBlock['kind'] => {
+  if (sectionType === 'listening' && isListeningFlowChartQuestion(question)) return 'flow-chart';
   if (isMatchingHeadingsQuestion(question, groupInstruction)) return 'matching';
   if (sectionType === 'listening' && isListeningMatchingTextQuestion(question)) return 'listening-matching';
   if (isSummaryCompletionQuestion(question)) return 'summary';
@@ -694,6 +697,9 @@ export default function StudentPreviewModal({ test, onClose }: StudentPreviewMod
 
                   <div className="flex flex-col gap-4">
                     {buildOrderedQuestionBlocks(grp.questions || [], grp.instruction || '', sec.type).map((block) => {
+                      if (block.kind === 'flow-chart' && sec.type === 'listening') {
+                        return <ListeningFlowChartOptions key={block.id} questions={block.questions} instruction={block.instruction || grp.instruction || ''} values={previewAnswers} onChange={setPreviewAnswer} disabled={isSubmitted} />;
+                      }
                       if (block.kind === 'matching') {
                         return (
                           <MatchingHeadingsGroup

@@ -54,6 +54,7 @@ export const questionSchema = z.object({
     'SINGLE_MCQ',
     'MATCHING',
     'MULTI_SELECT',
+    'FLOW_CHART_WITH_OPTIONS',
     'WRITING_TASK'
   ]),
   question_number: z.number().int().min(1),

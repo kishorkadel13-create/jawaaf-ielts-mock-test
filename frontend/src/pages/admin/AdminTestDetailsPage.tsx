@@ -1424,6 +1424,7 @@ export default function AdminTestDetailsPage() {
                                     initialMatchingMappings={Object.fromEntries(batch.questions.map((q: any) => [Number(q.question_number), q.extra_data_json?.matching_heading_mapping]).filter(([, mapping]: any[]) => Boolean(mapping)))}
                                     submitLabel={`Update ${batch.questions.length} Questions`}
                                     sectionType={activeSection?.type}
+                                    existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).filter((q: any) => !batch.questions.some((item: any) => item.id === q.id)).map((q: any) => Number(q.question_number))}
                                   />
                                 ) : (
                                   <>
@@ -1481,6 +1482,7 @@ export default function AdminTestDetailsPage() {
                           currentInstruction={activeGroup.instruction || ''}
                           passage={activeGroup?.passage || ''}
                           sectionType={activeSection?.type}
+                          existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).map((q: any) => Number(q.question_number))}
                         />
                       ) : editingQuestion && !editingQuestion.id && editingQuestion.question_type === 'WRITING_TASK' ? (
                         <WritingTaskBuilder
