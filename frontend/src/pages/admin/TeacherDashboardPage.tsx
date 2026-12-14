@@ -261,6 +261,7 @@ const TeacherNav = ({ active, onSelect }: { active: TeacherView; onSelect: (view
       </div>
 
       <nav className="grid flex-1 content-start gap-2 px-5">
+        <button type="button" onClick={() => navigate('/teacher/messages')} className="flex items-center gap-4 rounded-xl px-5 py-3.5 text-left text-[15px] font-bold text-white/70 transition-colors hover:bg-[#ef5f55] hover:text-white"><MessageCircle className="h-5 w-5" />Student Messages</button>
         {items.map(item => {
           const Icon = item.icon;
           return (

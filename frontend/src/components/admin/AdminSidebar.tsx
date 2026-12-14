@@ -14,6 +14,7 @@ import {
   Megaphone,
   BadgeCheck,
   Sparkles,
+  MessageCircle,
   Zap,
   X
 } from 'lucide-react';
@@ -21,7 +22,7 @@ import JawaafLogo from '../JawaafLogo';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'recent-questions' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports';
+type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'recent-questions' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports' | 'hooty';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -118,6 +119,9 @@ export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = fa
         </Link>
         <Link to="/admin/reading-mastery" onClick={onClose} className={getLinkClass('reading-mastery')}>
           <Zap className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Reading Mastery</span>
+        </Link>
+        <Link to="/admin/hooty" onClick={onClose} className={getLinkClass('hooty')}>
+          <MessageCircle className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Hooty Support</span>
         </Link>
         <Link to="/admin/courses" onClick={onClose} className={getLinkClass('courses')}>
           <GraduationCap className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Recorded Courses</span>

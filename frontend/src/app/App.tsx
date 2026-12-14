@@ -6,6 +6,7 @@ import AppRoutes, { prefetchAdminRoutes, prefetchStudentRoutes } from '../routes
 import { useAuthStore } from '../store/authStore';
 import { api } from '../services/api';
 import { touchStoredStreakData } from '../utils/streak';
+import HootyAssistant from '../components/hooty/HootyAssistant';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -94,6 +95,7 @@ export default function App() {
         <Router>
           <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
             <AppRoutes />
+            <HootyAssistant />
           </div>
         </Router>
       </QueryClientProvider>

@@ -77,6 +77,7 @@ import contactRoutes from './src/routes/contactRoutes.js';
 import studentResultRoutes from './src/routes/studentResultRoutes.js';
 import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
 import authSessionRoutes from './src/routes/authSessionRoutes.js';
+import hootyRoutes from './src/routes/hootyRoutes.js';
 import { finalizeExpiredListeningAttempts } from './src/controllers/listeningAttemptController.js';
 
 // Base Status Route
@@ -107,6 +108,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/visa-promotions', visaPromotionRoutes);
 app.use('/api/speaking', speakingRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/hooty', hootyRoutes);
 
 // Centralized Error Handling Middleware
 app.use((err, req, res, next) => {

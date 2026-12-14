@@ -45,6 +45,8 @@ const loadAdminSubmissionsPage = () => import('../pages/admin/AdminSubmissionsPa
 const loadAdminStudentsPage = () => import('../pages/admin/AdminStudentsPage');
 const loadAdminRegisteredStudentsPage = () => import('../pages/admin/AdminRegisteredStudentsPage');
 const loadTeacherDashboardPage = () => import('../pages/admin/TeacherDashboardPage');
+const loadTeacherMessagesPage = () => import('../pages/admin/TeacherMessagesPage');
+const loadAdminHootyPage = () => import('../pages/admin/AdminHootyPage');
 
 const LandingPage = lazy(loadLandingPage);
 const FeaturesPage = lazy(loadFeaturesPage);
@@ -86,6 +88,8 @@ const AdminSubmissionsPage = lazy(loadAdminSubmissionsPage);
 const AdminStudentsPage = lazy(loadAdminStudentsPage);
 const AdminRegisteredStudentsPage = lazy(loadAdminRegisteredStudentsPage);
 const TeacherDashboardPage = lazy(loadTeacherDashboardPage);
+const TeacherMessagesPage = lazy(loadTeacherMessagesPage);
+const AdminHootyPage = lazy(loadAdminHootyPage);
 
 export const prefetchStudentRoutes = () => {
   loadDashboardPage();
@@ -305,6 +309,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         } 
       />
+      <Route path="/admin/hooty" element={<ProtectedRoute adminOnly={true}><AdminHootyPage /></ProtectedRoute>} />
       <Route 
         path="/admin/courses" 
         element={
@@ -427,6 +432,10 @@ export default function AppRoutes() {
       />
 
       {/* Protected Teacher Portal Routes */}
+      <Route
+        path="/teacher/messages"
+        element={<ProtectedRoute roles={['teacher','admin','super_admin']}><TeacherMessagesPage /></ProtectedRoute>}
+      />
       <Route
         path="/teacher"
         element={
