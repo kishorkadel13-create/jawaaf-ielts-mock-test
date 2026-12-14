@@ -111,7 +111,12 @@ export const prefetchAdminRoutes = () => {
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={(
+      <div role="status" aria-live="polite" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-white text-slate-600">
+        <span className="h-9 w-9 animate-spin rounded-full border-4 border-[#1E3A6E]/15 border-t-[#1E3A6E]" />
+        <span className="text-sm font-semibold">Loading Jawaaf IELTS Lab…</span>
+      </div>
+    )}>
       <Routes>
       {/* Public Guest Routes */}
       <Route path="/" element={<LandingPage />} />

@@ -446,7 +446,26 @@ export const getAttemptHistory = async (req, res) => {
         .order('started_at', { ascending: false, nullsFirst: false });
 
       if (error) throw error;
-      return res.status(200).json(data || []);
+      const completedAttemptIds = (data || []).filter((attempt) => attempt.status === 'completed').map((attempt) => attempt.id);
+      let answersByAttemptId = {};
+      if (completedAttemptIds.length > 0) {
+        const { data: answerRows, error: answerError } = await supabaseAdmin
+          .from('attempt_answers')
+          .select('attempt_id, is_correct')
+          .in('attempt_id', completedAttemptIds);
+        if (answerError) throw answerError;
+        answersByAttemptId = (answerRows || []).reduce((result, answer) => {
+          const current = result[answer.attempt_id] || { correct_count: 0, answered_count: 0 };
+          current.answered_count += 1;
+          if (answer.is_correct) current.correct_count += 1;
+          result[answer.attempt_id] = current;
+          return result;
+        }, {});
+      }
+      return res.status(200).json((data || []).map((attempt) => ({
+        ...attempt,
+        ...(attempt.status === 'completed' ? answersByAttemptId[attempt.id] || { correct_count: 0, answered_count: 0 } : {}),
+      })));
     }
 
     const { data: attempts, error } = await supabaseAdmin

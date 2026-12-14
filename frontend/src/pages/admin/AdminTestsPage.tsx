@@ -32,6 +32,7 @@ interface MockTest {
 }
 
 type SectionTemplate = 'full_mock' | 'reading' | 'reading_passage_1' | 'reading_passage_2' | 'reading_passage_3' | 'listening' | 'writing' | 'writing_task_1' | 'writing_task_2';
+type ReadingCoverImage = { filename: string; label: string; url: string };
 
 export default function AdminTestsPage() {
   const navigate = useNavigate();
@@ -59,10 +60,35 @@ export default function AdminTestsPage() {
   const [isPublished, setIsPublished] = useState(false);
   const [isRecentlyAsked, setIsRecentlyAsked] = useState(false);
   const [askedDate, setAskedDate] = useState('');
+  const [reportedCountry, setReportedCountry] = useState('');
+  const [reportedPassageNumber, setReportedPassageNumber] = useState('');
+  const [recentCoverImageUrl, setRecentCoverImageUrl] = useState('');
+  const [recentCoverImages, setRecentCoverImages] = useState<ReadingCoverImage[]>([]);
+  const [coverSearch, setCoverSearch] = useState('');
+  const [isFrequentlyReported, setIsFrequentlyReported] = useState(false);
   const [duration, setDuration] = useState(60);
   const [sectionTemplate, setSectionTemplate] = useState<SectionTemplate>('full_mock');
   const [submitting, setSubmitting] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
+
+  useEffect(() => {
+    if (!isModalOpen || !isRecentlyAsked) return;
+    const controller = new AbortController();
+    fetch('/images/recently-asked/reading/manifest.json', { cache: 'no-store', signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Cover manifest request failed (${response.status})`);
+        return response.json();
+      })
+      .then((manifest: ReadingCoverImage[]) => setRecentCoverImages(Array.isArray(manifest) ? manifest : []))
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name !== 'AbortError') console.error('Could not load reading cover images:', error);
+      });
+    return () => controller.abort();
+  }, [isModalOpen, isRecentlyAsked]);
+
+  const filteredRecentCoverImages = recentCoverImages.filter((cover) =>
+    `${cover.filename} ${cover.label}`.toLowerCase().includes(coverSearch.trim().toLowerCase()),
+  );
   const pageMode = searchParams.get('mode') === 'practice' || searchParams.get('create') === 'practice'
     ? 'practice'
     : 'mock';
@@ -167,6 +193,10 @@ export default function AdminTestsPage() {
     setIsPublished(false);
     setIsRecentlyAsked(false);
     setAskedDate('');
+    setReportedCountry('');
+    setReportedPassageNumber('');
+    setRecentCoverImageUrl('');
+    setIsFrequentlyReported(false);
     setSectionTemplate(template);
     setDuration(getDefaultDurationForTemplate(template));
     setIsModalOpen(true);
@@ -202,6 +232,10 @@ export default function AdminTestsPage() {
     let parsedStars = 4;
     let parsedRecentlyAsked = false;
     let parsedAskedDate = '';
+    let parsedReportedCountry = '';
+    let parsedReportedPassageNumber = '';
+    let parsedRecentCoverImageUrl = '';
+    let parsedFrequentlyReported = false;
 
     try {
       if (parsedDesc.trim().startsWith('{')) {
@@ -227,6 +261,10 @@ export default function AdminTestsPage() {
         if (parsed.asked_date) {
           parsedAskedDate = String(parsed.asked_date);
         }
+        parsedReportedCountry = String(parsed.reported_country || parsed.country || '');
+        parsedReportedPassageNumber = String(parsed.passage_number || parsed.passageNumber || '');
+        parsedRecentCoverImageUrl = String(parsed.cover_image_url || '');
+        parsedFrequentlyReported = Boolean(parsed.is_frequently_reported);
       }
     } catch (e) {}
 
@@ -256,6 +294,10 @@ export default function AdminTestsPage() {
     setStarRating(parsedStars);
     setIsRecentlyAsked(parsedRecentlyAsked);
     setAskedDate(parsedAskedDate);
+    setReportedCountry(parsedReportedCountry);
+    setReportedPassageNumber(parsedReportedPassageNumber);
+    setRecentCoverImageUrl(parsedRecentCoverImageUrl);
+    setIsFrequentlyReported(parsedFrequentlyReported);
     
     setIsDemo(test.is_demo);
     setIsPublished(test.is_published);
@@ -284,7 +326,14 @@ export default function AdminTestsPage() {
       const finalDescription = (isWritingTask1 || isWritingTask2 || isReadingPractice || isRecentlyAsked)
         ? JSON.stringify({
             ...baseDescObj,
-            ...(isRecentlyAsked ? { is_recently_asked: true, asked_date: askedDate || '' } : {}),
+            ...(isRecentlyAsked ? {
+              is_recently_asked: true,
+              asked_date: askedDate || '',
+              reported_country: reportedCountry.trim(),
+              passage_number: reportedPassageNumber ? Number(reportedPassageNumber) : null,
+              cover_image_url: recentCoverImageUrl,
+              is_frequently_reported: isFrequentlyReported,
+            } : {}),
           })
         : description;
 
@@ -963,17 +1012,87 @@ export default function AdminTestsPage() {
                       </label>
 
                       {isRecentlyAsked && (
-                        <div className="pl-8">
-                          <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider mb-1.5">
-                            Exam / Asked Date
-                          </label>
-                          <input
-                            type="date"
-                            value={askedDate}
-                            onChange={(e) => setAskedDate(e.target.value)}
-                            required={isRecentlyAsked}
-                            className="w-full sm:w-56 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-semibold text-[#05162E] focus:border-[#1E3A6E] focus:outline-none"
-                          />
+                        <div className="space-y-4 pl-8">
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider">
+                              Reported Exam Date
+                              <input
+                                type="date"
+                                value={askedDate}
+                                onChange={(e) => setAskedDate(e.target.value)}
+                                required={isRecentlyAsked}
+                                className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-semibold normal-case tracking-normal text-[#05162E] focus:border-[#1E3A6E] focus:outline-none"
+                              />
+                            </label>
+                            <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider">
+                              Reported Country
+                              <input
+                                type="text"
+                                value={reportedCountry}
+                                onChange={(e) => setReportedCountry(e.target.value)}
+                                placeholder="e.g. Nepal"
+                                className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-semibold normal-case tracking-normal text-[#05162E] placeholder:font-normal placeholder:text-slate-400 focus:border-[#1E3A6E] focus:outline-none"
+                              />
+                            </label>
+                            <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider">
+                              Reading Passage
+                              <select
+                                value={reportedPassageNumber}
+                                onChange={(e) => setReportedPassageNumber(e.target.value)}
+                                className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-semibold normal-case tracking-normal text-[#05162E] focus:border-[#1E3A6E] focus:outline-none"
+                              >
+                                <option value="">Auto-detect from test</option>
+                                <option value="1">Passage 1</option>
+                                <option value="2">Passage 2</option>
+                                <option value="3">Passage 3</option>
+                              </select>
+                            </label>
+                            <label className="flex items-center gap-2 self-end rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-[12px] font-bold text-[#05162E]">
+                              <input type="checkbox" checked={isFrequentlyReported} onChange={(e) => setIsFrequentlyReported(e.target.checked)} className="h-4 w-4 rounded accent-[#EE8B18]" />
+                              Frequently reported
+                            </label>
+                          </div>
+
+                          <div className="rounded-xl border border-[#D4E2F2] bg-white p-3">
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A6E]">Passage Cover Image</p>
+                                <p className="mt-0.5 text-[11px] text-slate-500">Choose an illustration from the Recently Asked Reading image folder.</p>
+                              </div>
+                              {recentCoverImageUrl && <button type="button" onClick={() => setRecentCoverImageUrl('')} className="text-[11px] font-bold text-rose-600 hover:underline">Remove cover</button>}
+                            </div>
+                            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                              <p className="text-[11px] font-bold text-slate-600">{recentCoverImages.length} cover {recentCoverImages.length === 1 ? 'image' : 'images'} available</p>
+                              <input
+                                type="search"
+                                value={coverSearch}
+                                onChange={(event) => setCoverSearch(event.target.value)}
+                                placeholder="Search cover images..."
+                                aria-label="Search cover images"
+                                className="min-h-9 w-full rounded-lg border border-slate-200 px-3 text-[12px] font-medium outline-none focus:border-[#1E3A6E] sm:w-64"
+                              />
+                            </div>
+                            <div className="max-h-[300px] overflow-y-auto overscroll-contain pr-1">
+                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                              {filteredRecentCoverImages.map((cover) => (
+                                <button
+                                  key={cover.filename}
+                                  type="button"
+                                  onClick={() => setRecentCoverImageUrl(cover.url)}
+                                  aria-pressed={recentCoverImageUrl === cover.url}
+                                  className={`overflow-hidden rounded-lg border text-left transition-colors ${recentCoverImageUrl === cover.url ? 'border-[#1E3A6E] ring-2 ring-[#1E3A6E]/20' : 'border-slate-200 hover:border-slate-400'}`}
+                                >
+                                  <img src={cover.url} alt="" className="aspect-[3.2/1] w-full object-cover" loading="lazy" />
+                                  <span className="block truncate px-2 py-1.5 text-[10px] font-bold text-slate-700" title={cover.filename}>{cover.label}</span>
+                                </button>
+                              ))}
+                              </div>
+                              {filteredRecentCoverImages.length === 0 && <p className="py-8 text-center text-xs font-medium text-slate-500">No cover images match that search.</p>}
+                            </div>
+                            {recentCoverImageUrl && <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
+                              <img src={recentCoverImageUrl} alt="Selected reading passage cover preview" className="aspect-[3.2/1] w-full object-cover" />
+                            </div>}
+                          </div>
                         </div>
                       )}
                     </div>

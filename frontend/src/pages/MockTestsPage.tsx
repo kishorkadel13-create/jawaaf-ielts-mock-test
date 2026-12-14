@@ -6,6 +6,7 @@ import StudentSidebar from '../components/StudentSidebar';
 import WritingTask1Practice from '../components/WritingTask1Practice';
 import WritingTask2Practice from '../components/WritingTask2Practice';
 import ReadingPracticeList from '../components/ReadingPracticeList';
+import RecentlyAskedReadingLibrary from '../components/RecentlyAskedReadingLibrary';
 import MobileBottomNav from '../components/MobileBottomNav';
 import NotificationBell from '../components/NotificationBell';
 import { assets } from '../config/assets';
@@ -207,6 +208,7 @@ export default function MockTestsPage() {
 
   const [completedTestIds, setCompletedTestIds] = useState<Set<string>>(new Set(cachedLibrary?.completedIds || []));
   const [activeAttemptsByTestId, setActiveAttemptsByTestId] = useState<Map<string, string>>(new Map());
+  const [completedAttemptsByTestId, setCompletedAttemptsByTestId] = useState<Record<string, { id: string; correct_count?: number; submitted_at?: string }>>({});
 
   // Mobile detection for warning banner (does NOT block access)
   const [isMobileDevice, setIsMobileDevice] = useState(false);
@@ -256,12 +258,21 @@ export default function MockTestsPage() {
         const attemptIds = new Set(completedIds);
         setCompletedTestIds(attemptIds as Set<string>);
         const activeAttempts = new Map<string, string>();
+        const completedAttempts: Record<string, { id: string; correct_count?: number; submitted_at?: string }> = {};
         attempts.forEach((attempt: any) => {
           if (attempt.status === 'progress' && attempt.mock_test_id && attempt.id && !activeAttempts.has(attempt.mock_test_id)) {
             activeAttempts.set(attempt.mock_test_id, attempt.id);
           }
+          if (attempt.status === 'completed' && attempt.mock_test_id && attempt.id && !completedAttempts[attempt.mock_test_id]) {
+            completedAttempts[attempt.mock_test_id] = {
+              id: attempt.id,
+              correct_count: Number.isFinite(Number(attempt.correct_count)) ? Number(attempt.correct_count) : undefined,
+              submitted_at: attempt.submitted_at,
+            };
+          }
         });
         setActiveAttemptsByTestId(activeAttempts);
+        setCompletedAttemptsByTestId(completedAttempts);
         writeTestLibraryCache(testsRes.data || [], completedIds);
 
         setLoading(false);
@@ -910,10 +921,10 @@ export default function MockTestsPage() {
             {activeTab === 'practice' && practiceType === 'reading' ? (
               <button
                 type="button"
-                onClick={() => setPracticeType(null)}
+              onClick={() => setPracticeType(null)}
                 className="hidden sm:flex items-center gap-2 text-[14px] font-bold text-[#05162E] hover:text-[#2259D8] transition-colors"
               >
-                <ArrowLeft className="h-4 w-4" /> Back to Reading Practice
+              <ArrowLeft className="h-4 w-4" /> {isRecentMode ? 'Back to Recently Asked Questions' : 'Back to Reading Practice'}
               </button>
             ) : activeTab === 'practice' && practiceType === 'writing' && !writingPracticeType ? (
               <button
@@ -977,7 +988,7 @@ export default function MockTestsPage() {
 
         <div
           className={`w-full ${activeTab === 'practice' && practiceType === 'reading' ? 'min-h-[calc(100dvh-80px)] overflow-visible bg-no-repeat px-4 pb-28 pt-4 sm:px-6 lg:pb-8 xl:px-8 xl:py-4' : 'p-4 md:p-5 xl:p-6'} ${activeTab === 'practice' && (!practiceType || (practiceType === 'writing' && !writingPracticeType)) ? 'overflow-visible' : ''}`}
-          style={activeTab === 'practice' && practiceType === 'reading' ? {
+          style={activeTab === 'practice' && practiceType === 'reading' && !isRecentMode ? {
             backgroundImage: `url('${readingAssets.background}')`,
             backgroundPosition: 'bottom center',
             backgroundSize: '100% auto',
@@ -1165,7 +1176,16 @@ export default function MockTestsPage() {
               </div>
             </div>
           ) : activeTab === 'practice' && practiceType === 'reading' ? (
-            readingPracticeListType ? (
+            isRecentMode ? (
+              <RecentlyAskedReadingLibrary
+                tests={practiceTests.filter((test) => getRecentlyAskedMeta(test).isRecentlyAsked && (test.sections?.[0]?.type || 'reading') === 'reading')}
+                profileId={profile?.id}
+                completedAttemptsByTestId={completedAttemptsByTestId}
+                activeAttemptsByTestId={activeAttemptsByTestId}
+                startingTestId={startingTestId}
+                onStartTest={handleStartTest}
+              />
+            ) : readingPracticeListType ? (
               <ReadingPracticeList
                 category={readingPracticeListType}
                 cards={readingPracticeCards}

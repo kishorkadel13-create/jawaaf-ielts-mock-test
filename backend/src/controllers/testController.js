@@ -38,7 +38,8 @@ export const getTests = async (req, res) => {
         const { data: groupList, error: groupError } = await supabaseAdmin
           .from('question_groups')
           .select('id, section_id, title, instruction, order_no')
-          .in('section_id', sectionIds);
+          .in('section_id', sectionIds)
+          .order('order_no', { ascending: true });
 
         if (groupError) throw groupError;
         groups = groupList || [];
@@ -48,7 +49,8 @@ export const getTests = async (req, res) => {
           const { data: questionList, error: questionError } = await supabaseAdmin
             .from('questions')
             .select('id, group_id, question_number, question_text, question_type, extra_data_json')
-            .in('group_id', groupIds);
+            .in('group_id', groupIds)
+            .order('question_number', { ascending: true });
 
           if (questionError) throw questionError;
           questions = questionList || [];

@@ -1,9 +1,27 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { createReadingCoverManifest, watchReadingCoverDirectory } from './scripts/generate-reading-cover-manifest.mjs'
+
+const readingCoverManifestPlugin = () => {
+  let coverWatcher;
+  return {
+    name: 'jawaaf-reading-cover-manifest',
+    // Runs for `vite build` as well as `npm run build`, before Vite copies public assets.
+    async configResolved() {
+      await createReadingCoverManifest();
+    },
+    configureServer(server) {
+      watchReadingCoverDirectory(() => {
+        server.ws.send({ type: 'full-reload' });
+      }).then((watcher) => { coverWatcher = watcher; });
+      server.httpServer?.once('close', () => coverWatcher?.close());
+    },
+  };
+};
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), readingCoverManifestPlugin()],
   server: {
     headers: {
       'Permissions-Policy': 'display-capture=(), picture-in-picture=(self "https://drive.google.com"), fullscreen=(self "https://drive.google.com")',
