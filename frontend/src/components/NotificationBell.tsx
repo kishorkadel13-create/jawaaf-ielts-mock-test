@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { api } from '../services/api';
+import { supabase } from '../services/supabase';
+import { useAuthStore } from '../store/authStore';
 
 type NotificationItem = {
   id: string;
@@ -41,6 +43,7 @@ export default function NotificationBell({
   badgeClassName = 'absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ef5f55] px-1 text-[10px] font-black text-white',
   fallbackCount = 0
 }: NotificationBellProps) {
+  const { profile, isAuthenticated } = useAuthStore();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -64,8 +67,12 @@ export default function NotificationBell({
   useEffect(() => {
     loadNotifications();
     const intervalId = window.setInterval(loadNotifications, 60000);
-    return () => window.clearInterval(intervalId);
-  }, [loadNotifications]);
+    if (!isAuthenticated || !profile?.id) return () => window.clearInterval(intervalId);
+    const channel = supabase.channel(`notification-bell-${profile.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, () => { void loadNotifications(); })
+      .subscribe(status => { if (status === 'SUBSCRIBED') void loadNotifications(); });
+    return () => { window.clearInterval(intervalId); supabase.removeChannel(channel); };
+  }, [loadNotifications, isAuthenticated, profile?.id]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

@@ -4,12 +4,14 @@ import { useAuthStore } from '../../store/authStore';
 import { useExamStore } from '../../store/examStore';
 import { api } from '../../services/api';
 import { supabase } from '../../services/supabase';
+import { getSupportNotificationSoundEnabled, playSupportNotificationSound, setSupportNotificationSoundEnabled } from '../../utils/supportNotificationSound';
 import './HootyAssistant.css';
 
 const HootyPanel = lazy(() => import('./HootyPanel'));
 const MASCOT_URL = '/images/mascot/hooty-chatbot.png';
 const INTRO_COMPLETED_KEY = 'jawaaf_hooty_intro_completed';
 const INTRO_INVITATION = 'Need help? 👋';
+const INSTRUCTOR_REPLY = 'Your instructor has replied!';
 const ASSEMBLY_LAYER_PATHS = [
   ['body', '/images/mascot/hooty/body.png'],
   ['head', '/images/mascot/hooty/head.png'],
@@ -29,7 +31,7 @@ const markSessionKey = (key: string) => {
 };
 
 export default function HootyAssistant() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { profile, isAuthenticated } = useAuthStore();
   const isExamActive = useExamStore(state => state.isActive && !state.isFinished);
   const [panelMounted, setPanelMounted] = useState(false);
@@ -45,10 +47,15 @@ export default function HootyAssistant() {
   const [bubble, setBubble] = useState<string | null>(motionInitiallyReduced && !introWasCompleted ? INTRO_INVITATION : null);
   const [bubbleLeaving, setBubbleLeaving] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationConversationId, setNotificationConversationId] = useState<string|null>(null);
   const [reducedMotion, setReducedMotion] = useState(motionInitiallyReduced);
   const [movementPaused, setMovementPaused] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(getSupportNotificationSoundEnabled);
   const lastAttentionRef = useRef<AnimationState | null>(null);
   const seenNotificationIds = useRef(new Set<string>());
+  const queuedReplyRef = useRef(false);
+  const wasSuppressedRef = useRef(false);
+  const handledDeepLinkRef = useRef<string | null>(null);
   const panelTimerRef = useRef<number | null>(null);
   const bubbleTimerRef = useRef<number | null>(null);
   const bubbleExitTimerRef = useRef<number | null>(null);
@@ -58,13 +65,52 @@ export default function HootyAssistant() {
   const staffOnly = ['admin', 'super_admin', 'teacher'].includes(profile?.role || '');
   const unavailable = hiddenRoute || activeExam || staffOnly;
 
+  const refreshStudentUnread = useCallback(async () => {
+    if (!isAuthenticated || profile?.role !== 'student') return 0;
+    try {
+      const {data}=await api.get('/hooty/unread-count');
+      const count=Number(data?.data?.unread_messages||0);
+      setUnreadCount(count);
+      return count;
+    } catch { return 0; }
+  }, [isAuthenticated,profile?.role]);
+
+  useEffect(() => {
+    if (unavailable) {
+      wasSuppressedRef.current = true;
+      return;
+    }
+    if (!wasSuppressedRef.current || !isAuthenticated || profile?.role !== 'student') return;
+    wasSuppressedRef.current = false;
+    void refreshStudentUnread().then(async count => {
+      if (count <= 0) return;
+      try {
+        const {data} = await api.get('/hooty/conversations',{params:{limit:100,filter:'unread'}});
+        const unread=(data?.data||[]).filter((item:{unread_count?:number})=>Number(item.unread_count)>0);
+        setNotificationConversationId(unread.length===1?unread[0].id:null);
+      } catch { /* The unread badge remains authoritative even if summary loading fails. */ }
+      if(panelVisible||!pageVisible)return;
+      if(!introComplete){queuedReplyRef.current=true;return;}
+      setBubbleLeaving(false);
+      setAnimation(reducedMotion?'idle':'notification');
+      if(animationTimerRef.current!==null)window.clearTimeout(animationTimerRef.current);
+      animationTimerRef.current=window.setTimeout(()=>{setAnimation('idle');setBubble(INSTRUCTOR_REPLY);},reducedMotion?0:1800);
+    });
+  },[unavailable,isAuthenticated,profile?.role,refreshStudentUnread,panelVisible,pageVisible,introComplete,reducedMotion]);
+
   const finishIntroduction = useCallback(() => {
     if (introComplete) return;
     markSessionKey(INTRO_COMPLETED_KEY);
     setIntroComplete(true);
-    setAnimation('idle');
-    setBubble(current => current === 'Your instructor has replied!' ? current : INTRO_INVITATION);
-  }, [introComplete]);
+    const hasReply=queuedReplyRef.current;
+    queuedReplyRef.current=false;
+    setAnimation(hasReply?'notification':'idle');
+    if(hasReply){
+      setBubble(null);
+      if(animationTimerRef.current!==null)window.clearTimeout(animationTimerRef.current);
+      animationTimerRef.current=window.setTimeout(()=>{setAnimation('idle');setBubble(INSTRUCTOR_REPLY);},reducedMotion?0:1800);
+    }else setBubble(current => current === INSTRUCTOR_REPLY ? current : INTRO_INVITATION);
+  }, [introComplete,reducedMotion]);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -147,45 +193,50 @@ export default function HootyAssistant() {
       return undefined;
     }
 
-    let live = true;
-    const refreshUnread = () => api.get('/notifications', { params: { limit: 1 } })
-      .then(({ data }) => { if (live) setUnreadCount(Number(data?.unread_count || 0)); })
-      .catch(() => undefined);
+    const refreshUnread = () => { void refreshStudentUnread(); };
     refreshUnread();
     const refreshTimer = window.setInterval(refreshUnread, 60000);
+
+    const replyDelay = (conversationId:string) => {
+      setNotificationConversationId(null);
+      window.setTimeout(async()=>{
+        try{
+          const {data}=await api.get('/hooty/conversations',{params:{limit:100,filter:'unread'}});
+          const unread=(data?.data||[]).filter((item:{id?:string;unread_count?:number})=>Number(item.unread_count)>0);
+          setNotificationConversationId(unread.length===1?unread[0].id:null);
+        }catch{ /* Opening Hooty still prioritizes the instructor tab from unreadCount. */ }
+      },250);
+      playSupportNotificationSound();
+      if(!introComplete){queuedReplyRef.current=true;return;}
+      if(panelVisible||!pageVisible)return;
+      setBubbleLeaving(false);
+      if(animationTimerRef.current!==null)window.clearTimeout(animationTimerRef.current);
+      setAnimation('notification');
+      animationTimerRef.current=window.setTimeout(()=>{setAnimation('idle');setBubble(INSTRUCTOR_REPLY);},reducedMotion?0:1800);
+    };
 
     const channel = supabase
       .channel(`hooty-notifications-${profile.id}`)
       .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}`
+        event: 'INSERT', schema: 'public', table: 'support_messages'
       }, payload => {
-        const notification = payload.new as { id?: string; type?: string; title?: string };
-        if (!notification?.id || seenNotificationIds.current.has(notification.id)) return;
-        seenNotificationIds.current.add(notification.id);
-        setUnreadCount(count => count + 1);
-        if (notification.type === 'support_message' && /instructor replied/i.test(notification.title || '')) {
-          if (!panelVisible) {
-            setBubble('Your instructor has replied!');
-            setBubbleLeaving(false);
-            if (pageVisible && introComplete) {
-              setAnimation('notification');
-              if (animationTimerRef.current !== null) window.clearTimeout(animationTimerRef.current);
-              animationTimerRef.current = window.setTimeout(() => setAnimation('idle'), reducedMotion ? 0 : 1800);
-            }
-          }
-        }
+        const message=payload.new as {id?:string;conversation_id?:string;sender_id?:string;sender_role?:string};
+        if(!message?.id||!message.conversation_id||message.sender_id===profile.id||!['teacher','admin','super_admin'].includes(message.sender_role||'')||seenNotificationIds.current.has(message.id))return;
+        seenNotificationIds.current.add(message.id);
+        refreshUnread();
+        replyDelay(message.conversation_id);
       })
       .on('postgres_changes', {
-        event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}`
+        event: '*', schema: 'public', table: 'support_conversation_reads', filter: `user_id=eq.${profile.id}`
       }, refreshUnread)
-      .subscribe();
+      .on('postgres_changes', {event:'INSERT',schema:'public',table:'notifications',filter:`user_id=eq.${profile.id}`},refreshUnread)
+      .subscribe(status=>{if(status==='SUBSCRIBED')refreshUnread();});
 
     return () => {
-      live = false;
       window.clearInterval(refreshTimer);
       supabase.removeChannel(channel);
     };
-  }, [isAuthenticated, profile?.id, profile?.role, unavailable, panelVisible, pageVisible, reducedMotion, introComplete]);
+  }, [isAuthenticated, profile?.id, profile?.role, unavailable, panelVisible, pageVisible, reducedMotion, introComplete,refreshStudentUnread]);
 
   useEffect(() => {
     if (!introComplete || unavailable || panelVisible || !pageVisible || reducedMotion || movementPaused || animation !== 'idle') return undefined;
@@ -231,8 +282,9 @@ export default function HootyAssistant() {
     }, reducedMotion ? 0 : 260);
   }, [reducedMotion]);
 
-  const togglePanel = () => {
+  const togglePanel = useCallback((conversationId: string | null = notificationConversationId) => {
     dismissBubble();
+    if(conversationId)setNotificationConversationId(conversationId);
     if (!introComplete) {
       markSessionKey(INTRO_COMPLETED_KEY);
       setIntroComplete(true);
@@ -248,7 +300,16 @@ export default function HootyAssistant() {
     window.requestAnimationFrame(() => setPanelVisible(true));
     if (animationTimerRef.current !== null) window.clearTimeout(animationTimerRef.current);
     animationTimerRef.current = window.setTimeout(() => setAnimation('chat-open'), reducedMotion ? 0 : 480);
-  };
+  }, [dismissBubble, introComplete, notificationConversationId, panelVisible, reducedMotion, closePanel]);
+
+  useEffect(() => {
+    if (profile?.role !== 'student' || unavailable) return;
+    const conversationId = new URLSearchParams(search).get('supportConversation');
+    if (!conversationId || handledDeepLinkRef.current === conversationId) return;
+    handledDeepLinkRef.current = conversationId;
+    setNotificationConversationId(conversationId);
+    togglePanel(conversationId);
+  }, [search, profile?.role, unavailable, togglePanel]);
 
   const completeAnimation = (event: AnimationEvent<HTMLElement>) => {
     // Layer animations bubble to the mascot wrapper. Only the element whose
@@ -274,12 +335,12 @@ export default function HootyAssistant() {
   const imageAnimation = animation === 'idle' && panelVisible ? 'chat-open' : animation;
 
   return <>
-    {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} /></Suspense>}
+    {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{setSupportNotificationSoundEnabled(!soundEnabled);setSoundEnabled(!soundEnabled);}} /></Suspense>}
     <div className="hooty-launcher fixed z-[90]">
       {!panelVisible && (bubble || introComplete) && <div key={bubble || 'compact'} className={`hooty-speech-bubble ${bubble ? 'is-invitation' : 'is-compact'} ${bubbleLeaving?'is-leaving':''}`} role="status" aria-live="polite">
-        <button type="button" className="hooty-invitation-cta" onClick={togglePanel}>
-          <span className="hooty-bubble-copy">{bubble ? bubble : <>Ask Hooty <span aria-hidden="true">→</span></>}{bubble === INTRO_INVITATION && <span className="hooty-bubble-subtitle">Have any IELTS questions?</span>}</span>
-          {bubble && <span className="hooty-bubble-action">Ask Hooty <span aria-hidden="true">→</span></span>}
+        <button type="button" className="hooty-invitation-cta" onClick={()=>togglePanel(bubble===INSTRUCTOR_REPLY?notificationConversationId:null)}>
+          <span className="hooty-bubble-copy">{bubble === INSTRUCTOR_REPLY && unreadCount>1 ? `You have ${unreadCount} new replies!` : bubble ? bubble : <>Ask Hooty <span aria-hidden="true">→</span></>}{bubble === INTRO_INVITATION && <span className="hooty-bubble-subtitle">Have any IELTS questions?</span>}{bubble===INSTRUCTOR_REPLY&&<span className="hooty-bubble-subtitle">You have a new response to your question.</span>}</span>
+          {bubble && <span className="hooty-bubble-action">{bubble===INSTRUCTOR_REPLY?(unreadCount>1?'View Messages':'View Reply'):'Ask Hooty'} <span aria-hidden="true">→</span></span>}
         </button>
         {bubble && <button type="button" className="hooty-message-dismiss" onClick={dismissBubble} aria-label="Dismiss Hooty message">×</button>}
       </div>}
@@ -295,7 +356,7 @@ export default function HootyAssistant() {
         onMouseLeave={() => { if (animation === 'hover') setAnimation('idle'); }}
         onFocus={() => { if (animation === 'idle') { setAnimation('hover'); if (!bubble) setBubble(INTRO_INVITATION); } }}
         onBlur={() => { if (animation === 'hover') setAnimation('idle'); }}
-        onClick={togglePanel}
+        onClick={() => togglePanel()}
       >
         <span className={`hooty-animation-wrapper hooty-${imageAnimation} ${movementPaused?'hooty-paused':''}`} onAnimationEnd={completeAnimation}>
           {animation === 'assembling' && assemblyLayersReady ? <span className="hooty-assembly-canvas" aria-hidden="true">
@@ -303,7 +364,7 @@ export default function HootyAssistant() {
             <img src={MASCOT_URL} alt="" className="hooty-complete-image hooty-assembly-reveal" onAnimationEnd={completeAnimation} draggable={false} />
           </span> : <img src={MASCOT_URL} alt="Hooty, your Jawaaf IELTS helper" className={`hooty-mascot-image ${animation === 'preloading' ? 'hooty-image-preloading' : ''} ${animation === 'assembling' ? 'hooty-fallback-assembly' : ''}`} onAnimationEnd={completeAnimation} draggable={false} />}
         </span>
-        {unreadCount > 0 && <span className="hooty-unread-badge" aria-label={`${unreadCount} unread notifications`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+        {unreadCount > 0 && <span className="hooty-unread-badge" aria-label={`${unreadCount} unread messages`}>{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
     </div>
   </>;

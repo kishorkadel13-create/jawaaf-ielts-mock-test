@@ -27,6 +27,7 @@ import {
   Users
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { supabase } from '../../services/supabase';
 import NotificationBell from '../../components/NotificationBell';
 import { useAuthStore } from '../../store/authStore';
 import JawaafLogo from '../../components/JawaafLogo';
@@ -232,7 +233,26 @@ const submissionMatches = (submission: Submission, query: string) => {
 
 const TeacherNav = ({ active, onSelect }: { active: TeacherView; onSelect: (view: TeacherView) => void }) => {
   const navigate = useNavigate();
-  const { logout } = useAuthStore();
+  const { logout, profile } = useAuthStore();
+  const [supportUnread, setSupportUnread] = useState(0);
+
+  useEffect(() => {
+    if (!profile?.id) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const { data } = await api.get('/hooty/unread-count');
+        if (active) setSupportUnread(Number(data?.data?.unread_messages || 0));
+      } catch { /* The main dashboard can still be used while support is unavailable. */ }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 60000);
+    const channel = supabase.channel(`teacher-support-badge-${profile.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, () => { void refresh(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_conversation_reads' }, () => { void refresh(); })
+      .subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
+    return () => { active = false; window.clearInterval(timer); supabase.removeChannel(channel); };
+  }, [profile?.id]);
 
   const handleSelect = (view: TeacherView) => {
     onSelect(view);
@@ -261,7 +281,7 @@ const TeacherNav = ({ active, onSelect }: { active: TeacherView; onSelect: (view
       </div>
 
       <nav className="grid flex-1 content-start gap-2 px-5">
-        <button type="button" onClick={() => navigate('/teacher/messages')} className="flex items-center gap-4 rounded-xl px-5 py-3.5 text-left text-[15px] font-bold text-white/70 transition-colors hover:bg-[#ef5f55] hover:text-white"><MessageCircle className="h-5 w-5" />Student Messages</button>
+        <button type="button" onClick={() => navigate('/teacher/messages')} className="flex items-center gap-4 rounded-xl px-5 py-3.5 text-left text-[15px] font-bold text-white/70 transition-colors hover:bg-[#ef5f55] hover:text-white"><MessageCircle className="h-5 w-5" />Student Messages{supportUnread>0&&<span className="ml-auto rounded-full bg-[#ef5f55] px-2 py-0.5 text-xs font-black text-white">{supportUnread>99?'99+':supportUnread}</span>}</button>
         {items.map(item => {
           const Icon = item.icon;
           return (
