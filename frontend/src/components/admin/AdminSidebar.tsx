@@ -13,6 +13,7 @@ import {
   Monitor,
   Megaphone,
   BadgeCheck,
+  Sparkles,
   Zap,
   X
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import JawaafLogo from '../JawaafLogo';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports';
+type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'recent-questions' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -109,8 +110,11 @@ export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = fa
         <Link to="/admin/tests?mode=mock" onClick={onClose} className={getLinkClass('mock-tests')}>
           <BookOpen className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Mock Tests</span>
         </Link>
-        <Link to="/admin/tests?mode=practice" onClick={onClose} className={getLinkClass('practice-tests')}>
+        <Link to="/admin/practice-tests" onClick={onClose} className={getLinkClass('practice-tests')}>
           <Target className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Practice Tests</span>
+        </Link>
+        <Link to="/admin/recently-asked-questions" onClick={onClose} className={getLinkClass('recent-questions')}>
+          <Sparkles className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Recently Asked Questions</span>
         </Link>
         <Link to="/admin/reading-mastery" onClick={onClose} className={getLinkClass('reading-mastery')}>
           <Zap className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Reading Mastery</span>

@@ -283,7 +283,32 @@ export const createTest = async (req, res) => {
 export const updateTest = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, is_demo, is_published, duration } = req.body;
+    const { title, description, is_demo, is_published, duration, section_template } = req.body;
+
+    const editablePracticeTemplates = {
+      reading: { type: 'reading', title: 'Reading Practice' },
+      reading_passage_1: { type: 'reading', title: 'Reading Passage 1 Practice' },
+      reading_passage_2: { type: 'reading', title: 'Reading Passage 2 Practice' },
+      reading_passage_3: { type: 'reading', title: 'Reading Passage 3 Practice' },
+      listening: { type: 'listening', title: 'Listening Practice' },
+      writing: { type: 'writing', title: 'Writing Practice' },
+      writing_task_1: { type: 'writing', title: 'Writing Task 1 Practice' },
+      writing_task_2: { type: 'writing', title: 'Writing Task 2 Practice' },
+    };
+    let categorySection = null;
+    if (section_template && editablePracticeTemplates[section_template]) {
+      const { data: existingSections, error: existingSectionsError } = await supabaseAdmin
+        .from('test_sections')
+        .select('id, type')
+        .eq('mock_test_id', id)
+        .order('order_no', { ascending: true });
+      if (existingSectionsError) throw existingSectionsError;
+      const requestedTemplate = editablePracticeTemplates[section_template];
+      if (!existingSections || existingSections.length !== 1 || existingSections[0].type !== requestedTemplate.type) {
+        return res.status(400).json({ error: 'InvalidCategoryChange', message: 'The category must match this test’s existing section type.' });
+      }
+      categorySection = { id: existingSections[0].id, ...requestedTemplate };
+    }
 
     const { data: test, error } = await supabaseAdmin
       .from('mock_tests')
@@ -293,6 +318,14 @@ export const updateTest = async (req, res) => {
       .single();
 
     if (error) throw error;
+
+    if (categorySection) {
+      const { error: categoryUpdateError } = await supabaseAdmin
+        .from('test_sections')
+        .update({ title: categorySection.title, duration: Number(duration) })
+        .eq('id', categorySection.id);
+      if (categoryUpdateError) throw categoryUpdateError;
+    }
 
     const { data: sections, error: sectionError } = await supabaseAdmin
       .from('test_sections')

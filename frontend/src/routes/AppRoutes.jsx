@@ -369,6 +369,22 @@ export default function AppRoutes() {
           </ProtectedRoute>
         } 
       />
+      <Route
+        path="/admin/practice-tests/*"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminTestsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/recently-asked-questions/*"
+        element={
+          <ProtectedRoute adminOnly={true}>
+            <AdminTestsPage />
+          </ProtectedRoute>
+        }
+      />
       <Route 
         path="/admin/tests/:id" 
         element={

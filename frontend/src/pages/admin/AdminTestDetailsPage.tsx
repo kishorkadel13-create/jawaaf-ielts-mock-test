@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../services/api';
 import { supabase } from '../../services/supabase';
@@ -41,6 +41,9 @@ const getQuestionTextForDisplay = (question: any) => {
 
 export default function AdminTestDetailsPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedReturnTo = searchParams.get('from') || '';
+  const returnTo = requestedReturnTo.startsWith('/admin/') && !requestedReturnTo.startsWith('//') ? requestedReturnTo : '/admin/tests';
   const [test, setTest] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -950,7 +953,7 @@ export default function AdminTestDetailsPage() {
       {/* Top Navigation Bar */}
       <header className="h-[70px] bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 shadow-sm z-10">
         <div className="flex items-center gap-6">
-          <Link to="/admin/tests" className="flex items-center justify-center h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-full transition-colors text-slate-500 hover:text-[#05162E]">
+          <Link to={returnTo} className="flex items-center justify-center h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-full transition-colors text-slate-500 hover:text-[#05162E]">
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div className="h-6 w-px bg-slate-200"></div>

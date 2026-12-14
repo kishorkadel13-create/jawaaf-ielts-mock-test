@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { 
   Award, BookOpen, ShieldCheck, Plus, 
   Trash2, Copy, Edit, ToggleLeft, ToggleRight, Clock, Eye, 
-  EyeOff, ChevronRight, X, PenLine, Grid2X2, Target,
+  EyeOff, ChevronRight, X, PenLine, Grid2X2, Target, Sparkles, Search, Headphones,
   UsersRound, BarChart3, Settings, History, Menu, LogOut
 } from 'lucide-react';
 import JawaafLogo from '../../components/JawaafLogo';
@@ -34,8 +34,51 @@ interface MockTest {
 type SectionTemplate = 'full_mock' | 'reading' | 'reading_passage_1' | 'reading_passage_2' | 'reading_passage_3' | 'listening' | 'writing' | 'writing_task_1' | 'writing_task_2';
 type ReadingCoverImage = { filename: string; label: string; url: string };
 
+const parseTestDescription = (raw: string | null | undefined) => {
+  const description = String(raw || '').trim();
+  if (!description.startsWith('{')) return { text: description, metadata: {} as Record<string, any> };
+  try {
+    const parsed = JSON.parse(description);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { text: typeof parsed.text === 'string' ? parsed.text.trim() : '', metadata: parsed as Record<string, any> };
+    }
+  } catch {
+    const looksLikeBrokenMetadata = /"(?:is_recently_asked|section_template|cover_image_url|star_rating|asked_date)"\s*:/.test(description);
+    if (looksLikeBrokenMetadata) return { text: '', metadata: {} as Record<string, any> };
+  }
+  return { text: description, metadata: {} as Record<string, any> };
+};
+
+const categoryFromTest = (test: MockTest): string => {
+  const { metadata } = parseTestDescription(test.description);
+  const template = metadata.section_template || (test as any).section_template;
+  const validTemplates = ['reading', 'reading_passage_1', 'reading_passage_2', 'reading_passage_3', 'listening', 'writing', 'writing_task_1', 'writing_task_2'];
+  if (validTemplates.includes(template)) return template;
+
+  const sections = test.sections || [];
+  if (sections.length > 1) {
+    const types = new Set(sections.map((section) => section.type));
+    return ['reading', 'listening', 'writing'].every((type) => types.has(type)) ? 'full_mock' : 'unclassified';
+  }
+  if (sections.length !== 1) return 'unclassified';
+  const section = sections[0];
+  const sectionTitle = String(section.title || '').trim();
+  const passageMatch = /^reading passage\s*([1-3])(?:\s|$)/i.exec(sectionTitle);
+  if (section.type === 'reading') return passageMatch ? `reading_passage_${passageMatch[1]}` : 'reading';
+  if (section.type === 'listening') return 'listening';
+  if (section.type === 'writing') {
+    if (/task\s*1/i.test(sectionTitle)) return 'writing_task_1';
+    if (/task\s*2/i.test(sectionTitle)) return 'writing_task_2';
+    return 'writing';
+  }
+  return 'unclassified';
+};
+
+const RECENT_CATEGORY_KEYS = ['reading', 'reading_passage_1', 'reading_passage_2', 'reading_passage_3', 'listening', 'writing', 'writing_task_1', 'writing_task_2'];
+
 export default function AdminTestsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { token, isLoading: authLoading, logout } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tests, setTests] = useState<MockTest[]>([]);
@@ -70,9 +113,19 @@ export default function AdminTestsPage() {
   const [sectionTemplate, setSectionTemplate] = useState<SectionTemplate>('full_mock');
   const [submitting, setSubmitting] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [librarySearch, setLibrarySearch] = useState('');
+  const [testSearch, setTestSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [accessFilter, setAccessFilter] = useState<'all' | 'free' | 'premium'>('all');
+  const [testSort, setTestSort] = useState<'newest' | 'oldest' | 'updated' | 'title_asc' | 'title_desc' | 'reported'>('newest');
+  const [countryFilter, setCountryFilter] = useState('all');
+  const [pageSize, setPageSize] = useState(12);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isCategoryChooserOpen, setIsCategoryChooserOpen] = useState(false);
+  const [chooserTemplate, setChooserTemplate] = useState<SectionTemplate | ''>('');
 
   useEffect(() => {
-    if (!isModalOpen || !isRecentlyAsked) return;
+    if (!isModalOpen || !isRecentlyAsked || !sectionTemplate.startsWith('reading')) return;
     const controller = new AbortController();
     fetch('/images/recently-asked/reading/manifest.json', { cache: 'no-store', signal: controller.signal })
       .then((response) => {
@@ -84,26 +137,34 @@ export default function AdminTestsPage() {
         if (error instanceof Error && error.name !== 'AbortError') console.error('Could not load reading cover images:', error);
       });
     return () => controller.abort();
-  }, [isModalOpen, isRecentlyAsked]);
+  }, [isModalOpen, isRecentlyAsked, sectionTemplate]);
 
   const filteredRecentCoverImages = recentCoverImages.filter((cover) =>
     `${cover.filename} ${cover.label}`.toLowerCase().includes(coverSearch.trim().toLowerCase()),
   );
-  const pageMode = searchParams.get('mode') === 'practice' || searchParams.get('create') === 'practice'
-    ? 'practice'
-    : 'mock';
-
-  const PRACTICE_CATEGORIES = [
-    { key: 'all', label: 'All Practice Tests' },
-    { key: 'reading', label: 'Reading Practice (Full)' },
-    { key: 'reading_passage_1', label: 'Reading Passage 1' },
-    { key: 'reading_passage_2', label: 'Reading Passage 2' },
-    { key: 'reading_passage_3', label: 'Reading Passage 3' },
-    { key: 'listening', label: 'Listening Practice' },
-    { key: 'writing', label: 'Writing Practice (Full)' },
-    { key: 'writing_task_1', label: 'Writing Task 1' },
-    { key: 'writing_task_2', label: 'Writing Task 2' }
-  ];
+  const isRecentlyAskedLibrary = location.pathname.startsWith('/admin/recently-asked-questions');
+  const pageMode = isRecentlyAskedLibrary
+    ? 'recent'
+    : location.pathname.startsWith('/admin/practice-tests') || searchParams.get('mode') === 'practice' || searchParams.get('create') === 'practice'
+      ? 'practice'
+      : 'mock';
+  const routeCategory = (() => {
+    const root = isRecentlyAskedLibrary ? '/admin/recently-asked-questions' : '/admin/practice-tests';
+    const slug = location.pathname.startsWith(root) ? location.pathname.slice(root.length).replace(/^\/+|\/+$/g, '') : '';
+    const pathCategoryMap: Record<string, string> = {
+      'reading/full': 'reading', 'reading/passage-1': 'reading_passage_1',
+      'reading/passage-2': 'reading_passage_2', 'reading/passage-3': 'reading_passage_3',
+      'reading': 'reading', 'listening': 'listening', 'writing/full': 'writing',
+      'writing/task-1': 'writing_task_1', 'writing/task-2': 'writing_task_2',
+      'writing/task1': 'writing_task_1', 'writing/task2': 'writing_task_2',
+      'needs-classification': 'unclassified',
+      'full-mock': 'full_mock',
+    };
+    if (isRecentlyAskedLibrary && slug === 'reading') return 'reading_all';
+    return pathCategoryMap[slug] || searchParams.get('category') || 'all';
+  })();
+  const activeRouteCategory = routeCategory === 'all' ? activeCategory : routeCategory;
+  const isLibraryLanding = (pageMode === 'practice' || pageMode === 'recent') && activeRouteCategory === 'all' && !searchParams.get('create');
 
   const PRACTICE_TEMPLATE_OPTIONS = [
     { key: 'reading' as SectionTemplate, title: 'Reading Practice (Full)', note: 'Shows under Complete Set', icon: BookOpen, durationValue: 60 },
@@ -157,7 +218,7 @@ export default function AdminTestsPage() {
       setLoading(true);
       setFetchError(null);
       const { data } = await api.get('/tests', {
-        params: { _: Date.now() },
+        params: { summary: '1', _: Date.now() },
         headers: { 'Cache-Control': 'no-cache' },
       });
       if (!Array.isArray(data)) {
@@ -178,6 +239,7 @@ export default function AdminTestsPage() {
   }, [authLoading, token]);
 
   const openCreateModal = (template: SectionTemplate = 'full_mock') => {
+    setIsCategoryChooserOpen(false);
     setModalMode('create');
     setCreateContext(template === 'full_mock' ? 'mock' : 'practice');
     setTitle('');
@@ -191,10 +253,10 @@ export default function AdminTestsPage() {
     setIsWritingTask2Edit(false);
     setIsDemo(false);
     setIsPublished(false);
-    setIsRecentlyAsked(false);
+    setIsRecentlyAsked(pageMode === 'recent');
     setAskedDate('');
     setReportedCountry('');
-    setReportedPassageNumber('');
+    setReportedPassageNumber(pageMode === 'recent' && template.startsWith('reading_passage_') ? template.slice(-1) : '');
     setRecentCoverImageUrl('');
     setIsFrequentlyReported(false);
     setSectionTemplate(template);
@@ -217,7 +279,7 @@ export default function AdminTestsPage() {
   const openEditModal = (test: MockTest) => {
     setModalMode('edit');
     const inferredCategory = getTestCategory(test) as SectionTemplate;
-    const inferredIsPractice = pageMode === 'practice' || isPracticeTest(test) || inferredCategory !== 'full_mock';
+    const inferredIsPractice = isPracticeTest(test) || inferredCategory !== 'full_mock';
     setCreateContext(inferredIsPractice ? 'practice' : 'mock');
     setEditingTestId(test.id);
     setTitle(test.title);
@@ -314,25 +376,33 @@ export default function AdminTestsPage() {
       const isWritingTask1 = sectionTemplate === 'writing_task_1' || (modalMode === 'edit' && isWritingTask1Edit);
       const isWritingTask2 = sectionTemplate === 'writing_task_2' || (modalMode === 'edit' && isWritingTask2Edit);
       const isReadingPractice = createContext === 'practice' && sectionTemplate.startsWith('reading');
+      const shouldBeRecentlyAsked = isRecentlyAsked || pageMode === 'recent';
       
       const baseDescObj = isWritingTask1
-        ? { text: description, chartCategory }
+        ? { text: description, chartCategory, section_template: sectionTemplate }
         : isWritingTask2
-          ? { text: description, essayCategory, difficulty }
+          ? { text: description, essayCategory, difficulty, section_template: sectionTemplate }
           : isReadingPractice
             ? { text: description, cover_image_url: coverImageUrl, star_rating: starRating, section_template: sectionTemplate, difficulty }
-            : { text: description };
+            : { text: description, ...(createContext === 'practice' ? { section_template: sectionTemplate } : {}) };
 
-      const finalDescription = (isWritingTask1 || isWritingTask2 || isReadingPractice || isRecentlyAsked)
+      const existingMetadata = modalMode === 'edit'
+        ? parseTestDescription(tests.find((test) => test.id === editingTestId)?.description).metadata
+        : {};
+      const { is_recently_asked: _previousRecentFlag, ...preservedMetadata } = existingMetadata;
+      const finalDescription = (isWritingTask1 || isWritingTask2 || isReadingPractice || shouldBeRecentlyAsked || createContext === 'practice' || Object.keys(existingMetadata).length > 0)
         ? JSON.stringify({
+            ...preservedMetadata,
             ...baseDescObj,
-            ...(isRecentlyAsked ? {
+            ...(shouldBeRecentlyAsked ? {
               is_recently_asked: true,
               asked_date: askedDate || '',
               reported_country: reportedCountry.trim(),
-              passage_number: reportedPassageNumber ? Number(reportedPassageNumber) : null,
-              cover_image_url: recentCoverImageUrl,
               is_frequently_reported: isFrequentlyReported,
+              ...(sectionTemplate.startsWith('reading') ? {
+                passage_number: reportedPassageNumber ? Number(reportedPassageNumber) : null,
+                cover_image_url: recentCoverImageUrl,
+              } : {}),
             } : {}),
           })
         : description;
@@ -343,18 +413,19 @@ export default function AdminTestsPage() {
         is_demo: isDemo,
         is_published: isPublished,
         duration: Number(duration),
-        ...(modalMode === 'create' ? { section_template: sectionTemplate } : {}),
+        ...(createContext === 'practice' ? { section_template: sectionTemplate } : modalMode === 'create' ? { section_template: sectionTemplate } : {}),
       };
 
       if (modalMode === 'create') {
         await api.post('/tests', payload);
         fetchTests();
       } else {
-        const { data } = await api.put(`/tests/${editingTestId}`, payload);
-        setTests(prev => prev.map(t => t.id === editingTestId ? { ...t, ...data, sections: data.sections || t.sections } : t));
+        await api.put(`/tests/${editingTestId}`, payload);
+        await fetchTests();
       }
 
       setIsModalOpen(false);
+      setIsCategoryChooserOpen(false);
       setSubmitting(false);
     } catch (err: any) {
       console.error('Failed to submit test form:', err);
@@ -375,11 +446,12 @@ export default function AdminTestsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, testTitle = 'this test') => {
     try {
-      if (!confirm('Are you sure you want to delete this test? This will permanently remove all sections, question groups, questions, and student attempts.')) return;
+      if (!confirm(`Delete “${testTitle}”? This permanently removes its sections, questions, and associated student attempts. This action cannot be undone.`)) return;
       await api.delete(`/tests/${id}`);
       setTests(prev => prev.filter(t => t.id !== id));
+      setCurrentPage((page) => Math.min(page, Math.max(1, Math.ceil(Math.max(0, filteredCategoryTests.length - 1) / pageSize))));
     } catch (err: any) {
       console.error('Failed to delete test:', err);
       alert(err.message || 'Deletion failed.');
@@ -415,50 +487,23 @@ export default function AdminTestsPage() {
   };
 
   const getTestCategory = (test: MockTest): string => {
-    try {
-      if (test.description?.trim().startsWith('{')) {
-        const descData = JSON.parse(test.description);
-        if (descData.section_template) return descData.section_template;
-      }
-    } catch (e) {}
-
-    const title = test.title.toLowerCase();
-    
-    // Writing
-    const isTask1 = /graph|table|pie|map|diagram|process|task\s*1/i.test(title) && !/task\s*2/i.test(title);
-    const isTask2 = /opinion|discussion|mixed|task\s*2/i.test(title);
-    if (isTask1) return 'writing_task_1';
-    if (isTask2) return 'writing_task_2';
-    if (title.includes('writ') || title.includes('essay')) return 'writing';
-    
-    // Listening
-    if (title.includes('listen') || title.includes('audio')) return 'listening';
-    
-    // Reading Passages
-    if (title.includes('passage 1') || title.includes('passage one') || title.includes('test 1')) return 'reading_passage_1';
-    if (title.includes('passage 2') || title.includes('passage two') || title.includes('test 2')) return 'reading_passage_2';
-    if (title.includes('passage 3') || title.includes('passage three') || title.includes('test 3')) return 'reading_passage_3';
-    
-    // Reading Full
-    if (title.includes('read') || title.includes('passage')) return 'reading';
-
-    // Fallback from sections
-    const sections = test.sections || [];
-    if (sections.length > 0) {
-      const types = new Set(sections.map(s => s.type));
-      if (types.has('writing')) return 'writing';
-      if (types.has('listening')) return 'listening';
-      if (types.has('reading')) return 'reading';
-    }
-    return 'reading';
+    return categoryFromTest(test);
   };
 
   const visibleTests = tests
     .filter(test => {
+      const { metadata } = parseTestDescription(test.description);
+      const isRecent = Boolean(metadata.is_recently_asked);
+      if (pageMode === 'recent') {
+        if (!isRecent) return false;
+        if (activeRouteCategory === 'all') return true;
+        if (activeRouteCategory === 'reading_all') return RECENT_CATEGORY_KEYS.filter(key => key.startsWith('reading')).includes(getTestCategory(test));
+        return getTestCategory(test) === activeRouteCategory;
+      }
       if (pageMode === 'practice') {
         if (!isPracticeTest(test)) return false;
-        if (activeCategory === 'all') return true;
-        return getTestCategory(test) === activeCategory;
+        if (activeRouteCategory === 'all') return true;
+        return getTestCategory(test) === activeRouteCategory;
       } else {
         return !isPracticeTest(test);
       }
@@ -466,8 +511,82 @@ export default function AdminTestsPage() {
     .sort((a, b) => {
       const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
       const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      if (testSort === 'title_asc') return a.title.localeCompare(b.title);
+      if (testSort === 'title_desc') return b.title.localeCompare(a.title);
+      if (testSort === 'oldest') return dateA - dateB;
+      if (testSort === 'updated') return new Date((b as any).updated_at || b.created_at || 0).getTime() - new Date((a as any).updated_at || a.created_at || 0).getTime();
+      if (testSort === 'reported') {
+        const askedA = parseTestDescription(a.description).metadata.asked_date || a.created_at || 0;
+        const askedB = parseTestDescription(b.description).metadata.asked_date || b.created_at || 0;
+        return new Date(askedB).getTime() - new Date(askedA).getTime();
+      }
       return dateB - dateA;
     });
+
+  const categoryLabelByKey: Record<string, string> = {
+    reading: 'Reading Practice (Full)', reading_passage_1: 'Reading Passage 1',
+    reading_passage_2: 'Reading Passage 2', reading_passage_3: 'Reading Passage 3',
+    listening: 'Listening Practice', writing: 'Writing Practice (Full)',
+    writing_task_1: 'Writing Task 1', writing_task_2: 'Writing Task 2',
+    reading_all: 'All Reading Passages', unclassified: 'Needs Classification',
+    full_mock: 'Full IELTS Mock Test',
+  };
+  const libraryTests = tests.filter((test) => {
+    const isRecent = Boolean(parseTestDescription(test.description).metadata.is_recently_asked);
+    return pageMode === 'recent' ? isRecent : isPracticeTest(test);
+  });
+  const libraryStats = {
+    total: libraryTests.length,
+    published: libraryTests.filter((test) => test.is_published).length,
+    draft: libraryTests.filter((test) => !test.is_published).length,
+  };
+  const categorySections = (pageMode === 'recent' ? [
+    { title: 'READING', keys: ['reading_all', 'reading_passage_1', 'reading_passage_2', 'reading_passage_3'] },
+    { title: 'LISTENING', keys: ['listening'] },
+    { title: 'WRITING', keys: ['writing_task_1', 'writing_task_2'] },
+  ] : [
+    { title: 'READING', keys: ['reading', 'reading_passage_1', 'reading_passage_2', 'reading_passage_3'] },
+    { title: 'LISTENING', keys: ['listening'] },
+    { title: 'WRITING', keys: ['writing', 'writing_task_1', 'writing_task_2'] },
+  ] as Array<{ title: string; keys: string[] }>).map((group) => group.title === 'WRITING' && pageMode === 'recent' && libraryTests.some((test) => getTestCategory(test) === 'writing') ? { ...group, keys: ['writing', ...group.keys] } : group).concat(libraryTests.some((test) => getTestCategory(test) === 'full_mock') ? [{ title: 'FULL TESTS', keys: ['full_mock'] }] : [], libraryTests.some((test) => getTestCategory(test) === 'unclassified') ? [{ title: 'NEEDS CLASSIFICATION', keys: ['unclassified'] }] : []);
+  const librarySearchResults = libraryTests.filter((test) => {
+    const { text, metadata } = parseTestDescription(test.description);
+    const query = librarySearch.trim().toLowerCase();
+    return query && `${test.title} ${text} ${metadata.reported_country || metadata.country || ''}`.toLowerCase().includes(query);
+  });
+  const filteredCategoryTests = visibleTests.filter((test) => {
+    const { text, metadata } = parseTestDescription(test.description);
+    const query = testSearch.trim().toLowerCase();
+    const matchesSearch = !query || `${test.title} ${text} ${metadata.reported_country || metadata.country || ''}`.toLowerCase().includes(query);
+    const matchesStatus = statusFilter === 'all' || (statusFilter === 'published' ? test.is_published : !test.is_published);
+    const matchesAccess = accessFilter === 'all' || (accessFilter === 'free' ? test.is_demo : !test.is_demo);
+    const country = String(metadata.reported_country || metadata.country || '').trim();
+    const matchesCountry = countryFilter === 'all' || country === countryFilter;
+    return matchesSearch && matchesStatus && matchesAccess && matchesCountry;
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredCategoryTests.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTests = pageMode === 'mock' ? filteredCategoryTests : filteredCategoryTests.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const categoryRoute = (key: string) => {
+    const root = pageMode === 'recent' ? '/admin/recently-asked-questions' : '/admin/practice-tests';
+    const pathMap: Record<string, string> = {
+      reading: '/reading/full', reading_all: '/reading', reading_passage_1: '/reading/passage-1',
+      reading_passage_2: '/reading/passage-2', reading_passage_3: '/reading/passage-3',
+      listening: '/listening', writing: '/writing/full', writing_task_1: '/writing/task-1', writing_task_2: '/writing/task-2',
+      unclassified: '/needs-classification',
+      full_mock: '/full-mock',
+    };
+    return `${root}${pathMap[key] || ''}`;
+  };
+  const countForCategory = (key: string) => libraryTests.filter((test) => {
+    const category = getTestCategory(test);
+    if (key === 'reading_all') return category.startsWith('reading');
+    return category === key;
+  });
+  const reportedCountries = Array.from(new Set(visibleTests.map((test) => {
+    const metadata = parseTestDescription(test.description).metadata;
+    return String(metadata.reported_country || metadata.country || '').trim();
+  }).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#111827] font-sans" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
@@ -493,6 +612,9 @@ export default function AdminTestsPage() {
             </Link>
             <Link to="/admin/tests?mode=practice" className={`flex items-center gap-4 rounded-xl px-5 py-4 text-[16px] ${pageMode === 'practice' ? 'bg-[#F9544F] font-bold shadow-lg shadow-[#F9544F]/20' : 'font-semibold text-slate-200 hover:bg-[#243047] hover:text-white'}`}>
               <Target className="h-5 w-5" /> Practice Tests
+            </Link>
+            <Link to="/admin/recently-asked-questions" className={`flex items-center gap-4 rounded-xl px-5 py-4 text-[16px] ${pageMode === 'recent' ? 'bg-[#F9544F] font-bold shadow-lg shadow-[#F9544F]/20' : 'font-semibold text-slate-200 hover:bg-[#243047] hover:text-white'}`}>
+              <Sparkles className="h-5 w-5" /> Recently Asked Questions
             </Link>
 
             <p className="px-4 pt-8 pb-3 text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">User Management</p>
@@ -538,7 +660,7 @@ export default function AdminTestsPage() {
               <button className="hidden h-11 w-11 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 lg:grid">
                 <Menu className="h-6 w-6" />
               </button>
-              <h1 className="text-[24px] font-black tracking-tight text-[#061A36]">{pageMode === 'practice' ? 'Practice Tests' : 'Mock Tests'}</h1>
+              <h1 className="text-[24px] font-black tracking-tight text-[#061A36]">{pageMode === 'practice' ? 'Practice Tests' : pageMode === 'recent' ? 'Recently Asked Questions' : 'Mock Tests'}</h1>
             </div>
 
             <div className="flex items-center gap-5">
@@ -562,42 +684,65 @@ export default function AdminTestsPage() {
           <main className="flex-1 p-6 md:p-10 flex flex-col gap-8 overflow-y-auto">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/50 pb-5">
               <div>
-                <h1 className="text-[28px] md:text-[32px] font-black text-[#05162E] tracking-tight">{pageMode === 'practice' ? 'Practice Tests' : 'Mock Tests'}</h1>
+                <h1 className="text-[28px] md:text-[32px] font-black text-[#05162E] tracking-tight">{isLibraryLanding ? pageMode === 'recent' ? 'Recently Asked Questions' : 'Practice Tests' : pageMode === 'mock' ? 'Mock Tests' : categoryLabelByKey[activeRouteCategory] || 'Unclassified Tests'}</h1>
                 <p className="text-[14px] text-slate-500 mt-1">
-                  {pageMode === 'practice'
-                    ? 'Create and manage single-section reading, listening, and writing practice tests.'
-                    : 'Create and manage full IELTS mock exams only.'}
+                  {isLibraryLanding ? pageMode === 'recent' ? 'Manage and publish recently reported IELTS examination questions.' : 'Manage and organize your IELTS practice test library.' : pageMode === 'mock' ? 'Create and manage full IELTS mock exams only.' : `Manage ${pageMode === 'recent' ? 'recently asked' : 'practice'} ${categoryLabelByKey[activeRouteCategory] || 'tests'}.`}
                 </p>
               </div>
               
               <button
-                onClick={() => openCreateModal(pageMode === 'practice' ? 'reading' : 'full_mock')}
+                onClick={() => {
+                  if (pageMode === 'mock') openCreateModal('full_mock');
+                  else if (isLibraryLanding || activeRouteCategory === 'reading_all' || activeRouteCategory === 'all') { setChooserTemplate(''); setIsCategoryChooserOpen(true); }
+                  else openCreateModal(activeRouteCategory as SectionTemplate);
+                }}
                 className="px-5 py-2.5 bg-[#1E3A6E] hover:bg-[#162d57] text-white text-[13px] font-bold rounded-xl flex items-center gap-2 transition-all shadow-sm shadow-[#1E3A6E]/20"
               >
-                <Plus className="h-4 w-4" /> {pageMode === 'practice' ? 'Add Practice Test' : 'Add Mock Test'}
+                <Plus className="h-4 w-4" /> {pageMode === 'practice' ? 'Add Practice Test' : pageMode === 'recent' ? 'Add Recent Question' : 'Add Mock Test'}
               </button>
             </div>
 
-            {pageMode === 'practice' && (
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200/60 pb-5">
-                {PRACTICE_CATEGORIES.map(cat => (
-                  <button
-                    key={cat.key}
-                    onClick={() => setActiveCategory(cat.key)}
-                    className={`px-4 py-2 text-[13px] font-bold rounded-xl transition-all ${
-                      activeCategory === cat.key 
-                        ? 'bg-[#1E3A6E] text-white shadow-sm' 
-                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
+            {(pageMode === 'practice' || pageMode === 'recent') && isLibraryLanding && (
+              <section className="space-y-7">
+                {fetchError && <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"><span>{fetchError}</span><button onClick={fetchTests} className="font-extrabold underline">Retry</button></div>}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    { label: 'Total Tests', value: libraryStats.total, color: 'text-[#1E3A6E]' },
+                    { label: 'Published Tests', value: libraryStats.published, color: 'text-emerald-700' },
+                    { label: 'Draft Tests', value: libraryStats.draft, color: 'text-amber-700' },
+                  ].map((stat) => <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"><p className="text-xs font-bold uppercase tracking-wide text-slate-500">{stat.label}</p><p className={`mt-1 text-2xl font-black ${stat.color}`}>{loading ? '—' : stat.value}</p></div>)}
+                </div>
+                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row">
+                  <label className="flex min-h-12 flex-1 items-center gap-3 rounded-xl border border-slate-200 px-4 text-slate-400"><Search className="h-5 w-5 shrink-0" /><input value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder={pageMode === 'recent' ? 'Search recently asked questions…' : 'Search all practice tests…'} className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-700 outline-none placeholder:text-slate-400" />{librarySearch && <button type="button" onClick={() => setLibrarySearch('')} className="text-xs font-bold text-[#1E3A6E]">Clear</button>}</label>
+                </div>
+                {librarySearch.trim() ? (
+                  <div>
+                    <h2 className="mb-3 text-lg font-black text-[#05162E]">Search results <span className="text-sm font-semibold text-slate-500">({librarySearchResults.length})</span></h2>
+                    {librarySearchResults.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{librarySearchResults.map((test) => <Link key={test.id} to={categoryRoute(getTestCategory(test))} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#1E3A6E]/30 hover:shadow-md"><div className="flex items-start justify-between gap-3"><div><p className="font-extrabold text-[#05162E]">{test.title}</p><p className="mt-1 text-xs font-semibold text-slate-500">{categoryLabelByKey[getTestCategory(test)] || 'Needs Classification'}</p></div><span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${test.is_published ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{test.is_published ? 'Published' : 'Draft'}</span></div></Link>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-bold text-slate-700">No matching tests found.</p><p className="mt-1 text-sm text-slate-500">Try changing your search.</p><button onClick={() => setLibrarySearch('')} className="mt-3 text-sm font-bold text-[#1E3A6E]">Clear search</button></div>}
+                  </div>
+                ) : (
+                  categorySections.map((group) => <div key={group.title}><div className="mb-3 flex items-center gap-3"><h2 className="text-xs font-black tracking-[0.16em] text-slate-500">{group.title}</h2><div className="h-px flex-1 bg-slate-200" /></div><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{group.keys.map((key) => { const categoryTests = countForCategory(key); const categoryTitle = categoryLabelByKey[key]; const Icon = group.title === 'LISTENING' ? Headphones : group.title === 'WRITING' ? PenLine : BookOpen; const tint = group.title === 'READING' ? 'text-blue-700 bg-blue-50' : group.title === 'LISTENING' ? 'text-emerald-700 bg-emerald-50' : 'text-violet-700 bg-violet-50'; return <Link key={key} to={categoryRoute(key)} className="group flex min-h-[182px] flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#1E3A6E]/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A6E]"><span className={`grid h-10 w-10 place-items-center rounded-xl ${tint}`}><Icon className="h-5 w-5" /></span><span className="mt-4 text-base font-black text-[#05162E]">{categoryTitle}</span><span className="mt-1 text-xs font-semibold text-slate-500">{loading ? 'Loading counts…' : `${categoryTests.length} tests · ${categoryTests.filter((test) => test.is_published).length} published · ${categoryTests.filter((test) => !test.is_published).length} drafts`}</span><span className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-extrabold text-[#1E3A6E]">Manage Tests <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span></Link>; })}</div></div>)
+                )}
+              </section>
+            )}
+
+            {(pageMode === 'practice' || pageMode === 'recent') && !isLibraryLanding && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500"><Link to={pageMode === 'recent' ? '/admin/recently-asked-questions' : '/admin/practice-tests'} className="hover:text-[#1E3A6E]">{pageMode === 'recent' ? 'Recently Asked Questions' : 'Practice Tests'}</Link><ChevronRight className="h-3.5 w-3.5" /><span>{categoryLabelByKey[activeRouteCategory] || 'Unclassified'}</span></div>
+                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row">
+                  <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 text-slate-400"><Search className="h-4 w-4" /><input value={testSearch} onChange={(event) => { setTestSearch(event.target.value); setCurrentPage(1); }} placeholder="Search tests in this category…" className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-700 outline-none" />{testSearch && <button onClick={() => setTestSearch('')} className="text-xs font-bold text-[#1E3A6E]">Clear</button>}</label>
+                  <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as any); setCurrentPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><option value="all">All Status</option><option value="published">Published</option><option value="draft">Draft</option></select>
+                  <select value={accessFilter} onChange={(event) => { setAccessFilter(event.target.value as any); setCurrentPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><option value="all">All Access Types</option><option value="free">Free</option><option value="premium">Premium</option></select>
+                  <select value={testSort} onChange={(event) => { setTestSort(event.target.value as any); setCurrentPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><option value="newest">Newest First</option><option value="oldest">Oldest First</option><option value="updated">Recently Updated</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option>{pageMode === 'recent' && <option value="reported">Reported Date</option>}</select>
+                  {pageMode === 'recent' && <select value={countryFilter} onChange={(event) => { setCountryFilter(event.target.value); setCurrentPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><option value="all">All Countries</option>{reportedCountries.map((country) => <option key={country} value={country}>{country}</option>)}</select>}
+                  {Boolean(testSearch || statusFilter !== 'all' || accessFilter !== 'all' || countryFilter !== 'all') && <button onClick={() => { setTestSearch(''); setStatusFilter('all'); setAccessFilter('all'); setCountryFilter('all'); setCurrentPage(1); }} className="px-2 text-xs font-extrabold text-[#1E3A6E]">Clear filters</button>}
+                  <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setCurrentPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700"><option value={12}>12 per page</option><option value={24}>24 per page</option><option value={48}>48 per page</option></select>
+                </div>
               </div>
             )}
 
         {/* Tests List */}
-        {loading ? (
+        {isLibraryLanding ? null : loading ? (
           <div className="flex-1 flex justify-center items-center py-20">
             <div className="w-12 h-12 border-4 border-slate-100 border-t-[#1E3A6E] rounded-full animate-spin"></div>
           </div>
@@ -606,7 +751,7 @@ export default function AdminTestsPage() {
             <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6">
               <X className="h-10 w-10 text-red-400" />
             </div>
-            <h3 className="text-[20px] font-black text-[#05162E]">Could not load mock tests</h3>
+            <h3 className="text-[20px] font-black text-[#05162E]">Could not load {pageMode === 'recent' ? 'recent questions' : pageMode === 'practice' ? 'practice tests' : 'mock tests'}</h3>
             <p className="text-red-500 mt-2 text-[14px] max-w-md">{fetchError}</p>
             <button
               onClick={fetchTests}
@@ -615,37 +760,36 @@ export default function AdminTestsPage() {
               Retry
             </button>
           </div>
-        ) : visibleTests.length === 0 ? (
+        ) : filteredCategoryTests.length === 0 ? (
           <div className="bg-white border border-slate-100 rounded-2xl p-16 text-center shadow-sm flex flex-col items-center">
             <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-6">
               <BookOpen className="h-10 w-10 text-slate-300" />
             </div>
-            <h3 className="text-[20px] font-black text-[#05162E]">No {pageMode === 'practice' ? 'practice' : 'mock'} tests configured</h3>
-            <p className="text-slate-500 mt-2 text-[15px]">Get started by creating your first IELTS {pageMode === 'practice' ? 'practice' : 'mock'} test.</p>
+            <h3 className="text-[20px] font-black text-[#05162E]">{testSearch || statusFilter !== 'all' || accessFilter !== 'all' || countryFilter !== 'all' ? 'No matching tests found.' : `No ${pageMode === 'recent' ? 'recently asked' : pageMode === 'practice' ? 'practice' : 'mock'} tests in this category yet.`}</h3>
+            <p className="text-slate-500 mt-2 text-[15px]">{testSearch || statusFilter !== 'all' || accessFilter !== 'all' || countryFilter !== 'all' ? 'Try changing your search or filters.' : 'Add your first test to get started.'}</p>
             <button
-              onClick={() => openCreateModal(pageMode === 'practice' ? 'reading' : 'full_mock')}
+              onClick={() => { if (testSearch || statusFilter !== 'all' || accessFilter !== 'all' || countryFilter !== 'all') { setTestSearch(''); setStatusFilter('all'); setAccessFilter('all'); setCountryFilter('all'); } else if (activeRouteCategory === 'reading_all' || activeRouteCategory === 'all') { setChooserTemplate(''); setIsCategoryChooserOpen(true); } else openCreateModal(activeRouteCategory === 'mock' ? 'full_mock' : activeRouteCategory as SectionTemplate); }}
               className="mt-6 px-5 py-2.5 bg-[#1E3A6E] hover:bg-[#162d57] text-white text-[13px] font-bold rounded-xl transition-all shadow-sm"
             >
-              Create {pageMode === 'practice' ? 'Practice' : 'Mock'} Test
+              {testSearch || statusFilter !== 'all' || accessFilter !== 'all' || countryFilter !== 'all' ? 'Clear Filters' : `Add ${pageMode === 'recent' ? 'Recent Question' : pageMode === 'practice' ? 'Practice Test' : 'Mock Test'}`}
             </button>
           </div>
         ) : (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-            {visibleTests.map((test) => (
+            {paginatedTests.map((test) => (
               <div 
                 key={test.id}
                 className="bg-white border border-slate-100 hover:border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-6 relative overflow-hidden"
               >
                 {/* Decorative Top Border based on publish status */}
                 <div className={`absolute top-0 left-0 w-full h-1 ${test.is_published ? 'bg-emerald-500' : 'bg-slate-200'}`}></div>
+                {pageMode === 'recent' && (() => { const cover = parseTestDescription(test.description).metadata.cover_image_url; return typeof cover === 'string' && cover ? <img src={cover} alt="" className="-mx-6 -mt-5 mb-1 aspect-[3.2/1] w-[calc(100%+3rem)] object-cover" loading="lazy" /> : null; })()}
 
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <h3 className="font-extrabold text-[16px] text-[#05162E] leading-snug">{test.title}</h3>
-                      <p className="text-[13px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                        {test.description || 'No description provided.'}
-                      </p>
+                      {(() => { const { text, metadata } = parseTestDescription(test.description); return <>{text && <p className="text-[13px] text-slate-500 mt-1 line-clamp-2 leading-relaxed">{text}</p>}<p className="mt-2 text-xs font-bold text-[#1E3A6E]">{categoryLabelByKey[getTestCategory(test)] || 'Needs Classification'}</p>{pageMode === 'recent' && <p className="mt-2 text-xs font-semibold text-slate-500">{[metadata.reported_country || metadata.country, metadata.asked_date && new Date(metadata.asked_date).toLocaleDateString()].filter(Boolean).join(' · ')}{metadata.is_frequently_reported ? ' · Frequently reported' : ''}</p>}</>; })()}
                     </div>
                     
                     {test.is_demo ? (
@@ -663,6 +807,7 @@ export default function AdminTestsPage() {
                     <span className="flex items-center gap-1.5">
                       <Clock className="h-4 w-4 text-slate-400" /> {test.duration} Min
                     </span>
+                    {(() => { const questionCount = (test.sections || []).reduce((count, section) => count + (section.question_count || 0), 0); return questionCount > 0 ? <span>{questionCount} Questions</span> : null; })()}
                     <span className="flex items-center gap-1.5">
                       {test.is_published ? (
                         <span className="text-emerald-600 font-bold flex items-center gap-1">
@@ -675,6 +820,7 @@ export default function AdminTestsPage() {
                       )}
                     </span>
                   </div>
+                  {((test as any).updated_at || test.created_at) && <p className="mt-3 text-[11px] font-semibold text-slate-400">Updated {new Date((test as any).updated_at || test.created_at as string).toLocaleDateString()}</p>}
                 </div>
 
                 <div className="flex items-center justify-between border-t border-slate-100 pt-5 mt-auto">
@@ -705,7 +851,7 @@ export default function AdminTestsPage() {
                       <Copy className="h-5 w-5" />
                     </button>
                     <button
-                      onClick={() => handleDelete(test.id)}
+                      onClick={() => handleDelete(test.id, test.title)}
                       className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 rounded-xl transition-all"
                       title="Delete Test"
                     >
@@ -714,7 +860,7 @@ export default function AdminTestsPage() {
                   </div>
 
                   <Link
-                    to={`/admin/tests/${test.id}`}
+                    to={`/admin/tests/${test.id}?from=${encodeURIComponent(location.pathname + location.search)}`}
                     className="px-4 py-2 bg-[#F8FAFC] hover:bg-slate-100 text-[#05162E] border border-slate-200 text-[12px] font-bold rounded-xl flex items-center gap-1.5 transition-all"
                   >
                     Manage Content <ChevronRight className="h-4 w-4 text-slate-400" />
@@ -725,8 +871,24 @@ export default function AdminTestsPage() {
           </div>
         )}
 
+        {!isLibraryLanding && pageMode !== 'mock' && !loading && !fetchError && filteredCategoryTests.length > 0 && (
+          <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-semibold text-slate-500">Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filteredCategoryTests.length)} of {filteredCategoryTests.length} tests</p>
+            <div className="flex items-center gap-2"><button disabled={safePage <= 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-40">Previous</button><span className="px-2 text-sm font-bold text-slate-600">Page {safePage} of {totalPages}</span><button disabled={safePage >= totalPages} onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-40">Next</button></div>
+          </div>
+        )}
+
         {/* Create/Edit Modal */}
         <AnimatePresence>
+          {isCategoryChooserOpen && (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#05162E]/55 p-4 backdrop-blur-sm">
+              <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl">
+                <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-wider text-[#F9544F]">{pageMode === 'recent' ? 'Recently Asked Questions' : 'Practice Tests'}</p><h2 className="mt-1 text-xl font-black text-[#05162E]">Choose a test category</h2><p className="mt-1 text-sm text-slate-500">Select the category first so the test is created with the right structure.</p></div><button onClick={() => setIsCategoryChooserOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Close category selection"><X className="h-5 w-5" /></button></div>
+                <div className="mt-5 grid gap-2 sm:grid-cols-2">{(pageMode === 'recent' ? PRACTICE_TEMPLATE_OPTIONS.filter((item) => item.key !== 'full_mock' && item.key !== 'reading') : PRACTICE_TEMPLATE_OPTIONS).map((item) => <button key={item.key} onClick={() => setChooserTemplate(item.key)} className={`rounded-xl border p-3 text-left text-sm font-bold transition ${chooserTemplate === item.key ? 'border-[#1E3A6E] bg-[#EFF4FB] text-[#1E3A6E]' : 'border-slate-200 text-slate-700 hover:border-slate-300'}`}>{item.title}</button>)}</div>
+                <div className="mt-6 flex justify-end gap-2"><button onClick={() => setIsCategoryChooserOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100">Cancel</button><button disabled={!chooserTemplate} onClick={() => openCreateModal(chooserTemplate as SectionTemplate)} className="rounded-xl bg-[#1E3A6E] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-40">Continue to Test Builder</button></div>
+              </div>
+            </div>
+          )}
           {isModalOpen && (
             <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#05162E]/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
               <motion.div
@@ -1001,13 +1163,14 @@ export default function AdminTestsPage() {
                           <input
                             type="checkbox"
                             checked={isRecentlyAsked}
+                            disabled={pageMode === 'recent'}
                             onChange={(e) => setIsRecentlyAsked(e.target.checked)}
                             className="rounded text-[#EE6055] focus:ring-[#EE6055] bg-white border-slate-300 h-5 w-5"
                           />
                         </div>
                         <div>
-                          <span className="text-[13px] font-extrabold text-[#05162E]">Mark as Recently Asked Exam Question</span>
-                          <p className="text-[11px] text-slate-500 mt-0.5">Shows inside students&apos; Recently Asked Exam Questions tab with exam date.</p>
+                          <span className="text-[13px] font-extrabold text-[#05162E]">{pageMode === 'recent' ? 'Recently Asked library (selected)' : 'Mark as Recently Asked Exam Question'}</span>
+                          <p className="text-[11px] text-slate-500 mt-0.5">{pageMode === 'recent' ? 'This test will be saved in the Recently Asked Questions library.' : 'Adds this test to students’ Recently Asked Questions alongside its current practice category.'}</p>
                         </div>
                       </label>
 
@@ -1034,7 +1197,7 @@ export default function AdminTestsPage() {
                                 className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] font-semibold normal-case tracking-normal text-[#05162E] placeholder:font-normal placeholder:text-slate-400 focus:border-[#1E3A6E] focus:outline-none"
                               />
                             </label>
-                            <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider">
+                            {sectionTemplate.startsWith('reading') && <label className="block text-[11px] font-bold text-[#1E3A6E] uppercase tracking-wider">
                               Reading Passage
                               <select
                                 value={reportedPassageNumber}
@@ -1046,14 +1209,14 @@ export default function AdminTestsPage() {
                                 <option value="2">Passage 2</option>
                                 <option value="3">Passage 3</option>
                               </select>
-                            </label>
+                            </label>}
                             <label className="flex items-center gap-2 self-end rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-[12px] font-bold text-[#05162E]">
                               <input type="checkbox" checked={isFrequentlyReported} onChange={(e) => setIsFrequentlyReported(e.target.checked)} className="h-4 w-4 rounded accent-[#EE8B18]" />
                               Frequently reported
                             </label>
                           </div>
 
-                          <div className="rounded-xl border border-[#D4E2F2] bg-white p-3">
+                          {sectionTemplate.startsWith('reading') && <div className="rounded-xl border border-[#D4E2F2] bg-white p-3">
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A6E]">Passage Cover Image</p>
@@ -1092,7 +1255,7 @@ export default function AdminTestsPage() {
                             {recentCoverImageUrl && <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
                               <img src={recentCoverImageUrl} alt="Selected reading passage cover preview" className="aspect-[3.2/1] w-full object-cover" />
                             </div>}
-                          </div>
+                          </div>}
                         </div>
                       )}
                     </div>
