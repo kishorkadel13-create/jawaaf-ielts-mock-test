@@ -1,0 +1,351 @@
+.hooty-launcher {
+  --hooty-jump-height: 80px;
+  --hooty-mid-jump: 38px;
+  --hooty-near-jump: 72px;
+  --hooty-low-jump: 30px;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  width: 86px;
+  height: 96px;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+}
+
+.hooty-ground-shadow {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  width: 56%;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(15 35 65 / 22%);
+  filter: blur(4px);
+  transform: translateX(-50%);
+  transition: width 250ms ease, opacity 250ms ease, filter 250ms ease;
+  pointer-events: none;
+}
+
+.hooty-shadow-attention,
+.hooty-shadow-notification {
+  animation: hooty-shadow-jump 1.8s ease-in-out both;
+}
+.hooty-shadow-assembling { animation: hooty-shadow-enter 2s ease-out both; }
+
+.hooty-shadow-wiggle { width: 62%; opacity: .9; }
+.hooty-shadow-hover { width: 62%; opacity: .26; filter: blur(5px); }
+.hooty-shadow-entering { animation: hooty-shadow-enter 1.05s ease-out both; }
+.hooty-paused { animation: none !important; transform: none !important; }
+
+.hooty-mascot-button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: end center;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hooty-mascot-button:focus-visible {
+  outline: 3px solid #ef5f55;
+  outline-offset: 4px;
+  border-radius: 45%;
+}
+
+.hooty-animation-wrapper,
+.hooty-mascot-image,
+.hooty-complete-image {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  overflow: visible;
+  user-select: none;
+  pointer-events: none;
+}
+
+.hooty-animation-wrapper {
+  transform-origin: 50% 96%;
+  will-change: transform, opacity;
+}
+
+.hooty-mascot-image,
+.hooty-complete-image {
+  transform-origin: 50% 96%;
+}
+
+.hooty-idle { animation: hooty-breathe 3s ease-in-out infinite; }
+.hooty-fallback-assembly { animation: hooty-fallback-assembly 2s cubic-bezier(.2,.8,.2,1) both; }
+.hooty-image-preloading { opacity: 0; }
+.hooty-attention,
+.hooty-notification { animation: hooty-double-jump 1.8s cubic-bezier(.35,.05,.3,1) both; }
+.hooty-wiggle { animation: hooty-wiggle 1.2s ease-in-out both; }
+.hooty-surprise { animation: hooty-surprise 1.8s cubic-bezier(.25,.7,.3,1) both; }
+.hooty-somersault { animation: hooty-somersault 2s cubic-bezier(.32,.05,.28,1) both; transform-style: preserve-3d; backface-visibility: visible; }
+.hooty-hover { transform: translateY(-5px) scale(1.08) rotate(-3deg); transition: transform 240ms ease; }
+.hooty-clicked { animation: hooty-click 460ms cubic-bezier(.25,.8,.35,1.2) both; }
+.hooty-chat-open { animation: none; transform: none; }
+.hooty-animation-wrapper.hooty-paused { animation: none !important; transform: none !important; }
+
+.hooty-assembly-canvas { position: relative; display: block; width: 100%; height: 100%; overflow: visible; }
+.hooty-assembly-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; transform-origin: 50% 96%; opacity: 0; pointer-events: none; }
+.hooty-layer-body { animation: hooty-layer-body 500ms cubic-bezier(.2,.8,.2,1) both; }
+.hooty-layer-head { animation: hooty-layer-head 600ms cubic-bezier(.2,.8,.2,1) 300ms both; }
+.hooty-layer-left-wing { animation: hooty-layer-left-wing 550ms cubic-bezier(.2,.8,.2,1) 450ms both; }
+.hooty-layer-right-wing { animation: hooty-layer-right-wing 550ms cubic-bezier(.2,.8,.2,1) 450ms both; }
+.hooty-layer-feet { animation: hooty-layer-feet 450ms cubic-bezier(.2,.8,.2,1) 650ms both; }
+.hooty-layer-glasses { animation: hooty-layer-glasses 450ms cubic-bezier(.2,.8,.2,1) 850ms both; }
+.hooty-layer-graduation-cap { animation: hooty-layer-cap 550ms cubic-bezier(.2,.8,.2,1) 1100ms both; }
+.hooty-complete-image.hooty-assembly-reveal { position: absolute; inset: 0; opacity: 0; animation: hooty-assembly-reveal 2s linear both; }
+
+.hooty-unread-badge {
+  position: absolute;
+  z-index: 3;
+  top: 3px;
+  right: 0;
+  display: grid;
+  min-width: 23px;
+  height: 23px;
+  place-items: center;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ef5f55;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgb(15 35 65 / 20%);
+  animation: hooty-badge-pop 420ms cubic-bezier(.2,.8,.2,1.3) both;
+}
+
+.hooty-speech-bubble {
+  position: absolute;
+  z-index: 2;
+  right: calc(100% + 14px);
+  bottom: 24px;
+  display: flex;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 125px));
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid #e0e8f3;
+  border-radius: 17px;
+  background: #fff;
+  color: #1e3a6e;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 12px 32px rgb(30 58 110 / 16%);
+  transform-origin: right bottom;
+  animation: hooty-bubble-in 340ms cubic-bezier(.2,.8,.2,1) both;
+  pointer-events: auto;
+}
+.hooty-speech-bubble.is-compact { padding: 8px 12px; }
+.hooty-speech-bubble.is-invitation { max-width: min(310px, calc(100vw - 115px)); }
+.hooty-invitation-cta {
+  display: inline-flex;
+  min-height: 26px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.hooty-invitation-cta span { color: #ef5f55; font-size: 18px; line-height: 1; }
+.hooty-invitation-cta .hooty-bubble-copy { color: #1e3a6e; font-size: 14px; line-height: 1.25; }
+.hooty-invitation-cta .hooty-bubble-subtitle { display: block; margin-top: 3px; color: #64748b; font-size: 12px; font-weight: 600; }
+.hooty-invitation-cta .hooty-bubble-action { color: #ef5f55; font-size: 12px; font-weight: 900; }
+.hooty-invitation-cta .hooty-bubble-action span { margin-left: 3px; }
+.hooty-speech-bubble.is-compact .hooty-invitation-cta { flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+.hooty-speech-bubble.is-compact .hooty-bubble-copy { color: inherit; font-size: 13px; }
+.hooty-speech-bubble.is-compact .hooty-bubble-action { font-size: 13px; }
+.hooty-message-dismiss {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #edf2f9;
+  color: #52617f;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hooty-speech-bubble::after {
+  position: absolute;
+  right: -7px;
+  bottom: 17px;
+  width: 13px;
+  height: 13px;
+  border-top: 1px solid #e0e8f3;
+  border-right: 1px solid #e0e8f3;
+  background: #fff;
+  content: '';
+  transform: rotate(45deg);
+}
+.hooty-speech-bubble.is-leaving { animation: hooty-bubble-out 220ms ease-in both; }
+
+@keyframes hooty-entrance {
+  0% { opacity: 0; transform: translateY(44px) scale(.92,.9); }
+  56% { opacity: 1; transform: translateY(-7px) scale(1.025,.98); }
+  72% { transform: translateY(2px) scale(.98,1.025); }
+  86% { transform: translateY(-2px) scale(1.01,.995); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hooty-fallback-assembly {
+  0% { opacity: 0; transform: translate(12px, 30px) scale(.86); }
+  58% { opacity: 1; transform: translate(-2px, -5px) scale(1.035,.98); }
+  78% { transform: translate(1px, 2px) scale(.98,1.025); }
+  100% { opacity: 1; transform: translate(0) scale(1); }
+}
+@keyframes hooty-assembly-reveal {
+  0%, 82% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes hooty-layer-body { 0% { opacity: 0; transform: translate(18px,35px) scale(.86); } 70% { opacity: 1; transform: translate(-2px,-3px) scale(1.03); } 100% { opacity: 1; transform: translate(0) scale(1); } }
+@keyframes hooty-layer-head { 0% { opacity: 0; transform: translate(-24px,-25px) rotate(-9deg); } 75% { opacity: 1; transform: translate(2px,2px) rotate(2deg); } 100% { opacity: 1; transform: translate(0) rotate(0); } }
+@keyframes hooty-layer-left-wing { 0% { opacity: 0; transform: translateX(-28px) rotate(-14deg); } 100% { opacity: 1; transform: translateX(0) rotate(0); } }
+@keyframes hooty-layer-right-wing { 0% { opacity: 0; transform: translateX(28px) rotate(14deg); } 100% { opacity: 1; transform: translateX(0) rotate(0); } }
+@keyframes hooty-layer-feet { 0% { opacity: 0; transform: translateY(20px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes hooty-layer-glasses { 0% { opacity: 0; transform: translate(-18px,-18px) rotate(-12deg); } 100% { opacity: 1; transform: translate(0) rotate(0); } }
+@keyframes hooty-layer-cap { 0% { opacity: 0; transform: translateY(-24px) rotate(-10deg); } 75% { opacity: 1; transform: translateY(2px) rotate(2deg); } 100% { opacity: 1; transform: translateY(0) rotate(0); } }
+
+@keyframes hooty-breathe {
+  0%, 100% { transform: translateY(0) scale(1,1); }
+  50% { transform: translateY(-4px) scale(1,1.015); }
+}
+
+@keyframes hooty-double-jump {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  7% { transform: translateY(0) rotate(0) scale(1.045,.92); }
+  22% { transform: translateY(-35px) rotate(-2deg) scale(.98,1.035); }
+  37% { transform: translateY(0) rotate(1deg) scale(1.08,.88); }
+  45% { transform: translateY(0) rotate(0) scale(1,1); }
+  53% { transform: translateY(0) rotate(0) scale(1.035,.94); }
+  67% { transform: translateY(-25px) rotate(2deg) scale(.98,1.025); }
+  81% { transform: translateY(0) rotate(-1deg) scale(1.07,.89); }
+  88% { transform: translateY(0) rotate(0) scale(1,1); }
+  91% { transform: translateY(0) rotate(-7deg) scale(1,1); }
+  94% { transform: translateY(0) rotate(7deg) scale(1,1); }
+  97% { transform: translateY(0) rotate(-4deg) scale(1,1); }
+}
+
+@keyframes hooty-shadow-jump {
+  0%, 37%, 45%, 81%, 88%, 100% { width: 56%; opacity: 1; }
+  22%, 67% { width: 37%; opacity: .42; }
+}
+
+@keyframes hooty-somersault-shadow {
+  0%, 16%, 70%, 82%, 90%, 100% { width: 56%; opacity: 1; filter: blur(4px); }
+  45%, 62% { width: 30%; opacity: .24; filter: blur(7px); }
+  78% { width: 62%; opacity: .72; filter: blur(5px); }
+}
+
+.hooty-shadow-somersault { animation: hooty-somersault-shadow 2s ease-in-out both; }
+.hooty-shadow-surprise { animation: hooty-shadow-jump 1.8s ease-in-out both; }
+
+@keyframes hooty-somersault {
+  0% { transform: perspective(700px) translateY(0) rotateX(0deg) scale(1,1); }
+  8% { transform: perspective(700px) translateY(0) rotateX(0deg) scale(1.07,.9); }
+  20% { transform: perspective(700px) translateY(calc(0px - var(--hooty-mid-jump))) rotateX(65deg) scale(.98,1.03); }
+  38% { transform: perspective(700px) translateY(calc(0px - var(--hooty-jump-height))) rotateX(145deg) scale(.96,1.04); }
+  58% { transform: perspective(700px) translateY(calc(0px - var(--hooty-near-jump))) rotateX(255deg) scale(.98,1.03); }
+  73% { transform: perspective(700px) translateY(calc(0px - var(--hooty-low-jump))) rotateX(360deg) scale(1,1); }
+  82% { transform: perspective(700px) translateY(0) rotateX(360deg) scale(1.08,.88); }
+  89% { transform: perspective(700px) translateY(-10px) rotateX(360deg) scale(.98,1.05); }
+  95% { transform: perspective(700px) translateY(0) rotateX(360deg) scale(1.02,.98); }
+  100% { transform: perspective(700px) translateY(0) rotateX(360deg) scale(1,1); }
+}
+
+@keyframes hooty-surprise {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1,1); }
+  8% { transform: translateY(0) rotate(0) scale(1.06,.9); }
+  32% { transform: translateY(-48px) rotate(-8deg) scale(1.08,1.06); }
+  55% { transform: translateY(-48px) rotate(8deg) scale(1.08,1.06); }
+  76% { transform: translateY(0) rotate(-2deg) scale(1.08,.9); }
+  88% { transform: translateY(-9px) rotate(2deg) scale(.98,1.04); }
+}
+
+@keyframes hooty-shadow-enter {
+  0% { width: 38%; opacity: .3; }
+  65% { width: 63%; opacity: .8; }
+  100% { width: 56%; opacity: 1; }
+}
+
+@keyframes hooty-wiggle {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  20% { transform: rotate(-7deg) translateY(-2px); }
+  40% { transform: rotate(7deg) translateY(0); }
+  60% { transform: rotate(-7deg) translateY(-2px); }
+  80% { transform: rotate(7deg) translateY(0); }
+}
+
+@keyframes hooty-click {
+  0%, 100% { transform: translateY(0) scale(1); }
+  28% { transform: translateY(1px) scale(1.06,.92); }
+  66% { transform: translateY(-11px) scale(.98,1.04); }
+}
+
+@keyframes hooty-badge-pop {
+  0% { opacity: 0; transform: scale(.5); }
+  70% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes hooty-bubble-in {
+  from { opacity: 0; transform: translate(7px,4px) scale(.92); }
+  to { opacity: 1; transform: translate(0) scale(1); }
+}
+@keyframes hooty-bubble-out {
+  from { opacity: 1; transform: translate(0) scale(1); }
+  to { opacity: 0; transform: translate(5px,3px) scale(.94); }
+}
+
+.hooty-panel-motion {
+  opacity: 0;
+  transform: translateY(16px) scale(.96);
+  transform-origin: right bottom;
+  transition: opacity 240ms ease, transform 240ms cubic-bezier(.2,.8,.2,1);
+  pointer-events: none;
+}
+.hooty-panel-motion.is-visible { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+
+@media (min-width: 640px) {
+  .hooty-launcher { right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); width: 112px; height: 124px; }
+  .hooty-speech-bubble { max-width: 280px; }
+}
+@media (min-width: 1024px) {
+  .hooty-launcher { right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 132px; height: 146px; }
+}
+@media (max-width: 639px) {
+  .hooty-launcher { --hooty-jump-height: 55px; --hooty-mid-jump: 26px; --hooty-near-jump: 50px; --hooty-low-jump: 22px; }
+  .hooty-speech-bubble { right: 0; bottom: calc(100% + 8px); max-width: min(260px, calc(100vw - 40px)); }
+  .hooty-speech-bubble::after { right: 20px; bottom: -7px; transform: rotate(135deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hooty-animation-wrapper, .hooty-mascot-image, .hooty-complete-image, .hooty-assembly-layer, .hooty-ground-shadow, .hooty-unread-badge, .hooty-speech-bubble, .hooty-panel-motion { animation: none !important; transition-duration: .01ms !important; }
+  .hooty-idle, .hooty-fallback-assembly, .hooty-attention, .hooty-wiggle, .hooty-somersault, .hooty-hover, .hooty-clicked, .hooty-notification { transform: none !important; }
+  .hooty-assembly-layer, .hooty-complete-image.hooty-assembly-reveal { opacity: 1 !important; }
+}
