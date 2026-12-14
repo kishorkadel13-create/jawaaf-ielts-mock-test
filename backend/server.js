@@ -77,6 +77,7 @@ import contactRoutes from './src/routes/contactRoutes.js';
 import studentResultRoutes from './src/routes/studentResultRoutes.js';
 import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
 import authSessionRoutes from './src/routes/authSessionRoutes.js';
+import { finalizeExpiredListeningAttempts } from './src/controllers/listeningAttemptController.js';
 
 // Base Status Route
 app.get('/api/status', (req, res) => {
@@ -87,6 +88,10 @@ app.get('/api/status', (req, res) => {
     version: '1.0.0'
   });
 });
+
+// Called by the durable Supabase Cron schedule. The controller requires the
+// backend-only CRON_SECRET and processes only expired, standalone Listening attempts.
+app.get('/api/cron/listening-finalize', finalizeExpiredListeningAttempts);
 
 // Register API Route Handlers
 app.use('/api/tests', testRoutes);

@@ -283,6 +283,7 @@ export default function ExamInterface() {
     setSectionTimeRemaining,
     resetExam
   } = useExamStore();
+  const activeSection = activeTest?.sections?.[activeSectionIndex];
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -340,6 +341,12 @@ export default function ExamInterface() {
   const [audioCurrentTime, setAudioCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioHasEnded, setAudioHasEnded] = useState(false);
+  const [listeningTimeline, setListeningTimeline] = useState<any>(null);
+  const [listeningReviewSeconds, setListeningReviewSeconds] = useState(0);
+  const [listeningCompletionPopupOpen, setListeningCompletionPopupOpen] = useState(false);
+  const [listeningNoticeAcknowledged, setListeningNoticeAcknowledged] = useState(false);
+  const [isStartingListeningExam, setIsStartingListeningExam] = useState(false);
+  const [listeningStartError, setListeningStartError] = useState('');
   const [listeningNotesOpen, setListeningNotesOpen] = useState(false);
   const [listeningNotes, setListeningNotes] = useState<ReadingAnnotation[]>([]);
   const [activeListeningNoteId, setActiveListeningNoteId] = useState<string | null>(null);
@@ -349,6 +356,10 @@ export default function ExamInterface() {
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [isExamMenuOpen, setIsExamMenuOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const serverClockAnchorRef = useRef<{ serverNow: number; monotonicNow: number } | null>(null);
+  const listeningStartLockRef = useRef(false);
+  const listeningResumeSyncedRef = useRef<string | null>(null);
+  const listeningExpiryHandledRef = useRef<string | null>(null);
   const listeningQuestionPanelRef = useRef<HTMLElement>(null);
   const activeListeningNoteInputRef = useRef<HTMLTextAreaElement>(null);
   const pendingListeningNoteRef = useRef<ReadingAnnotation | null>(null);
@@ -423,6 +434,18 @@ export default function ExamInterface() {
           test = testData;
         }
 
+        let restoredListeningTimeline: any = null;
+        if (!isDemoMode && attemptObj?.status === 'completed') {
+          navigate(`/attempts/${id}/result`, { replace: true });
+          return;
+        }
+        if (!isDemoMode && test.sections?.some((section: any) => section.type === 'listening')) {
+          const { data: timeline } = await api.get(`/attempts/${id}/listening/timeline`);
+          restoredListeningTimeline = timeline;
+          setListeningTimeline(timeline);
+          serverClockAnchorRef.current = { serverNow: Date.parse(timeline.server_now), monotonicNow: performance.now() };
+        }
+
         // Map DB types back to UI 13-types for student view
         if (test.sections) {
           test.sections.forEach((sec: any) => {
@@ -455,7 +478,11 @@ export default function ExamInterface() {
         const firstSectionNeedsAudio = firstSection?.type === 'listening';
 
         // 3. Initialize Zustand store. Listening tests wait for audio preload before the clock starts.
-        startExam(test, attemptObj, resumedState, { isActive: true, waitForListening: firstSectionNeedsAudio });
+        const listeningAlreadyStarted = Boolean(restoredListeningTimeline?.audio_started_at);
+        startExam(test, attemptObj, resumedState, {
+          isActive: firstSectionNeedsAudio ? listeningAlreadyStarted : true,
+          waitForListening: firstSectionNeedsAudio && !listeningAlreadyStarted,
+        });
         let restoredSectionIndex = useExamStore.getState().activeSectionIndex;
         const restoredAnswers = useExamStore.getState().answers;
         // A cached section index without any saved answers is stale navigation state.
@@ -468,9 +495,17 @@ export default function ExamInterface() {
           useExamStore.getState().setActiveSection(0);
           restoredSectionIndex = 0;
         }
-        const shouldShowListeningGate = firstSectionNeedsAudio && restoredSectionIndex === 0;
+        const shouldShowListeningGate = firstSectionNeedsAudio && restoredSectionIndex === 0 && !listeningAlreadyStarted;
         setStartGateRequired(shouldShowListeningGate);
-        setExamStartedByStudent(!shouldShowListeningGate);
+        setExamStartedByStudent(firstSectionNeedsAudio ? listeningAlreadyStarted : true);
+        if (restoredListeningTimeline?.completion_notice_acknowledged_at) {
+          setListeningCompletionPopupOpen(false);
+        } else if (restoredListeningTimeline?.phase === 'answer_review') {
+          setListeningCompletionPopupOpen(true);
+        }
+        if (restoredListeningTimeline?.phase === 'section_completed' && test.sections?.length > 1 && restoredSectionIndex === 0) {
+          useExamStore.getState().setActiveSection(1);
+        }
         setLoading(false);
       } catch (err) {
         console.error('Failed to initialize exam interface:', err);
@@ -487,21 +522,21 @@ export default function ExamInterface() {
 
   // Unified Countdown timer loop
   useEffect(() => {
-    if (!isActive || isFinished || isFullMockAttempt) return;
+    if (!isActive || isFinished || isFullMockAttempt || activeSection?.type === 'listening') return;
     const interval = setInterval(() => {
       tick();
     }, 1000);
     return () => clearInterval(interval);
-  }, [isActive, isFinished, isFullMockAttempt, tick]);
+  }, [activeSection?.type, isActive, isFinished, isFullMockAttempt, tick]);
 
   // Unified Autosave loop (every 10 seconds)
   useEffect(() => {
     if (!isActive || isFinished) return;
     const interval = setInterval(() => {
       autosave();
-    }, 10000);
+    }, activeSection?.type === 'listening' ? 2000 : 10000);
     return () => clearInterval(interval);
-  }, [isActive, isFinished, autosave]);
+  }, [activeSection?.type, isActive, isFinished, autosave]);
 
   // Floating Highlighter logic for Reading passages
   const passageRef = useRef<HTMLDivElement>(null);
@@ -786,7 +821,6 @@ export default function ExamInterface() {
     showClipboardWarning();
   }, [showClipboardWarning]);
 
-  const activeSection = activeTest?.sections?.[activeSectionIndex];
   const showExamUI = !(startGateRequired && !examStartedByStudent);
   const isFullMock = isFullMockAttempt;
   const isLastSection = activeSectionIndex >= ((activeTest?.sections?.length || 1) - 1);
@@ -1083,7 +1117,7 @@ export default function ExamInterface() {
   }, [activeSection?.id, getSectionDurationMinutes, setSectionTimeRemaining]);
 
   useEffect(() => {
-    if (!isFullMock || !isActive || isFinished || !activeSection?.id) return;
+    if (!isFullMock || !isActive || isFinished || !activeSection?.id || activeSection?.type === 'listening') return;
 
     const interval = setInterval(() => {
       const current = sectionSecondsRef.current;
@@ -1106,7 +1140,7 @@ export default function ExamInterface() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [activeSection?.id, completeCurrentSection, isActive, isFinished, isFullMock, setSectionTimeRemaining]);
+  }, [activeSection?.id, activeSection?.type, completeCurrentSection, isActive, isFinished, isFullMock, setSectionTimeRemaining]);
 
   useEffect(() => {
     if (isFinished) {
@@ -1146,6 +1180,18 @@ export default function ExamInterface() {
 
   useEffect(() => {
     if (!examStartedByStudent || activeSection?.type !== 'listening' || !listeningAudioUrl || !audioRef.current || isFinished) return;
+    if (listeningTimeline?.phase && listeningTimeline.phase !== 'audio_playing') return;
+    const timelineStartedAt = Date.parse(listeningTimeline?.audio_started_at || '');
+    if (Number.isFinite(timelineStartedAt) && listeningResumeSyncedRef.current !== attemptId) {
+      const anchor = serverClockAnchorRef.current;
+      const serverNow = anchor ? anchor.serverNow + performance.now() - anchor.monotonicNow : Date.now();
+      const expectedPosition = Math.max(0, (serverNow - timelineStartedAt) / 1000);
+      const duration = Number(listeningTimeline?.audio_duration_seconds) || audioRef.current.duration || 0;
+      if (duration && expectedPosition >= duration) return;
+      audioRef.current.currentTime = expectedPosition;
+      audioRef.current.playbackRate = 1;
+      listeningResumeSyncedRef.current = attemptId;
+    }
     if (!audioRef.current.paused) return;
 
     const playPromise = audioRef.current.play();
@@ -1160,7 +1206,71 @@ export default function ExamInterface() {
           setAudioAutoplayBlocked(true);
         });
     }
-  }, [activeSection?.id, activeSection?.type, examStartedByStudent, listeningAudioUrl, isFinished]);
+  }, [activeSection?.id, activeSection?.type, attemptId, examStartedByStudent, listeningAudioUrl, listeningTimeline, isFinished]);
+
+  useEffect(() => {
+    if (activeSection?.type !== 'listening' || !listeningTimeline?.audio_ends_at || !attemptId || isFinished) return;
+    let cancelled = false;
+    const updateTimeline = async () => {
+      const anchor = serverClockAnchorRef.current;
+      if (!anchor) return;
+      const serverNow = anchor.serverNow + performance.now() - anchor.monotonicNow;
+      const audioEndsAt = Date.parse(listeningTimeline.audio_ends_at);
+      const reviewEndsAt = Date.parse(listeningTimeline.review_ends_at || '');
+      if (listeningTimeline.phase === 'audio_playing' && serverNow >= audioEndsAt) {
+        audioRef.current?.pause();
+        setAudioPlaying(false);
+        setAudioHasEnded(true);
+        const nextTimeline = { ...listeningTimeline, phase: 'answer_review' };
+        setListeningTimeline(nextTimeline);
+        setListeningCompletionPopupOpen(!listeningTimeline.completion_notice_acknowledged_at);
+        api.get(`/attempts/${attemptId}/listening/timeline`).then(({ data }) => {
+          if (cancelled) return;
+          setListeningTimeline(data);
+          serverClockAnchorRef.current = { serverNow: Date.parse(data.server_now), monotonicNow: performance.now() };
+        }).catch((error) => console.warn('Listening phase sync will retry:', error));
+      }
+      if (Number.isFinite(reviewEndsAt)) {
+        const remaining = Math.max(0, Math.ceil((reviewEndsAt - serverNow) / 1000));
+        setListeningReviewSeconds(remaining);
+        if (remaining === 0 && listeningExpiryHandledRef.current !== attemptId) {
+          listeningExpiryHandledRef.current = attemptId;
+          setListeningTimeline((current: any) => current ? { ...current, phase: 'section_completed' } : current);
+          setListeningCompletionPopupOpen(false);
+          if (isFullMockAttempt) {
+            completeCurrentSection(true).catch((error) => {
+              console.error('Could not advance after Listening review expired:', error);
+              window.setTimeout(() => { listeningExpiryHandledRef.current = null; }, 3000);
+            });
+          } else {
+            submitExam(true).catch((error) => {
+              console.error('Automatic Listening submission will retry:', error);
+              window.setTimeout(() => { listeningExpiryHandledRef.current = null; }, 3000);
+            });
+          }
+        }
+      }
+    };
+    updateTimeline();
+    const interval = window.setInterval(updateTimeline, 250);
+    const syncInterval = window.setInterval(async () => {
+      try {
+        const { data } = await api.get(`/attempts/${attemptId}/listening/timeline`);
+        if (cancelled) return;
+        setListeningTimeline(data);
+        serverClockAnchorRef.current = { serverNow: Date.parse(data.server_now), monotonicNow: performance.now() };
+        if (data.phase === 'answer_review' && !data.completion_notice_acknowledged_at) setListeningCompletionPopupOpen(true);
+        if (data.phase === 'submitted') useExamStore.setState({ isFinished: true, isActive: false });
+      } catch (error) {
+        console.warn('Listening timeline refresh failed; local deadline remains active:', error);
+      }
+    }, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.clearInterval(syncInterval);
+    };
+  }, [activeSection?.type, attemptId, listeningTimeline?.audio_ends_at, listeningTimeline?.review_ends_at, listeningTimeline?.phase, listeningTimeline?.completion_notice_acknowledged_at, isFinished, isFullMockAttempt, completeCurrentSection, submitExam]);
 
   {/* Mobile warning banner — does NOT block access, just advises desktop for best experience */}
   {isMobileDevice && (
@@ -1219,12 +1329,38 @@ export default function ExamInterface() {
   // Audio playback is intentionally locked for IELTS-style listening.
   const startLockedAudio = () => {
     if (!audioRef.current) return;
+    if (listeningTimeline?.phase === 'audio_playing' && listeningTimeline.audio_started_at) {
+      const anchor = serverClockAnchorRef.current;
+      const serverNow = anchor ? anchor.serverNow + performance.now() - anchor.monotonicNow : Date.now();
+      const expectedPosition = Math.max(0, (serverNow - Date.parse(listeningTimeline.audio_started_at)) / 1000);
+      const audioDuration = Number(listeningTimeline.audio_duration_seconds) || audioRef.current.duration || 0;
+      if (audioDuration && expectedPosition < audioDuration && Math.abs(audioRef.current.currentTime - expectedPosition) > 1) audioRef.current.currentTime = expectedPosition;
+      audioRef.current.playbackRate = 1;
+      listeningResumeSyncedRef.current = attemptId;
+    }
     audioRef.current.play()
       .then(() => {
         setAudioPlaying(true);
         setAudioAutoplayBlocked(false);
       })
       .catch(() => setAudioAutoplayBlocked(true));
+  };
+
+  const acknowledgeListeningReview = async () => {
+    if (!listeningTimeline?.review_ends_at) return;
+    try {
+      if (attemptId && attemptId !== 'demo' && !attemptId.startsWith('demo-')) {
+        const { data } = await api.post(`/attempts/${attemptId}/listening/completion-acknowledged`);
+        setListeningTimeline(data);
+        serverClockAnchorRef.current = { serverNow: Date.parse(data.server_now), monotonicNow: performance.now() };
+      } else {
+        setListeningTimeline((current: any) => ({ ...current, completion_notice_acknowledged_at: new Date().toISOString() }));
+      }
+      setListeningCompletionPopupOpen(false);
+    } catch (error) {
+      console.error('Could not save Listening completion notice acknowledgement:', error);
+      setListeningStartError('Could not save this acknowledgement. Check your connection and try again.');
+    }
   };
 
   const stopAudioCheck = (completed = false) => {
@@ -1341,15 +1477,33 @@ export default function ExamInterface() {
     }
   };
 
-  const handleStartExam = () => {
-    if (activeSection?.type === 'listening' && (!listeningAudioUrl || !audioReady)) return;
+  const handleStartExam = async () => {
+    if (activeSection?.type === 'listening' && (!listeningAudioUrl || !audioReady || !listeningNoticeAcknowledged)) return;
+    if (listeningStartLockRef.current) return;
+    listeningStartLockRef.current = true;
+    setIsStartingListeningExam(true);
+    setListeningStartError('');
     stopAudioCheck(false);
-    if (activeSection?.type === 'listening' && audioRef.current) {
-      audioRef.current.currentTime = 0;
-      startLockedAudio();
+    try {
+      if (activeSection?.type === 'listening' && attemptId && attemptId !== 'demo' && !attemptId.startsWith('demo-')) {
+        const { data: timeline } = await api.post(`/attempts/${attemptId}/listening/start`);
+        setListeningTimeline(timeline);
+        serverClockAnchorRef.current = { serverNow: Date.parse(timeline.server_now), monotonicNow: performance.now() };
+        listeningResumeSyncedRef.current = null;
+      }
+      if (activeSection?.type === 'listening' && audioRef.current) {
+        audioRef.current.currentTime = 0;
+      }
+      beginExam();
+      setExamStartedByStudent(true);
+      if (activeSection?.type === 'listening') startLockedAudio();
+    } catch (error: any) {
+      console.error('Could not start Listening exam:', error);
+      setListeningStartError(error.response?.data?.message || 'Could not verify the audio and start the exam. Please reconnect and try again.');
+    } finally {
+      listeningStartLockRef.current = false;
+      setIsStartingListeningExam(false);
     }
-    beginExam();
-    setExamStartedByStudent(true);
   };
 
   const handleStartFreshAttempt = async () => {
@@ -1415,14 +1569,29 @@ export default function ExamInterface() {
           onProgress={handleAudioReady}
           onLoadedData={handleAudioReady}
           onPlay={() => { setAudioPlaying(true); setAudioAutoplayBlocked(false); }}
-          onPlaying={() => { setAudioPlaying(true); setAudioAutoplayBlocked(false); }}
+          onPlaying={() => {
+            const audio = audioRef.current;
+            const anchor = serverClockAnchorRef.current;
+            if (audio && anchor && listeningTimeline?.phase === 'audio_playing' && listeningTimeline.audio_started_at) {
+              const expectedPosition = Math.max(0, (anchor.serverNow + performance.now() - anchor.monotonicNow - Date.parse(listeningTimeline.audio_started_at)) / 1000);
+              if (Math.abs(audio.currentTime - expectedPosition) > 2 && expectedPosition < Number(listeningTimeline.audio_duration_seconds)) audio.currentTime = expectedPosition;
+            }
+            setAudioPlaying(true);
+            setAudioAutoplayBlocked(false);
+          }}
           onWaiting={() => { setAudioPlaying(false); setAudioLoadingMessage('Buffering listening audio...'); }}
           onError={() => {
             setAudioLoadError('Listening audio could not be loaded. Ask the admin to upload the file again.');
             setAudioReady(false);
           }}
           onTimeUpdate={updateAudioProgress}
-          onEnded={() => { setAudioPlaying(false); setAudioHasEnded(true); }}
+          onEnded={() => {
+            setAudioPlaying(false);
+            const anchor = serverClockAnchorRef.current;
+            const now = anchor ? anchor.serverNow + performance.now() - anchor.monotonicNow : Date.now();
+            const audioEnd = Date.parse(listeningTimeline?.audio_ends_at || '');
+            setAudioHasEnded(!Number.isFinite(audioEnd) || now >= audioEnd);
+          }}
           onRateChange={() => {
             if (audioRef.current && audioRef.current.playbackRate !== 1) {
               audioRef.current.playbackRate = 1;
@@ -1482,10 +1651,8 @@ export default function ExamInterface() {
                   </div>
                   <div>
                     <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Before You Begin</p>
-                    <h1 className="mt-1 sm:mt-2 text-[22px] sm:text-[26px] md:text-[32px] font-black text-[#05162E] leading-tight">Listening Audio Check</h1>
-                    <p className="mt-2 sm:mt-3 text-[12px] sm:text-[13px] font-semibold leading-relaxed text-slate-600">
-                      Your exam will unlock only after the complete listening track is ready. Once you start, the recording plays continuously like the official computer-based test.
-                    </p>
+                    <h1 className="mt-1 sm:mt-2 text-[22px] sm:text-[26px] md:text-[32px] font-black text-[#05162E] leading-tight">Important Listening Test Instructions</h1>
+                    <p className="mt-2 sm:mt-3 text-[12px] sm:text-[13px] font-semibold leading-relaxed text-slate-600">Please read the following instructions carefully before starting your Listening test.</p>
                   </div>
                 </div>
 
@@ -1545,16 +1712,21 @@ export default function ExamInterface() {
                   </p>
                 </div>
 
+                {listeningStartError && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold leading-5 text-rose-800">{listeningStartError}</p>}
+                <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[#294b77]/20 bg-[#F8FAFC] p-4 text-left text-xs font-semibold leading-5 text-slate-700 sm:text-sm">
+                  <input type="checkbox" checked={listeningNoticeAcknowledged} onChange={(event) => setListeningNoticeAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[#294b77]" />
+                  <span>I have read and understood the examination instructions. I understand that once the test begins, it cannot be paused, restarted or cancelled by closing the browser.</span>
+                </label>
                 <div className="mt-3 sm:mt-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={handleStartExam}
-                    disabled={!listeningAudioUrl || !audioReady}
+                    disabled={!listeningAudioUrl || !audioReady || !listeningNoticeAcknowledged || isStartingListeningExam}
                     className="w-full sm:w-auto px-4 sm:px-5 py-2 sm:py-3 bg-[#2C4B78] hover:bg-[#1E3A6E] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed text-white rounded-xl text-[12px] sm:text-[13px] font-black flex items-center justify-center gap-1 sm:gap-2 shadow-sm shadow-[#2C4B78]/20"
                   >
-                    <Play className="h-3 sm:h-4 w-3 sm:w-4 fill-current" /> Start Exam
+                    {isStartingListeningExam ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-3 sm:h-4 w-3 sm:w-4 fill-current" />} {isStartingListeningExam ? 'Preparing Listening Test…' : 'Start Listening Test'}
                   </button>
-                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-400">The timer starts after this button is pressed.</p>
+                  <p className="text-[10px] sm:text-[11px] font-bold text-slate-400">Audio timeline begins only after the server verifies the test and you start.</p>
                 </div>
               </section>
 
@@ -1571,11 +1743,15 @@ export default function ExamInterface() {
                 </div>
                 <div className="mt-3 sm:mt-4 space-y-3 text-[11px] sm:text-[12px] font-semibold leading-5 text-slate-300">
                   {[
-                    'The recording will play once only and will continue until it finishes.',
-                    'Pause, rewind, forward, seeking, speed control, and download are disabled.',
-                    'Keep this tab open and do not refresh the page during the listening section.',
-                    'Check your headphones and system volume before pressing Start Exam.',
-                    'Answer questions while the audio is playing. The section timer starts with the exam.',
+                    'The Listening audio will play only once.',
+                    'Once the test begins, it cannot be paused, restarted or reset.',
+                    'The test duration depends on the actual length of the Listening audio.',
+                    'Refreshing, closing your browser, switching tabs or leaving the exam will not stop or pause its timeline.',
+                    'If you return, audio resumes at the current exam position. Missed audio cannot be replayed.',
+                    'When the audio finishes, you will have exactly 3 minutes to check your answers.',
+                    'The examination submits automatically when review time expires.',
+                    'Your score is generated from answers successfully saved before the deadline.',
+                    'Check your internet connection and headphones before starting.',
                   ].map((rule, index) => (
                     <div key={rule} className="grid grid-cols-[24px_1fr] gap-2">
                       <span className="h-6 w-6 rounded-lg bg-[#2C4B78]/45 border border-white/10 text-[#EE6055] flex items-center justify-center text-[10px] font-black">
@@ -1585,12 +1761,38 @@ export default function ExamInterface() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 border-t border-white/10 pt-3 text-[10px] sm:text-[11px] font-bold leading-5 text-slate-400">
-                  By starting the exam, you confirm that your audio device is ready and you understand the listening playback rules.
+                <div className="mt-4 rounded-xl border border-rose-300/30 bg-rose-950/25 p-3 text-[11px] sm:text-xs font-bold leading-5 text-white">
+                  <p className="text-[#ffaaa3]">Important Notice</p>
+                  <p className="mt-1">Once you start, the examination continues even if you refresh, close your browser or leave. It submits automatically at the deadline, and the score uses your saved answers. Leaving does not cancel the attempt or prevent scoring.</p>
                 </div>
               </aside>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeSection?.type === 'listening' && listeningCompletionPopupOpen && listeningTimeline?.phase === 'answer_review' && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="listening-complete-title" className="w-full max-w-[620px] rounded-2xl bg-white p-6 text-center text-[#05162E] shadow-2xl sm:p-9">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#EFF4FB] text-[#294b77]"><Headphones className="h-7 w-7" /></div>
+            <h2 id="listening-complete-title" className="mt-5 text-2xl font-black sm:text-3xl">Listening Audio Completed</h2>
+            <p className="mt-2 text-sm font-medium text-slate-600">The listening audio has now finished.</p>
+            <p className="mt-6 text-sm font-bold text-[#294b77]">You now have 3 minutes to check your answers.</p>
+            <div className={`my-4 font-mono text-5xl font-black tabular-nums sm:text-6xl ${listeningReviewSeconds <= 30 ? 'text-rose-600' : listeningReviewSeconds <= 60 ? 'text-amber-600' : 'text-[#294b77]'}`}>{formatTime(listeningReviewSeconds)}</div>
+            <p className="mx-auto max-w-md text-sm leading-6 text-slate-600">Please review your answers before the test is automatically submitted. The review countdown continues while this notice is open.</p>
+            {listeningStartError && <p role="alert" className="mt-4 text-xs font-semibold text-rose-700">{listeningStartError}</p>}
+            <button type="button" onClick={acknowledgeListeningReview} className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#294b77] px-6 text-sm font-black text-white shadow-sm hover:bg-[#1E3A6E] sm:w-auto">Review My Answers</button>
+          </section>
+        </div>
+      )}
+
+      {activeSection?.type === 'listening' && listeningTimeline?.phase === 'section_completed' && isSubmitting && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4">
+          <section role="status" className="w-full max-w-md rounded-2xl bg-white p-7 text-center text-[#05162E] shadow-2xl">
+            <h2 className="text-2xl font-black">Time is up!</h2>
+            <p className="mt-3 text-sm font-semibold leading-6 text-slate-600">Your Listening test is being submitted automatically.</p>
+            <Loader2 className="mx-auto mt-5 h-6 w-6 animate-spin text-[#294b77]" />
+          </section>
         </div>
       )}
 
@@ -1607,9 +1809,9 @@ export default function ExamInterface() {
               <span className="inline-flex items-center gap-1 text-[9px] font-semibold leading-none sm:text-[10px]" aria-live="polite">
                 {audioLoadError ? <WifiOff className="h-3 w-3 text-rose-600" /> : audioPlaying ? <Volume2 className="h-3 w-3 text-emerald-600" /> : <Headphones className="h-3 w-3 text-slate-500" />}
                 <span className={audioLoadError ? 'text-rose-700' : audioPlaying ? 'text-emerald-700' : 'text-slate-600'}>
-                  {audioLoadError ? 'Audio error' : audioHasEnded ? 'Audio completed' : audioPlaying ? 'Audio is Playing' : audioAutoplayBlocked ? 'Audio needs attention' : audioReady ? 'Audio ready' : 'Audio loading'}
+                  {audioLoadError ? 'Audio error' : listeningTimeline?.phase === 'answer_review' || listeningTimeline?.phase === 'section_completed' ? 'Audio Completed' : audioHasEnded ? 'Audio Completed' : audioPlaying ? 'Audio is Playing' : audioAutoplayBlocked ? 'Audio needs attention' : audioReady ? 'Audio ready' : 'Audio loading'}
                 </span>
-                {audioAutoplayBlocked && examStartedByStudent && <button type="button" onClick={startLockedAudio} className="ml-1 underline">Start</button>}
+                {audioAutoplayBlocked && examStartedByStudent && listeningTimeline?.phase === 'audio_playing' && <button type="button" onClick={startLockedAudio} className="ml-1 underline">Resume Audio</button>}
               </span>
             </div>
           </div>
@@ -1619,9 +1821,16 @@ export default function ExamInterface() {
               {listeningIsOnline ? <Wifi className="h-5 w-5 text-slate-700" /> : <WifiOff className="h-5 w-5 text-rose-600" />}
               <span className="hidden lg:inline">{listeningIsOnline ? 'Connected' : 'Offline'}</span>
             </div>
-            <div className="rounded-md border border-slate-300 px-2 py-1 font-mono text-xs font-bold tabular-nums text-slate-800 sm:px-3 sm:text-sm" aria-label={`Time remaining ${formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}`}>
-              {formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}
-            </div>
+            {activeSection?.type === 'listening'
+              ? listeningTimeline?.phase === 'answer_review' && (
+                <div className={`rounded-md border px-2 py-1 text-right sm:px-3 ${listeningReviewSeconds <= 30 ? 'border-rose-300 bg-rose-50 text-rose-700' : listeningReviewSeconds <= 60 ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 text-slate-800'}`} aria-label={`Review time remaining ${formatTime(listeningReviewSeconds)}`}>
+                  <span className="block text-[8px] font-semibold leading-tight sm:text-[9px]">Review Time Remaining</span>
+                  <span className="font-mono text-xs font-bold tabular-nums sm:text-sm">{formatTime(listeningReviewSeconds)}</span>
+                </div>
+              )
+              : <div className="rounded-md border border-slate-300 px-2 py-1 font-mono text-xs font-bold tabular-nums text-slate-800 sm:px-3 sm:text-sm" aria-label={`Time remaining ${formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}`}>
+                {formatTime(isFullMock ? (sectionSecondsRemaining ?? secondsRemaining) : secondsRemaining)}
+              </div>}
             <button type="button" onClick={() => setListeningNotesOpen((open) => !open)} aria-label={listeningNotesOpen ? 'Close notes' : 'Open notes'} aria-pressed={listeningNotesOpen} className={`flex h-9 w-9 items-center justify-center rounded-md ${listeningNotesOpen ? 'bg-slate-100 text-[#294b77]' : 'text-slate-500 hover:bg-slate-100'}`}>
               <StickyNote className="h-5 w-5" />
             </button>
@@ -1774,24 +1983,27 @@ export default function ExamInterface() {
             <div className="relative flex min-h-0 flex-1 flex-col bg-white text-[#05162E]">
               <style>{`
                 [data-listening-selection-scope], [data-listening-selection-scope] * { -webkit-user-select: text !important; user-select: text !important; }
+                [data-listening-selection-scope] { scrollbar-width: none; -ms-overflow-style: none; }
+                [data-listening-selection-scope]::-webkit-scrollbar { display: none; width: 0; height: 0; }
                 [data-listening-selection-scope] * { font-family: inherit !important; }
                 [data-listening-selection-scope] [style*="font-size"] { font-size: 1em !important; }
                 [data-listening-summary-group] > div { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
               `}</style>
-              <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
                 <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
                   <section className="mx-3 mt-3 shrink-0 rounded-sm border border-[#d7d7d7] bg-[#f1f2ec] px-4 py-2 sm:mx-4 sm:px-5">
                     <h2 className="text-sm font-bold leading-5 text-black sm:text-base">Part {currentListeningPartNumber}</h2>
                     <p className="text-[13px] leading-5 text-black sm:text-[15px]">Listen and answer {rangeText}.</p>
                   </section>
-                <main
-                  ref={(node) => { listeningQuestionPanelRef.current = node; }}
-                  className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-5 pt-5 font-sans text-[15px] leading-6 text-black sm:px-6"
-                  onMouseUp={handleSelection}
-                  onKeyUp={handleSelection}
-                  data-listening-selection-scope
-                >
-                  <div ref={passageRef}>
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+                  <main
+                    ref={(node) => { listeningQuestionPanelRef.current = node; }}
+                    className={`relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-5 pt-5 font-sans text-[15px] leading-6 text-black sm:px-6 ${listeningTimeline?.phase === 'section_completed' ? 'pointer-events-none select-none' : ''}`}
+                    onMouseUp={handleSelection}
+                    onKeyUp={handleSelection}
+                    data-listening-selection-scope
+                  >
+                    <div ref={passageRef} className="min-w-0 w-full max-w-full">
                   {part ? (
                     <section id={`group-${part.id}`} data-passage-id={String(part.id)} data-annotation-root-id={String(part.id)} data-listening-annotation-root="true" className="scroll-mt-5">
                       {part.title && !/^part\s+\d+$/i.test(String(part.title).trim()) && <h3 className="mb-4 border-b border-slate-200 pb-2 text-base font-bold">{renderFormattedText(part.title)}</h3>}
@@ -1841,12 +2053,13 @@ export default function ExamInterface() {
                       {partQuestions.length === 0 && <p className="text-sm text-slate-500">Questions for this Part are not available.</p>}
                     </section>
                   ) : <p className="text-sm text-slate-500">No Listening question groups are available.</p>}
-                  </div>
-                  <div data-listening-annotation-ui="true" className="mt-6 flex justify-end gap-2 pb-2">
-                    <button type="button" disabled={activeQuestionIndex <= 0} onClick={() => goToQuestion(-1)} aria-label="Previous question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-[#4b4b4b] text-white hover:bg-[#333] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft className="h-5 w-5" /></button>
-                    <button type="button" disabled={activeQuestionIndex >= sectionQuestions.length - 1} onClick={() => goToQuestion(1)} aria-label="Next question" className="flex h-10 w-10 items-center justify-center rounded-sm bg-black text-white hover:bg-[#222] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight className="h-5 w-5" /></button>
-                  </div>
-                </main>
+                    </div>
+                  </main>
+                <nav data-listening-annotation-ui="true" aria-label="Question navigation" className="flex h-[64px] shrink-0 items-center justify-end gap-2 px-3 pb-2 md:h-auto md:w-[128px] md:items-end md:px-3 md:pb-5 md:pt-3">
+                    <button type="button" disabled={activeQuestionIndex <= 0} onClick={() => goToQuestion(-1)} aria-label="Previous question" className="flex h-12 w-12 items-center justify-center rounded-sm bg-[#4b4b4b] text-white hover:bg-[#333] disabled:cursor-not-allowed disabled:opacity-40"><ArrowLeft className="h-6 w-6" /></button>
+                    <button type="button" disabled={activeQuestionIndex >= sectionQuestions.length - 1} onClick={() => goToQuestion(1)} aria-label="Next question" className="flex h-12 w-12 items-center justify-center rounded-sm bg-black text-white hover:bg-[#222] disabled:cursor-not-allowed disabled:opacity-40"><ArrowRight className="h-6 w-6" /></button>
+                </nav>
+                </div>
                   <footer className="z-20 flex min-h-[62px] shrink-0 items-center gap-1 border-t border-[#c8c8c8] bg-[#f8f8f8] px-2 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-4" aria-label="Listening question and part navigation">
                     <nav className="grid min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap" style={{ gridTemplateColumns: `repeat(${Math.max(activeGroups.length, 1)}, minmax(0, 1fr))` }} aria-label="Listening parts">
                       {activeGroups.map((group: any, index: number) => {

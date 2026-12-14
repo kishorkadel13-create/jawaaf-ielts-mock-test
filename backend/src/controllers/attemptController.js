@@ -115,7 +115,7 @@ export const saveAttemptAnswers = async (req, res) => {
     // Verify attempt ownership
     const { data: attempt, error: attemptError } = await supabaseAdmin
       .from('user_attempts')
-      .select('user_id, status, mock_test_id')
+      .select('user_id, status, mock_test_id, listening_audio_started_at, listening_review_ends_at')
       .eq('id', id)
       .single();
 
@@ -168,7 +168,7 @@ export const saveAttemptAnswers = async (req, res) => {
         }
       }
 
-      const upsertData = answers
+      let upsertData = answers
         .filter(item => validQuestionIds.has(String(item?.question_id || '')))
         .map(item => ({
         attempt_id: id,
@@ -177,6 +177,28 @@ export const saveAttemptAnswers = async (req, res) => {
         score: 0,
         is_correct: false
       }));
+
+      let rejectedExpiredListeningCount = 0;
+      if (!attempt.listening_audio_started_at || (attempt.listening_review_ends_at && Date.parse(attempt.listening_review_ends_at) <= Date.now())) {
+        const { data: listeningSections, error: listeningSectionError } = await supabaseAdmin
+          .from('test_sections').select('id').eq('mock_test_id', attempt.mock_test_id).eq('type', 'listening');
+        if (listeningSectionError) throw listeningSectionError;
+        const listeningSectionIds = (listeningSections || []).map(section => section.id);
+        if (listeningSectionIds.length) {
+          const { data: listeningGroups, error: listeningGroupError } = await supabaseAdmin
+            .from('question_groups').select('id').in('section_id', listeningSectionIds);
+          if (listeningGroupError) throw listeningGroupError;
+          const listeningGroupIds = (listeningGroups || []).map(group => group.id);
+          if (listeningGroupIds.length) {
+            const { data: listeningQuestions, error: listeningQuestionError } = await supabaseAdmin
+              .from('questions').select('id').in('group_id', listeningGroupIds);
+            if (listeningQuestionError) throw listeningQuestionError;
+            const expiredListeningIds = new Set((listeningQuestions || []).map(question => question.id));
+            rejectedExpiredListeningCount = upsertData.filter(item => expiredListeningIds.has(item.question_id)).length;
+            upsertData = upsertData.filter(item => !expiredListeningIds.has(item.question_id));
+          }
+        }
+      }
 
       if (upsertData.length > 0) {
         const { error: upsertError } = await supabaseAdmin
@@ -190,6 +212,7 @@ export const saveAttemptAnswers = async (req, res) => {
         message: 'Progress saved successfully.',
         savedCount: upsertData.length,
         ignoredStaleCount: answers.length - upsertData.length,
+        ignoredExpiredListeningCount: rejectedExpiredListeningCount,
       });
     }
 
@@ -202,9 +225,9 @@ export const saveAttemptAnswers = async (req, res) => {
 
 // 3. Final Submission & Automatic Score Grading
 export const submitAttempt = async (req, res) => {
+  const id = req.params.id;
+  let claimedForFinalize = false;
   try {
-    const { id } = req.params; // attempt_id
-
     // Fetch active attempt
     const { data: attempt, error: attemptError } = await supabaseAdmin
       .from('user_attempts')
@@ -216,7 +239,7 @@ export const submitAttempt = async (req, res) => {
       return res.status(404).json({ error: 'NotFoundError', message: 'Attempt record not found.' });
     }
 
-    if (attempt.user_id !== req.user.id) {
+    if (!req.internalCron && attempt.user_id !== req.user.id) {
       return res.status(403).json({ error: 'Forbidden', message: 'Access denied.' });
     }
 
@@ -225,6 +248,34 @@ export const submitAttempt = async (req, res) => {
         message: 'Exam was already submitted.',
         attempt
       });
+    }
+
+    if (!req.internalCron && !attempt.listening_audio_started_at) {
+      const { data: listeningSections, error: listeningSectionError } = await supabaseAdmin
+        .from('test_sections').select('id, type').eq('mock_test_id', attempt.mock_test_id);
+      if (listeningSectionError) throw listeningSectionError;
+      if ((listeningSections || []).length > 0 && (listeningSections || []).every(section => section.type === 'listening')) {
+        return res.status(409).json({ error: 'ListeningNotStarted', message: 'Start the Listening test before submitting this attempt.' });
+      }
+    }
+
+    if (!req.internalCron && attempt.listening_audio_started_at) {
+      const { data: claim, error: claimError } = await supabaseAdmin
+        .from('user_attempts')
+        .update({
+          listening_finalization_status: 'processing',
+          listening_finalization_attempted_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .eq('status', 'progress')
+        .in('listening_finalization_status', ['pending', 'failed'])
+        .select('id')
+        .maybeSingle();
+      if (claimError) throw claimError;
+      if (!claim) {
+        return res.status(409).json({ error: 'SubmissionInProgress', message: 'This examination is already being submitted. Please wait.' });
+      }
+      claimedForFinalize = true;
     }
 
     // Fetch all test sections -> question groups -> questions for correct keys
@@ -324,7 +375,10 @@ export const submitAttempt = async (req, res) => {
       .update({
         status: 'completed',
         submitted_at: new Date().toISOString(),
-        score: bandScore
+        score: bandScore,
+        listening_exam_phase: attempt.listening_audio_started_at ? 'section_completed' : attempt.listening_exam_phase,
+        listening_completed_at: attempt.listening_audio_started_at ? new Date().toISOString() : attempt.listening_completed_at,
+        ...(attempt.listening_audio_started_at ? { listening_finalization_status: 'completed' } : {}),
       })
       .eq('id', id)
       .select()
@@ -369,6 +423,12 @@ export const submitAttempt = async (req, res) => {
       writing_tasks: questions.length - objectiveQuestions.length
     });
   } catch (err) {
+    if (claimedForFinalize || req.internalCron) {
+      await supabaseAdmin.from('user_attempts').update({
+        listening_finalization_status: 'failed',
+        listening_finalization_attempted_at: new Date().toISOString(),
+      }).eq('id', id).eq('status', 'progress').catch(() => {});
+    }
     console.error('submitAttempt Error:', err);
     res.status(500).json({ error: 'DatabaseError', message: 'Failed to submit exam attempt.' });
   }
