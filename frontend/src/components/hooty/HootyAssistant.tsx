@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useExamStore } from '../../store/examStore';
 import { api } from '../../services/api';
 import { supabase } from '../../services/supabase';
-import { getSupportNotificationSoundEnabled, playSupportNotificationSound, setSupportNotificationSoundEnabled } from '../../utils/supportNotificationSound';
+import { getSupportNotificationSoundEnabled, playInstructorMessageNotificationOnce, playStudentMessageNotificationOnce, setSupportNotificationSoundEnabled, unlockSupportNotificationAudio } from '../../utils/supportNotificationSound';
 import './HootyAssistant.css';
 
 const HootyPanel = lazy(() => import('./HootyPanel'));
@@ -53,6 +53,8 @@ export default function HootyAssistant() {
   const [soundEnabled, setSoundEnabled] = useState(getSupportNotificationSoundEnabled);
   const lastAttentionRef = useRef<AnimationState | null>(null);
   const seenNotificationIds = useRef(new Set<string>());
+  const seenInstructorMessageIds = useRef(new Set<string>());
+  const lastInstructorSoundAt = useRef(0);
   const queuedReplyRef = useRef(false);
   const wasSuppressedRef = useRef(false);
   const handledDeepLinkRef = useRef<string | null>(null);
@@ -119,6 +121,73 @@ export default function HootyAssistant() {
     media.addEventListener?.('change', update);
     return () => media.removeEventListener?.('change', update);
   }, []);
+
+  // This app-level component remains mounted across instructor dashboard routes.
+  // It owns the one support-message INSERT subscription used for instructor audio
+  // and relays events to the inbox page for its existing grouped toast.
+  useEffect(() => {
+    const instructor = ['teacher', 'admin', 'super_admin'].includes(profile?.role || '');
+    if (!isAuthenticated || !profile?.id || !instructor) return undefined;
+
+    const unlockFromGesture = () => {
+      if (getSupportNotificationSoundEnabled('instructor', profile.id)) void unlockSupportNotificationAudio();
+    };
+    window.addEventListener('pointerdown', unlockFromGesture, { once: true, capture: true });
+    window.addEventListener('keydown', unlockFromGesture, { once: true, capture: true });
+
+    const playForMessage = (messageId: string) => {
+      const now = Date.now();
+      if (now - lastInstructorSoundAt.current < 4500) return;
+      lastInstructorSoundAt.current = now;
+      void playInstructorMessageNotificationOnce(messageId, profile.id);
+    };
+    const channel = supabase.channel(`instructor-support-notifications-${profile.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, payload => {
+        const message = payload.new as { id?: string; conversation_id?: string; sender_id?: string; sender_role?: string };
+        if (!message.id || !message.conversation_id || message.sender_id === profile.id || message.sender_role !== 'student') return;
+        if (seenInstructorMessageIds.current.has(message.id)) return;
+        seenInstructorMessageIds.current.add(message.id);
+        if (seenInstructorMessageIds.current.size > 500) {
+          seenInstructorMessageIds.current.delete(seenInstructorMessageIds.current.values().next().value as string);
+        }
+        window.dispatchEvent(new CustomEvent('jawaaf:instructor-support-message', { detail: message }));
+        playForMessage(message.id);
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, payload => {
+        const notification = payload.new as { id?: string; user_id?: string; actor_id?: string; type?: string; title?: string; metadata?: { conversation_id?: string } };
+        const conversationId = notification.metadata?.conversation_id;
+        const isStudentMessage = notification.title === 'New student question' || notification.title === 'Student replied';
+        if (!notification.id || notification.user_id !== profile.id || notification.type !== 'support_message' || !isStudentMessage || !conversationId || notification.actor_id === profile.id) return;
+        // Notifications are created after the message is persisted. This second
+        // event path covers deployments where message-row Realtime visibility is
+        // restricted; the shared cooldown prevents a double sound when both arrive.
+        playForMessage(notification.id);
+      })
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('[instructor-notifications] Realtime channel status:', status);
+        }
+      });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockFromGesture, true);
+      window.removeEventListener('keydown', unlockFromGesture, true);
+      supabase.removeChannel(channel);
+    };
+  }, [isAuthenticated, profile?.id, profile?.role]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !profile?.id || profile.role !== 'student') return undefined;
+    const unlockFromGesture = () => {
+      if (getSupportNotificationSoundEnabled('student')) void unlockSupportNotificationAudio();
+    };
+    window.addEventListener('pointerdown', unlockFromGesture, { once: true, capture: true });
+    window.addEventListener('keydown', unlockFromGesture, { once: true, capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockFromGesture, true);
+      window.removeEventListener('keydown', unlockFromGesture, true);
+    };
+  }, [isAuthenticated, profile?.id, profile?.role]);
 
   useEffect(() => {
     if (introComplete || reducedMotion || unavailable) return undefined;
@@ -197,7 +266,7 @@ export default function HootyAssistant() {
     refreshUnread();
     const refreshTimer = window.setInterval(refreshUnread, 60000);
 
-    const replyDelay = (conversationId:string) => {
+    const replyDelay = (messageId:string, conversationId:string) => {
       setNotificationConversationId(null);
       window.setTimeout(async()=>{
         try{
@@ -206,7 +275,9 @@ export default function HootyAssistant() {
           setNotificationConversationId(unread.length===1?unread[0].id:null);
         }catch{ /* Opening Hooty still prioritizes the instructor tab from unreadCount. */ }
       },250);
-      playSupportNotificationSound();
+      // Sound is intentionally independent from the decorative animation and
+      // grouped visual reply bubble. The helper deduplicates tabs and bursts.
+      void playStudentMessageNotificationOnce(messageId, profile.id);
       if(!introComplete){queuedReplyRef.current=true;return;}
       if(panelVisible||!pageVisible)return;
       setBubbleLeaving(false);
@@ -224,7 +295,7 @@ export default function HootyAssistant() {
         if(!message?.id||!message.conversation_id||message.sender_id===profile.id||!['teacher','admin','super_admin'].includes(message.sender_role||'')||seenNotificationIds.current.has(message.id))return;
         seenNotificationIds.current.add(message.id);
         refreshUnread();
-        replyDelay(message.conversation_id);
+        replyDelay(message.id, message.conversation_id);
       })
       .on('postgres_changes', {
         event: '*', schema: 'public', table: 'support_conversation_reads', filter: `user_id=eq.${profile.id}`
@@ -335,7 +406,7 @@ export default function HootyAssistant() {
   const imageAnimation = animation === 'idle' && panelVisible ? 'chat-open' : animation;
 
   return <>
-    {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{setSupportNotificationSoundEnabled(!soundEnabled);setSoundEnabled(!soundEnabled);}} /></Suspense>}
+    {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{const next=!soundEnabled;setSupportNotificationSoundEnabled(next);setSoundEnabled(next);if(next)void unlockSupportNotificationAudio();}} /></Suspense>}
     <div className="hooty-launcher fixed z-[90]">
       {!panelVisible && (bubble || introComplete) && <div key={bubble || 'compact'} className={`hooty-speech-bubble ${bubble ? 'is-invitation' : 'is-compact'} ${bubbleLeaving?'is-leaving':''}`} role="status" aria-live="polite">
         <button type="button" className="hooty-invitation-cta" onClick={()=>togglePanel(bubble===INSTRUCTOR_REPLY?notificationConversationId:null)}>

@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, Loader2 } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Volume2, VolumeX } from 'lucide-react';
 import { api } from '../services/api';
 import { supabase } from '../services/supabase';
 import { useAuthStore } from '../store/authStore';
+import { getSupportNotificationSoundEnabled, playSupportNotificationSound, setSupportNotificationSoundEnabled, unlockSupportNotificationAudio } from '../utils/supportNotificationSound';
 
 type NotificationItem = {
   id: string;
@@ -48,6 +49,8 @@ export default function NotificationBell({
   const [loading, setLoading] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(fallbackCount);
+  const isInstructor = ['teacher', 'admin', 'super_admin'].includes(profile?.role || '');
+  const [messageSoundEnabled, setMessageSoundEnabled] = useState(() => getSupportNotificationSoundEnabled('instructor', profile?.id));
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const loadNotifications = useCallback(async () => {
@@ -73,6 +76,18 @@ export default function NotificationBell({
       .subscribe(status => { if (status === 'SUBSCRIBED') void loadNotifications(); });
     return () => { window.clearInterval(intervalId); supabase.removeChannel(channel); };
   }, [loadNotifications, isAuthenticated, profile?.id]);
+
+  useEffect(() => {
+    if (!isInstructor || !profile?.id) return;
+    setMessageSoundEnabled(getSupportNotificationSoundEnabled('instructor', profile.id));
+    const syncPreference = (event: StorageEvent) => {
+      if (event.key === `jawaaf_instructor_message_sound:${profile.id}`) {
+        setMessageSoundEnabled(getSupportNotificationSoundEnabled('instructor', profile.id));
+      }
+    };
+    window.addEventListener('storage', syncPreference);
+    return () => window.removeEventListener('storage', syncPreference);
+  }, [isInstructor, profile?.id]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -117,6 +132,22 @@ export default function NotificationBell({
   };
 
   const displayCount = unreadCount > 99 ? '99+' : String(unreadCount);
+  const toggleMessageSound = () => {
+    if (!profile?.id) return;
+    const next = !messageSoundEnabled;
+    setMessageSoundEnabled(next);
+    setSupportNotificationSoundEnabled(next, 'instructor', profile.id);
+    if (next) void unlockSupportNotificationAudio();
+  };
+  const testMessageSound = async () => {
+    if (!profile?.id) return;
+    if (!messageSoundEnabled) {
+      setMessageSoundEnabled(true);
+      setSupportNotificationSoundEnabled(true, 'instructor', profile.id);
+    }
+    await unlockSupportNotificationAudio();
+    void playSupportNotificationSound('instructor', profile.id);
+  };
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -144,6 +175,17 @@ export default function NotificationBell({
               Read all
             </button>
           </div>
+
+          {isInstructor && <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                {messageSoundEnabled ? <Volume2 className="h-4 w-4 shrink-0 text-[#294b77]"/> : <VolumeX className="h-4 w-4 shrink-0 text-slate-400"/>}
+                <span className="text-xs font-bold text-slate-700">Message notification sound</span>
+              </div>
+              <button type="button" onClick={toggleMessageSound} aria-pressed={messageSoundEnabled} className={`rounded-full px-3 py-1.5 text-[11px] font-black ${messageSoundEnabled?'bg-emerald-100 text-emerald-800':'bg-slate-200 text-slate-600'}`}>{messageSoundEnabled?'On':'Off'}</button>
+            </div>
+            <button type="button" onClick={testMessageSound} className="mt-2 text-xs font-bold text-[#294b77] hover:underline">Test notification sound</button>
+          </div>}
 
           <div className="max-h-[420px] overflow-y-auto">
             {loading && !notifications.length ? (
