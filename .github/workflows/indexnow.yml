@@ -1,0 +1,37 @@
+name: Notify IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: jawaaf-indexnow
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check previous notification
+        id: notified
+        uses: actions/cache@v4
+        with:
+          path: .indexnow-notified
+          key: indexnow-v1-${{ hashFiles('frontend/src/**', 'frontend/index.html', 'frontend/scripts/prerender-seo.mjs', 'frontend/public/**', 'vercel.json', 'scripts/notify-indexnow.mjs') }}
+      - name: Notify search engines
+        if: steps.notified.outputs.cache-hit != 'true'
+        run: |
+          node scripts/notify-indexnow.mjs
+          touch .indexnow-notified
