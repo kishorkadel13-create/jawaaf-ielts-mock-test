@@ -414,14 +414,18 @@ async function main() {
     homepageMarkup,
   };
   fs.writeFileSync(path.join(DIST_DIR, 'index.html'), renderHtml(templateHtml, homepage), 'utf8');
+  let generatedPages = 0;
   for (const page of allPages) {
+    // Aliases are redirected to their canonical URL by Vercel.
+    if (page.canonicalSlug && page.canonicalSlug !== page.slug) continue;
     const outPath = path.join(DIST_DIR, `${page.slug}.html`);
     fs.writeFileSync(outPath, renderHtml(templateHtml, page), 'utf8');
+    generatedPages++;
   }
 
   generateSitemap(allPages);
 
-  console.log(`[prerender-seo] Generated ${allPages.length} static SEO HTML files in ${DIST_DIR}`);
+  console.log(`[prerender-seo] Generated ${generatedPages} static SEO HTML files in ${DIST_DIR}`);
 }
 
 main();

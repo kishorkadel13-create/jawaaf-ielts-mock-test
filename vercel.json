@@ -3,6 +3,14 @@
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/mock-test", "destination": "/computer-based-ielts-mock-test", "permanent": true },
+    { "source": "/practice", "destination": "/ielts-practice-tests-and-questions", "permanent": true },
+    { "source": "/resources", "destination": "/how-to-prepare-for-ielts-in-nepal", "permanent": true },
+    { "source": "/about", "destination": "/about-us", "permanent": true },
+    { "source": "/contact-us", "destination": "/contact", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/courses",
