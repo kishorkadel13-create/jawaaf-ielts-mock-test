@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabase.js';
+import { canAccessTest } from '../services/testAccessService.js';
 import { getStoredListeningAudioDuration } from '../services/audioMetadataService.js';
 import { convertScoreToIeltsBand, evaluateAnswer, scoreAnswer } from '../services/scoreService.js';
 import { submitAttempt } from './attemptController.js';
@@ -45,13 +46,13 @@ export const startListeningTimeline = async (req, res) => {
 
     const { data: test, error: testError } = await supabaseAdmin
       .from('mock_tests')
-      .select('id, audio_file, is_published, is_demo')
+      .select('id, audio_file, is_published, is_demo, description')
       .eq('id', attempt.mock_test_id)
       .maybeSingle();
     if (testError) throw testError;
     if (!test?.audio_file) return res.status(422).json({ error: 'ListeningAudioUnavailable', message: 'Listening audio is not available for this test.' });
     if (req.user.role === 'student' && !test.is_published) return res.status(403).json({ error: 'Forbidden', message: 'This test is not published.' });
-    if (req.user.role === 'student' && !test.is_demo && !req.user.has_full_access) return res.status(403).json({ error: 'PremiumLocked', message: 'Full subscription is required to start this Listening test.' });
+    if (!canAccessTest(test, req.user)) return res.status(403).json({ error: 'PremiumLocked', message: 'Full subscription is required to start this Listening test.' });
 
     const { data: sections, error: sectionError } = await supabaseAdmin
       .from('test_sections')

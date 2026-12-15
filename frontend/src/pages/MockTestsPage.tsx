@@ -1007,7 +1007,7 @@ export default function MockTestsPage() {
                 </p>
               </div>
 
-              {!profile?.has_full_access && (
+              {!isRecentMode && !profile?.has_full_access && (
                 <div className="hidden xl:flex p-3 bg-amber-50 border border-amber-100 rounded-xl items-start gap-3 max-w-md shadow-sm">
                   <Lock className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                   <p className="text-[13px] text-amber-800 leading-relaxed font-medium">

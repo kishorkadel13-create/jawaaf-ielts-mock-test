@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabase.js';
+import { canAccessTest } from '../services/testAccessService.js';
 import { evaluateAnswer, scoreAnswer, convertScoreToIeltsBand } from '../services/scoreService.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
 
@@ -29,7 +30,6 @@ export const startAttempt = async (req, res) => {
   try {
     const { mock_test_id, new_attempt = false } = req.body;
     const userId = req.user.id;
-    const hasFullAccess = req.user.has_full_access;
     const isStudent = req.user.role === 'student';
 
     // Fetch mock test parameters
@@ -48,7 +48,7 @@ export const startAttempt = async (req, res) => {
       if (!test.is_published) {
         return res.status(403).json({ error: 'Forbidden', message: 'Test is not published.' });
       }
-      if (!test.is_demo && !hasFullAccess) {
+      if (!canAccessTest(test, req.user)) {
         return res.status(403).json({ error: 'PremiumLocked', message: 'Full subscription required.' });
       }
     }

@@ -1,10 +1,10 @@
 import { supabaseAdmin } from '../config/supabase.js';
+import { canAccessTest, isRecentlyAskedTest } from '../services/testAccessService.js';
 
 // Get all mock tests (with locks applied for non-premium students)
 export const getTests = async (req, res) => {
   try {
     const isStudent = req.user.role === 'student';
-    const hasFullAccess = req.user.has_full_access;
     const summaryOnly = req.query.summary === '1' || req.query.summary === 'true';
 
     let query = supabaseAdmin.from('mock_tests').select('*').order('created_at', { ascending: true });
@@ -72,7 +72,7 @@ export const getTests = async (req, res) => {
 
     // Map lock logic for student view
     const formattedTests = tests.map(test => {
-      const isLocked = isStudent && !test.is_demo && !hasFullAccess;
+      const isLocked = !canAccessTest(test, req.user);
       const testSections = sections
         .filter(section => section.mock_test_id === test.id)
         .map(section => {
@@ -113,6 +113,7 @@ export const getTests = async (req, res) => {
       return {
         ...test,
         sections: testSections,
+        is_recently_asked: isRecentlyAskedTest(test),
         is_locked: isLocked
       };
     });
@@ -129,7 +130,6 @@ export const getTestById = async (req, res) => {
   try {
     const { id } = req.params;
     const isStudent = req.user.role === 'student';
-    const hasFullAccess = req.user.has_full_access;
 
     // 1. Fetch mock test header
     const { data: test, error: testError } = await supabaseAdmin
@@ -147,7 +147,7 @@ export const getTestById = async (req, res) => {
       if (!test.is_published) {
         return res.status(403).json({ error: 'Forbidden', message: 'This test is not published yet.' });
       }
-      if (!test.is_demo && !hasFullAccess) {
+      if (!canAccessTest(test, req.user)) {
         return res.status(403).json({ error: 'PremiumLocked', message: 'Premium test locked. Access request required.' });
       }
     }
