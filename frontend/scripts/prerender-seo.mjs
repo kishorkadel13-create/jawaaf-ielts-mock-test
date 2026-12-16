@@ -8,6 +8,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { seoGuidesData } from '../src/data/seoGuidesData.js';
+import { mockSeo, faqs as mockFaqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -304,6 +305,15 @@ function renderHtml(templateHtml, page) {
         },
       ],
     };
+    if (page.slug === 'computer-based-ielts-mock-test') {
+      pageSchema['@graph'].push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL + '/' },
+          { '@type': 'ListItem', position: 2, name: 'Computer-Based IELTS Mock Test', item: canonicalUrl },
+        ],
+      });
+    }
     html = html.replace(
       /<!-- JSON-LD: FAQPage Schema -->[\s\S]*?<\/script>/,
       `<script type="application/ld+json">${JSON.stringify(pageSchema)}</script>`
@@ -320,6 +330,11 @@ function renderHtml(templateHtml, page) {
     throw new Error('Could not find <div id="root">...</div> placeholder in dist/index.html');
   }
   html = html.replace(rootRegex, `${page.homepageMarkup || buildRootShell(page)}\n`);
+  if (page.slug === 'computer-based-ielts-mock-test') {
+    const css = fs.readdirSync(path.join(DIST_DIR, 'assets')).find(name => /^ComputerBasedMockPage-.*\.css$/.test(name));
+    if (!css) throw new Error('Missing mock landing page stylesheet');
+    html = html.replace('</head>', `<link rel="stylesheet" href="/assets/${css}" />\n</head>`);
+  }
   return html;
 }
 
@@ -377,6 +392,7 @@ async function main() {
 
   let homepageMarkup;
   let aboutPageMarkup;
+  let mockPageMarkup;
   try {
     const renderPublicPage = async (modulePath) => {
       const { default: Page } = await vite.ssrLoadModule(modulePath);
@@ -392,6 +408,7 @@ async function main() {
 
     homepageMarkup = await renderPublicPage('/src/pages/LandingPage.tsx');
     aboutPageMarkup = await renderPublicPage('/src/pages/AboutPage.tsx');
+    mockPageMarkup = await renderPublicPage('/src/pages/ComputerBasedMockPage.tsx');
   } finally {
     await vite.close();
   }
@@ -409,6 +426,12 @@ async function main() {
   }));
 
   const allPages = [...coreStaticRoutes, ...guidePages];
+  const mockPage = allPages.find(page => page.slug === 'computer-based-ielts-mock-test');
+  if (!mockPage) throw new Error('Missing mock landing page');
+  Object.assign(mockPage, {
+    title: mockSeo.title, description: mockSeo.description, homepageMarkup: mockPageMarkup,
+    faqs: mockFaqs.map(([q, a]) => ({ q, a })),
+  });
   for (const page of coreStaticRoutes) {
     if (page.slug === 'about-us' || page.slug === 'about') page.homepageMarkup = aboutPageMarkup;
   }

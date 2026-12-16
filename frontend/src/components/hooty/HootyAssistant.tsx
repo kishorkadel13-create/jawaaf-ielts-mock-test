@@ -36,6 +36,23 @@ export default function HootyAssistant() {
   const isExamActive = useExamStore(state => state.isActive && !state.isFinished);
   const [panelMounted, setPanelMounted] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
+  const [nearFinalMascot, setNearFinalMascot] = useState(false);
+  useEffect(() => {
+    setNearFinalMascot(false);
+    if (pathname !== '/computer-based-ielts-mock-test' || !('IntersectionObserver' in window)) return;
+    let observer: IntersectionObserver | undefined;
+    const observe = () => {
+      const mascot = document.getElementById('mock-final-hooty');
+      if (!mascot) return false;
+      observer = new IntersectionObserver(([entry]) => setNearFinalMascot(entry.isIntersecting), { threshold: 0.15 });
+      observer.observe(mascot);
+      return true;
+    };
+    // The route may still be loading its lazy page component.
+    const mutations = new MutationObserver(() => { if (observe()) mutations.disconnect(); });
+    if (!observe()) mutations.observe(document.body, { childList: true, subtree: true });
+    return () => { mutations.disconnect(); observer?.disconnect(); };
+  }, [pathname]);
   const motionInitiallyReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const introWasCompleted = sessionKeyExists(INTRO_COMPLETED_KEY);
   if (motionInitiallyReduced && !introWasCompleted) markSessionKey(INTRO_COMPLETED_KEY);
@@ -407,7 +424,12 @@ export default function HootyAssistant() {
 
   return <>
     {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{const next=!soundEnabled;setSupportNotificationSoundEnabled(next);setSoundEnabled(next);if(next)void unlockSupportNotificationAudio();}} /></Suspense>}
-    <div className="hooty-launcher fixed z-[90]">
+    <div className={`hooty-launcher fixed z-[90] ${nearFinalMascot ? 'is-near-final' : ''}`}>
+      {nearFinalMascot && <button type="button" className="hooty-section-launcher"
+        aria-label={panelVisible ? 'Close Ask Hooty' : 'Open Ask Hooty'} aria-haspopup="dialog"
+        aria-expanded={panelVisible} onClick={() => togglePanel()}>
+        {panelVisible ? 'Close chat' : 'Ask Hooty'} <span aria-hidden="true">→</span>
+      </button>}
       {!panelVisible && (bubble || introComplete) && <div key={bubble || 'compact'} className={`hooty-speech-bubble ${bubble ? 'is-invitation' : 'is-compact'} ${bubbleLeaving?'is-leaving':''}`} role="status" aria-live="polite">
         <button type="button" className="hooty-invitation-cta" onClick={()=>togglePanel(bubble===INSTRUCTOR_REPLY?notificationConversationId:null)}>
           <span className="hooty-bubble-copy">{bubble === INSTRUCTOR_REPLY && unreadCount>1 ? `You have ${unreadCount} new replies!` : bubble ? bubble : <>Ask Hooty <span aria-hidden="true">→</span></>}{bubble === INTRO_INVITATION && <span className="hooty-bubble-subtitle">Have any IELTS questions?</span>}{bubble===INSTRUCTOR_REPLY&&<span className="hooty-bubble-subtitle">You have a new response to your question.</span>}</span>

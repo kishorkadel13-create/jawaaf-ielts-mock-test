@@ -349,3 +349,37 @@
   .hooty-idle, .hooty-fallback-assembly, .hooty-attention, .hooty-wiggle, .hooty-somersault, .hooty-hover, .hooty-clicked, .hooty-notification { transform: none !important; }
   .hooty-assembly-layer, .hooty-complete-image.hooty-assembly-reveal { opacity: 1 !important; }
 }
+
+/* On the mock landing closing section, keep chat available without a second owl. */
+.hooty-launcher.is-near-final {
+  width:auto;
+  height:auto;
+  display:block;
+}
+.hooty-launcher.is-near-final > :not(.hooty-section-launcher) { display:none; }
+.hooty-section-launcher {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  padding:0 16px;
+  border:1px solid #cbd8e8;
+  border-radius:999px;
+  background:white;
+  color:#193966;
+  font-weight:800;
+  box-shadow:0 4px 14px #071a3520;
+  cursor:pointer;
+  animation:hooty-compact-enter 220ms ease-out;
+}
+.hooty-section-launcher span { color:#ef5f55; }
+.hooty-section-launcher:focus-visible { outline:3px solid #ef5f55; outline-offset:3px; }
+@keyframes hooty-compact-enter { from { opacity:0; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) { .hooty-section-launcher { animation:none; } }
+body:has(.mock-page) .hooty-launcher.is-near-final {
+  width:max-content;
+  height:auto;
+  right:calc(16px + env(safe-area-inset-right, 0px));
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.hooty-section-launcher { white-space:nowrap; }

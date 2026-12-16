@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 460" role="img" aria-label="Illustrative museum floor plan">
+<rect width="520" height="460" fill="#fff"/>
+<g stroke="#253b52" stroke-width="3" fill="#e9f1f8">
+<path d="M35 35H485V405H35Z" fill="#f5f7fa"/>
+<path d="M35 35H180V155H35Z M180 35H335V155H180Z M335 35H485V155H335Z M35 155H180V310H35Z M335 155H485V310H335Z M35 310H180V405H35Z"/>
+<path d="M180 155H335V405H180Z" fill="#fff"/>
+</g><g font-family="sans-serif" font-size="23" font-weight="bold" text-anchor="middle" fill="#17375e">
+<text x="108" y="100">A</text><text x="258" y="100">B</text><text x="410" y="100">C</text><text x="108" y="240">D</text><text x="410" y="240">E</text><text x="108" y="367">F</text>
+</g><g fill="#fff" stroke="#253b52" stroke-width="2"><path d="M180 180v35 M335 180v35 M210 155h35 M275 155h35 M180 335v35 M225 405h70"/></g>
+<text x="260" y="438" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#253b52">Entrance</text>
+</svg>

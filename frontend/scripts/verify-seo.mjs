@@ -8,6 +8,13 @@ const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const dist = path.join(frontend, 'dist');
 const config = JSON.parse(fs.readFileSync(path.join(frontend, '../vercel.json'), 'utf8'));
 const read = (name) => fs.readFileSync(path.join(dist, name), 'utf8');
+const mock = read('computer-based-ielts-mock-test.html');
+assert.equal((mock.match(/<h1\b/g) || []).length, 1, 'Mock landing must have one H1');
+assert.equal((mock.match(/rel="canonical"/g) || []).length, 1, 'Mock landing must have one canonical');
+assert.match(mock, /https:\/\/jawaafielts\.com\/computer-based-ielts-mock-test/);
+assert.match(mock, /ComputerBasedMockPage-.*\.css/);
+assert.match(mock, /Frequently Asked Questions/);
+assert.match(mock, /BreadcrumbList/);
 const home = read('index.html');
 assert.equal((home.match(/<h1\b/g) || []).length, 1, 'Homepage must have one H1');
 assert.match(home, /rel="canonical" href="https:\/\/jawaafielts\.com\/"/);
@@ -24,7 +31,7 @@ for (const slug of locations) {
 }
 for (const [slug, notes] of Object.entries(guideStudyNotes)) {
   const html = read(slug + '.html');
-  assert.ok(html.includes(notes.title), 'Missing static study notes: ' + slug);
+  if (slug !== 'computer-based-ielts-mock-test') assert.ok(html.includes(notes.title), 'Missing static study notes: ' + slug);
   for (const link of notes.links) {
     assert.ok(locations.includes(link.href.slice(1)), 'Study link missing from sitemap: ' + link.href);
   }

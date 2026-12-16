@@ -13,7 +13,7 @@ const links = [
   { label: 'Contact', to: '/contact' },
 ];
 
-export default function HomepageNavigation() {
+export default function HomepageNavigation({ showDemo = false }: { showDemo?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -99,6 +99,7 @@ export default function HomepageNavigation() {
           className={({ isActive }) => `jca-nav-link ${isActive ? 'is-active' : ''}`}>{label}</NavLink>)}
       </nav>
       <div className="jca-nav-actions">
+        {showDemo && <Link to="/demo-exam" className="jca-signup mock-nav-demo">Start Free Demo</Link>}
         {isAuthenticated ? <div className="jca-account" ref={accountRef}>
           <button ref={accountTriggerRef} type="button" className="jca-account-trigger" aria-expanded={accountOpen}
             onClick={() => setAccountOpen(!accountOpen)}>{profile?.full_name || 'Account'} <ChevronDown size={16} /></button>
@@ -120,6 +121,7 @@ export default function HomepageNavigation() {
           {links.map(({ label, to }) => <NavLink key={label} to={to} end={to === '/'} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}
         </nav>
         <div className="jca-mobile-actions">
+          {showDemo && <Link to="/demo-exam" className="jca-signup" onClick={() => setMenuOpen(false)}>Start Free Demo</Link>}
           {isAuthenticated ? accountLinks : <>
             <Link to="/login" className="jca-login" onClick={() => setMenuOpen(false)}>Log In <ArrowUpRight size={16} aria-hidden="true" /></Link>
             <Link to="/register" className="jca-signup" onClick={() => setMenuOpen(false)}>Sign Up <ArrowUpRight size={16} aria-hidden="true" /></Link>

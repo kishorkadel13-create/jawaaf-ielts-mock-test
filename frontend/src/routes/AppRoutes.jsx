@@ -2,6 +2,8 @@ import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 
+const loadComputerBasedMockPage = () => import('../pages/ComputerBasedMockPage');
+const ComputerBasedMockPage = lazy(loadComputerBasedMockPage);
 const loadLandingPage = () => import('../pages/LandingPage');
 const loadFeaturesPage = () => import('../pages/FeaturesPage');
 const loadPricingPage = () => import('../pages/PricingPage');
@@ -132,7 +134,7 @@ export default function AppRoutes() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/contact-us" element={<ContactPage />} />
-      <Route path="/computer-based-ielts-mock-test" element={<SeoGuidePage slug="computer-based-ielts-mock-test" />} />
+      <Route path="/computer-based-ielts-mock-test" element={<ComputerBasedMockPage />} />
       <Route path="/ielts-classes-in-kathmandu" element={<SeoGuidePage slug="ielts-classes-in-kathmandu" />} />
       <Route path="/best-online-ielts-classes-nepal" element={<SeoGuidePage slug="best-online-ielts-classes-nepal" />} />
       <Route path="/ielts-visa-preparation-nepal" element={<SeoGuidePage slug="ielts-visa-preparation-nepal" />} />

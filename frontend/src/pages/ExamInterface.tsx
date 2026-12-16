@@ -1,3 +1,4 @@
+import { ReadingMatchingMatrixGroup } from '../components/exam/ReadingMatchingMatrixGroup';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useExamStore } from '../store/examStore';
@@ -15,6 +16,9 @@ import { getMatchingHeadingQuestion, getMatchingHeadingQuestions, getMatchingHea
 import { applyHighlightTarget, clearTextAnnotations, getAnnotationRange, getHighlightTarget, getPassageTextOffsetAtPoint, renderTextAnnotations, type HighlightTarget } from '../utils/textHighlighter';
 import { supabase } from '../services/supabase';
 import { resolveListeningAudioUrl } from '../utils/audioUrl';
+import { MatchingHeadingDragBank } from '../components/exam/MatchingHeadingDragBank';
+import { ReadingExamFooter } from '../components/exam/ReadingExamFooter';
+import { ReadingPassageText, type PassageClickHandler } from '../components/exam/ReadingPassageText';
 import JawaafLogo from '../components/JawaafLogo';
 import {
   Award, Timer, Flag, Save, CheckCircle2, Play, Pause, Headphones, Volume2,
@@ -2615,132 +2619,6 @@ export default function ExamInterface() {
   );
 }
 
-const getLetterLabel = (index: number) => String.fromCharCode(65 + index);
-
-const cleanMatchingRangeFromInstruction = (instruction: string) => instruction
-  .replace(/\s*\(\s*questions?\s+\d+\s*[-–]\s*\d+\s*\)/gi, '')
-  .replace(/^\s*questions?\s+\d+\s*[-–]\s*\d+\s*/gim, '')
-  .trim();
-
-const getMatchingOptionListTitle = (question: any, instruction: string) => {
-  const savedTitle = question?.extra_data_json?.list_title
-    || question?.extra_data_json?.box_title
-    || question?.extra_data_json?.options_title;
-  if (savedTitle && !(question?.question_type === 'MATCHING' && /^list of options$/i.test(savedTitle))) return savedTitle;
-
-  const listMatch = instruction.match(/\blist of (?:the )?([a-z][a-z -]*?)(?=\s+(?:below|above|following)\b|[.,;!?\n]|$)/i);
-  if (listMatch?.[1]) {
-    const label = listMatch[1].trim().replace(/\s+/g, ' ');
-    return `List of ${label.replace(/\b\w/g, (letter) => letter.toUpperCase())}`;
-  }
-  return 'List of Statements';
-};
-
-const ReadingMatchingMatrixGroup = ({
-  questions,
-  instruction,
-  answers,
-  onAnswer,
-  onActivateQuestion,
-  activeQuestionId,
-}: {
-  questions: any[];
-  instruction: string;
-  answers: Record<string, any>;
-  onAnswer: (questionId: string, value: any) => void;
-  onActivateQuestion: (questionId: string) => void;
-  activeQuestionId: string | null;
-}) => {
-  const orderedQuestions = sortQuestionsByNumber(questions);
-  const options: string[] = orderedQuestions.find((question) => Array.isArray(question.options_json) && question.options_json.length)?.options_json || [];
-  const first = orderedQuestions[0]?.question_number;
-  const last = orderedQuestions[orderedQuestions.length - 1]?.question_number;
-  const range = first && last ? (first === last ? `Question ${first}` : `Questions ${first}–${last}`) : 'Questions';
-  const isInformation = orderedQuestions[0]?.question_type === 'MATCHING_INFORMATION';
-  const isFeatures = orderedQuestions[0]?.question_type === 'MATCHING';
-  const visibleInstruction = isFeatures ? cleanMatchingRangeFromInstruction(instruction) : instruction;
-  const isPassageLabels = options.length > 0 && options.every((option) => /^(?:paragraph|section)\s+[a-z0-9]+$/i.test(String(option).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()));
-  const optionTitle = isFeatures
-    ? getMatchingOptionListTitle(orderedQuestions[0], instruction)
-    : orderedQuestions[0]?.extra_data_json?.list_title || orderedQuestions[0]?.extra_data_json?.box_title || orderedQuestions[0]?.extra_data_json?.options_title || 'List of Options';
-  const showOptionList = options.length > 0 && !(isInformation && isPassageLabels);
-
-  return (
-    <section className={`mb-6 scroll-mt-4 text-[14px] leading-[1.35] text-black ${isFeatures ? 'font-sans' : 'font-times'}`}>
-      <h4 className="mb-2 text-[16px] font-bold">{range}</h4>
-      {visibleInstruction && (
-        <div className="mb-3 whitespace-pre-wrap text-[14px] leading-[1.35]">
-          {renderFormattedBlockText(visibleInstruction, `reading-matching-instruction-${orderedQuestions[0]?.id || 'group'}`)}
-        </div>
-      )}
-      <div className="max-w-full overflow-x-auto border border-[#777] bg-white">
-        <table
-          className="w-full table-fixed border-collapse"
-          style={{ minWidth: `${Math.max(520, 280 + options.length * 44)}px` }}
-          aria-label={`${range} matching answers`}
-        >
-          <thead>
-            <tr className="h-10 border-b-2 border-black">
-              <th scope="col" style={{ width: `calc(100% - ${options.length * 44}px)` }} className="min-w-[220px] px-3 py-2 text-left font-normal sm:min-w-[280px]" />
-              {options.map((_, index) => (
-                <th key={index} scope="col" className="w-12 min-w-11 border-l border-[#777] px-2 py-2 text-center text-[14px] font-bold">
-                  {getLetterLabel(index)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {orderedQuestions.map((question) => (
-              <tr key={question.id} id={`question-${question.id}`} className="border-b border-[#777] last:border-b-0" onClick={() => onActivateQuestion(question.id)}>
-                <th scope="row" style={{ width: `calc(100% - ${options.length * 44}px)` }} className="min-w-[220px] break-words px-3 py-2.5 text-left font-normal sm:min-w-[280px]">
-                  <span className={`mr-2 inline-block px-1 font-bold ${activeQuestionId === question.id ? 'outline outline-2 outline-[#4389c8] outline-offset-2' : ''}`}>{question.question_number}</span>
-                  <span className="font-normal" data-annotation-root-id={`question-${question.id}`}>
-                    {renderFormattedBlockText(getReadingMatchingQuestionText(question), `reading-matching-question-${question.id}`)}
-                  </span>
-                </th>
-                {options.map((option, index) => {
-                  const letter = getLetterLabel(index);
-                  const selectedValue = answers[question.id];
-                  const selected = selectedValue === option || selectedValue === letter || selectedValue === `${letter}.`;
-                  return (
-                    <td key={`${question.id}-${index}`} className="w-12 min-w-11 border-l border-[#777] px-2 py-2 text-center align-middle">
-                      <input
-                        type="radio"
-                        name={`reading-matching-${question.id}`}
-                        value={letter}
-                        aria-label={`Question ${question.question_number}, option ${letter}`}
-                        checked={selected}
-                        onFocus={() => onActivateQuestion(question.id)}
-                        onChange={() => onAnswer(question.id, option)}
-                        className="h-4 w-4 cursor-pointer accent-[#1E3A6E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4389c8]"
-                      />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {showOptionList && (
-        <div className="mt-4 w-fit max-w-full overflow-x-auto border border-[#777] bg-white">
-          <h5 className="border-b border-[#777] px-3 py-2 text-left font-bold">{optionTitle}</h5>
-          <table className="w-full border-collapse">
-            <tbody>
-              {options.map((option, index) => (
-                <tr key={`${index}-${option}`} className="border-b border-[#aaa] last:border-b-0">
-                  <th scope="row" className="w-12 border-r border-[#aaa] px-3 py-2 text-left align-top font-bold">{getLetterLabel(index)}</th>
-                  <td className="px-3 py-2">{renderFormattedBlockText(option, `reading-matching-option-${orderedQuestions[0]?.id}-${index}`)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-};
-
 const MatchingHeadingsList = ({ questions, instruction }: { questions: any[]; instruction: string }) => {
   const headingQuestion = getMatchingHeadingQuestion(questions, instruction);
 
@@ -2852,82 +2730,6 @@ const getMatchingHeadingValue = (answer: unknown, options: string[]) => {
   return byText >= 0 ? toRoman(byText + 1) : '';
 };
 
-const MatchingHeadingDragBank = ({
-  group,
-  answers,
-  pendingHeading,
-  onPickHeading,
-  onDropBack,
-  questionPanelRef,
-}: {
-  group: MatchingHeadingGroupView;
-  answers: Record<string, any>;
-  pendingHeading: MatchingHeadingDragPayload | null;
-  onPickHeading: (payload: MatchingHeadingDragPayload | null) => void;
-  onDropBack: (payload: MatchingHeadingDragPayload) => void;
-  questionPanelRef: React.RefObject<HTMLDivElement | null>;
-}) => {
-  const usedValues = new Set(group.questions.map((question) => getMatchingHeadingValue(answers[question.id], group.options)).filter(Boolean));
-
-  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    if (!event.dataTransfer.types.includes(MATCHING_HEADING_DRAG_TYPE)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-    autoScrollAtPointer(questionPanelRef.current, event.clientY);
-  };
-
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const payload = readMatchingHeadingDragPayload(event.dataTransfer);
-    if (payload?.groupId === group.groupId && payload.sourceQuestionId) onDropBack(payload);
-  };
-
-  return (
-    <section id={`matching-heading-bank-${group.groupId}`} className="mb-6 scroll-mt-4" aria-label="Matching Headings answer options">
-      {group.instruction && <QuestionGroupHeader instruction={group.instruction} />}
-      <h4 className="mb-3 font-sans text-[15px] font-bold text-black">List of Headings</h4>
-      <div
-        className="flex flex-col items-start gap-2"
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-        aria-describedby={`matching-heading-help-${group.groupId}`}
-      >
-        {group.options.map((option, index) => {
-          const optionValue = toRoman(index + 1);
-          const isUsed = usedValues.has(optionValue);
-          if (isUsed) return null;
-          const selected = pendingHeading?.groupId === group.groupId && pendingHeading.optionValue === optionValue;
-          const payload: MatchingHeadingDragPayload = { groupId: group.groupId, optionValue, sourceQuestionId: null };
-          return (
-            <button
-              key={`${optionValue}-${index}`}
-              type="button"
-              draggable
-              aria-pressed={selected}
-              data-matching-heading-option="true"
-              aria-label={`Heading ${optionValue}: ${option}. Select this heading, then choose a passage gap.`}
-              onClick={() => onPickHeading(selected ? null : payload)}
-              onDragStart={(event) => {
-                event.dataTransfer.setData(MATCHING_HEADING_DRAG_TYPE, JSON.stringify(payload));
-                event.dataTransfer.setData('text/plain', option);
-                event.dataTransfer.effectAllowed = 'move';
-                onPickHeading(null);
-              }}
-              className={`max-w-full cursor-grab rounded-sm border border-[#999] bg-white px-2.5 py-1.5 text-left font-sans text-[15px] font-bold leading-5 text-black active:cursor-grabbing ${selected ? 'outline outline-2 outline-[#3f91d0]' : ''}`}
-            >
-              <span className="break-words">{option}</span>
-            </button>
-          );
-        })}
-      </div>
-      <details id={`matching-heading-help-${group.groupId}`} className="mt-3 font-sans text-xs text-slate-600">
-        <summary className="w-fit cursor-pointer text-[#064b88]">Help</summary>
-        <p className="mt-1 max-w-sm leading-5">Drag a heading into a numbered passage gap. Keyboard: select a heading, then activate a gap. Press Escape to cancel. Click an assigned gap to return its heading.</p>
-      </details>
-    </section>
-  );
-};
-
 const autoScrollAtPointer = (panel: HTMLElement | null, clientY: number) => {
   if (!panel) return;
   const rect = panel.getBoundingClientRect();
@@ -2955,90 +2757,6 @@ type ReadingExamWorkspaceProps = {
   isSubmitting: boolean;
   formatTime: (seconds: number) => string;
 };
-
-type PassageClickHandler = (event: React.MouseEvent<HTMLDivElement>) => void;
-
-const ReadingPassageText = React.memo(({
-  passage,
-  passageId,
-  clickHandlerRef,
-  zones,
-  passagePanelRef,
-  onZoneClick,
-  onZoneDrop,
-  onHeadingDragStart,
-}: {
-  passage: string;
-  passageId: string;
-  clickHandlerRef: React.MutableRefObject<PassageClickHandler>;
-  zones: MatchingHeadingZoneGroup[];
-  passagePanelRef: React.RefObject<HTMLDivElement | null>;
-  onZoneClick: (questionId: string, groupId: string, optionValue: string) => void;
-  onZoneDrop: (questionId: string, groupId: string, payload: MatchingHeadingDragPayload) => void;
-  onHeadingDragStart: () => void;
-}) => {
-  const { html } = useMemo(() => renderMatchingHeadingPassage(passage, zones), [passage, zones]);
-  // Keep the dangerouslySetInnerHTML payload stable when the parent updates UI
-  // state (for example, after mouseup opens the selection toolbar). A fresh
-  // payload object makes React replace the passage subtree and breaks the
-  // browser's native Selection anchor/focus boundaries.
-  const passageMarkup = useMemo(() => ({ __html: html }), [html]);
-  return (
-    <div
-      data-annotation-root-id={passageId}
-      className="ielts-passage mx-auto max-w-3xl select-text font-sans text-[16px] leading-[1.62] text-black sm:text-[17px]"
-      onClick={(event) => {
-        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
-        if (zone) {
-          onZoneClick(zone.dataset.passageMatchingZone || '', zone.dataset.matchingHeadingGroup || '', zone.dataset.matchingHeadingOption || '');
-          return;
-        }
-        clickHandlerRef.current(event);
-      }}
-      onDragStart={(event) => {
-        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone][draggable="true"]');
-        if (!zone) return;
-        const payload: MatchingHeadingDragPayload = {
-          groupId: zone.dataset.matchingHeadingGroup || '',
-          optionValue: zone.dataset.matchingHeadingOption || '',
-          sourceQuestionId: zone.dataset.passageMatchingZone || null,
-        };
-        if (!payload.groupId || !payload.optionValue || !payload.sourceQuestionId) return;
-        event.dataTransfer.setData(MATCHING_HEADING_DRAG_TYPE, JSON.stringify(payload));
-        event.dataTransfer.setData('text/plain', zone.dataset.matchingHeadingDisplay || payload.optionValue);
-        event.dataTransfer.effectAllowed = 'move';
-        onHeadingDragStart();
-      }}
-      onDragOver={(event) => {
-        if (!event.dataTransfer.types.includes(MATCHING_HEADING_DRAG_TYPE)) return;
-        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
-        if (!zone) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        zone.setAttribute('data-drop-active', 'true');
-        autoScrollAtPointer(passagePanelRef.current, event.clientY);
-      }}
-      onDragLeave={(event) => {
-        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
-        zone?.removeAttribute('data-drop-active');
-      }}
-      onDrop={(event) => {
-        const zone = (event.target as Element).closest<HTMLElement>('[data-passage-matching-zone]');
-        if (!zone) return;
-        event.preventDefault();
-        zone.removeAttribute('data-drop-active');
-        const payload = readMatchingHeadingDragPayload(event.dataTransfer);
-        if (payload) {
-          onZoneDrop(zone.dataset.passageMatchingZone || '', zone.dataset.matchingHeadingGroup || '', payload);
-        }
-      }}
-      onDragEnd={(event) => {
-        (event.currentTarget as HTMLElement).querySelectorAll('[data-drop-active]').forEach((zone) => zone.removeAttribute('data-drop-active'));
-      }}
-      dangerouslySetInnerHTML={passageMarkup}
-    />
-  );
-});
 
 const NoteSelectedText = ({ text, partNumber, expanded, active, onToggle }: { text: string; partNumber: number; expanded: boolean; active: boolean; onToggle: () => void }) => {
   const textRef = useRef<HTMLParagraphElement>(null);
@@ -3796,47 +3514,9 @@ const ReadingExamWorkspace = ({
         </section>
       </section>
 
-      <footer className="z-20 flex h-[62px] shrink-0 items-center gap-1 border-t border-[#c8c8c8] bg-[#f8f8f8] px-2 pb-[max(4px,env(safe-area-inset-bottom))] sm:px-4" aria-label="Reading question and part navigation">
-        <nav className="grid min-w-0 flex-1 grid-cols-3 items-center overflow-hidden whitespace-nowrap" aria-label="Reading parts">
-          {parts.map((part, index) => {
-            const partAnswered = part.questions.filter((question: any) => getAnswerState(question)).length;
-            const active = activePartIndex === index;
-            return (
-              <div key={part.id} className="flex h-[52px] min-w-0 items-center justify-center border-r border-slate-200 px-1.5 last:border-r-0 sm:px-2">
-                {active ? (
-                  <div className="flex w-full min-w-0 items-center justify-center gap-1">
-                    <div className="flex shrink-0 flex-col items-center leading-tight">
-                      <span className="text-[10px] font-bold text-black sm:text-xs">Part {index + 1}</span>
-                      <span className="mt-0.5 text-[9px] text-slate-500">{partAnswered} of {part.questions.length}</span>
-                    </div>
-                    <div className="flex min-w-0 flex-1 items-center justify-center gap-0 overflow-x-auto" aria-label={`Part ${index + 1} question navigator`}>
-                      {part.questions.map((question: any) => {
-                        const answered = getAnswerState(question);
-                        const current = question.id === activeQuestionId;
-                        return (
-                          <div key={question.id} className="flex shrink-0 flex-col items-center gap-0.5">
-                            <span aria-hidden="true" className={`h-[3px] w-4 sm:w-[18px] ${answered ? 'bg-[#258a2c]' : 'bg-[#d5d5d5]'}`} />
-                            <button type="button" onClick={() => selectQuestion(question.id)} aria-current={current ? 'location' : undefined} aria-label={`Question ${question.question_number}${answered ? ', answered' : ', unanswered'}`} className={`flex h-7 min-w-7 items-center justify-center rounded-sm px-1 text-[11px] font-medium tabular-nums sm:text-xs ${current ? 'border-2 border-[#3f91d0] bg-white text-slate-900' : 'border border-transparent text-slate-800 hover:border-slate-300'}`}>
-                              {question.question_number}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => selectPart(index)} aria-current={undefined} className="flex min-w-0 items-center justify-center gap-1.5 text-[10px] text-slate-700 hover:text-[#1E3A6E] sm:gap-2 sm:text-xs">
-                    <span className="font-medium">Part {index + 1}</span><span className="text-slate-500">{partAnswered} of {part.questions.length}</span>
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-        <button type="button" onClick={onSubmit} disabled={isSubmitting} aria-label="End test" className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded bg-[#eeeeee] text-slate-700 hover:bg-slate-200 disabled:cursor-wait disabled:opacity-60">
-          {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-        </button>
-      </footer>
+      <ReadingExamFooter parts={parts} activePartIndex={activePartIndex} activeQuestionId={activeQuestionId}
+        getAnswerState={getAnswerState} selectQuestion={selectQuestion} selectPart={selectPart}
+        onSubmit={onSubmit} isSubmitting={isSubmitting} />
       </div>
 
       {notesOpen && (

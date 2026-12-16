@@ -9,6 +9,7 @@ interface MultiSelectAnswerGroupProps {
   disabled?: boolean;
   onActivateQuestion?: (questionId: string) => void;
   listeningExamStyle?: boolean;
+  checkboxStyle?: boolean;
   activeQuestionId?: string | null;
 }
 
@@ -33,6 +34,7 @@ export const MultiSelectAnswerGroup = ({
   disabled = false,
   onActivateQuestion,
   listeningExamStyle = false,
+  checkboxStyle = false,
   activeQuestionId,
 }: MultiSelectAnswerGroupProps) => {
   const selectionBeforePointerRef = React.useRef('');
@@ -76,7 +78,7 @@ export const MultiSelectAnswerGroup = ({
     ? `${orderedQuestions[0].question_number} and ${orderedQuestions[1].question_number}`
     : `${orderedQuestions[0].question_number}-${orderedQuestions[orderedQuestions.length - 1].question_number}`;
 
-  if (listeningExamStyle) {
+  if (listeningExamStyle || checkboxStyle) {
     const { body: instructionBody } = splitQuestionInstruction(instruction);
     const numberRange = orderedQuestions.length === 1
       ? String(orderedQuestions[0].question_number)
