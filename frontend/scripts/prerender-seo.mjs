@@ -8,6 +8,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { seoGuidesData } from '../src/data/seoGuidesData.js';
+import { mockSchema } from '../src/components/mockLanding/schema.js';
 import { mockSeo, faqs as mockFaqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
@@ -306,17 +307,11 @@ function renderHtml(templateHtml, page) {
       ],
     };
     if (page.slug === 'computer-based-ielts-mock-test') {
-      pageSchema['@graph'].push({
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: BASE_URL + '/' },
-          { '@type': 'ListItem', position: 2, name: 'Computer-Based IELTS Mock Test', item: canonicalUrl },
-        ],
-      });
+      pageSchema['@graph'] = mockSchema()['@graph'];
     }
     html = html.replace(
       /<!-- JSON-LD: FAQPage Schema -->[\s\S]*?<\/script>/,
-      `<script type="application/ld+json">${JSON.stringify(pageSchema)}</script>`
+      `<script type="application/ld+json"${page.slug === 'computer-based-ielts-mock-test' ? ' data-mock-static-schema="true"' : ''}>${JSON.stringify(pageSchema)}</script>`
     );
   } else {
     html = html.replace(
@@ -394,7 +389,7 @@ async function main() {
   let aboutPageMarkup;
   let mockPageMarkup;
   try {
-    const renderPublicPage = async (modulePath) => {
+    const renderPublicPage = async (modulePath, cleanMockMarkup = false) => {
       const { default: Page } = await vite.ssrLoadModule(modulePath);
       const rendered = renderToString(
         React.createElement(
@@ -403,12 +398,16 @@ async function main() {
           React.createElement(MemoryRouter, null, React.createElement(Page))
         )
       );
-      return `<div id="root">${rendered.replace(/<(?:title|meta|link)\b[^>]*>(?:<\/title>)?/gi, '')}</div>`;
+      const markup = cleanMockMarkup
+        ? rendered.replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
+          .replace(/<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '')
+        : rendered;
+      return `<div id="root">${markup.replace(/<(?:title|meta|link)\b[^>]*>(?:<\/title>)?/gi, '')}</div>`;
     };
 
     homepageMarkup = await renderPublicPage('/src/pages/LandingPage.tsx');
     aboutPageMarkup = await renderPublicPage('/src/pages/AboutPage.tsx');
-    mockPageMarkup = await renderPublicPage('/src/pages/ComputerBasedMockPage.tsx');
+    mockPageMarkup = await renderPublicPage('/src/pages/ComputerBasedMockPage.tsx', true);
   } finally {
     await vite.close();
   }

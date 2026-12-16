@@ -13,6 +13,7 @@ import { ListeningVisualSelectionMatrix } from '../ListeningVisualSelectionMatri
 import { ListeningFlowChartOptions } from '../ListeningFlowChartOptions';
 import { getAnnotationRange, getHighlightTarget, type HighlightTarget } from '../../utils/textHighlighter';
 import { toRoman, type MatchingHeadingZoneGroup } from '../../utils/matchingHeadings';
+import { track } from './analytics';
 import type { DemoGroup, DemoModule, DemoPart } from './demoData';
 
 type Annotation = { id: string; part: number; root: string; type: 'highlight'|'note'; anchor: HighlightTarget; content: string };
@@ -30,7 +31,7 @@ const readingScenes: Record<Feature, Step[]> = {
   matching:[{n:19,op:'answer',value:'B'}],
   split:[{n:1,op:'split'}],
   navigation:[{n:1,op:'navigate'},{n:14,op:'navigate'},{n:27,op:'navigate'}],
-  tracking:[{n:1,op:'answer',value:'0'},{n:2,op:'answer',value:'0'},{n:3,op:'navigate'}],
+  tracking:[{n:1,op:'answer',value:'0'},{n:2,op:'answer',value:'1'},{n:3,op:'navigate'}],
   listening:[{n:1,op:'type',value:'Maya'}],
 };
 const listeningScenes: Record<Feature, Step[]> = {
@@ -47,7 +48,7 @@ const listeningScenes: Record<Feature, Step[]> = {
   listening:[{n:1,op:'navigate'},{n:11,op:'navigate'},{n:21,op:'navigate'},{n:31,op:'navigate'}],
 };
 const heroSteps: Step[] = [
-  readingScenes.highlight[0], {n:1,op:'answer',value:'0'}, readingScenes.type[0],
+  readingScenes.highlight[0], {n:1,op:'answer',value:'0'}, {n:2,op:'answer',value:'1'}, {n:3,op:'answer',value:'2'}, readingScenes.type[0],
   readingScenes.drag[0], {n:14,op:'note',phrase:'digital tools'}, {n:15,op:'navigate'},
 ];
 const findRoot = (surface: HTMLElement|null, id: string) =>
@@ -351,7 +352,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
     const t=window.setInterval(()=>setAudioTime(v=>Math.min(1800,v+1)),1000);
     return()=>clearInterval(t);
   },[audio,visible,pageVisible,expanded]);
-  const replay=()=>{reset();setFull(!hero);setRun(v=>v+1);setPlaying(true);};
+  const replay=()=>{track('mock_preview_replay',{module_name:module,cta_location:hero?'hero':'interface'});reset();setFull(!hero);setRun(v=>v+1);setPlaying(true);};
   const selectPart=(p:number)=>{stop();go(parts[p].questions[0].question_number);};
   const navigate=(d:number)=>{
     const all=parts.flatMap(p=>p.questions);const i=all.findIndex(q=>q.id===active.id);
@@ -492,7 +493,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
     savedScroll.current=null;
   },[expanded]);
   const rememberScroll=()=>{savedScroll.current=Array.from(surface.current?.querySelectorAll<HTMLElement>('[data-demo-panel]')||[]).map(p=>p.scrollTop);};
-  const open=()=>{stop();setMenu(null);rememberScroll();setExpanded(true);dialog.current?.showModal();};
+  const open=()=>{track('mock_preview_expand',{module_name:module,cta_location:hero?'hero':'interface'});stop();setMenu(null);rememberScroll();setExpanded(true);dialog.current?.showModal();};
   return <div className="demo-preview">
     <div ref={outer} className="demo-viewport" style={{height:800*scale}}>{width>0&&!expanded&&frame(false)}</div>
     <div className="demo-tools">

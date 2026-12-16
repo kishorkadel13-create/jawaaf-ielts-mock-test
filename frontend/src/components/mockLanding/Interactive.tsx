@@ -2,11 +2,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Reveal } from '../homepage/ScrollReveal';
 import type { DemoFeature } from './ExamDemonstration';
 import type { DemoModule } from './demoData';
-import { ExamDemonstration } from './ExamDemonstration';
-export function track(event: string, details: Record<string, string> = {}) {
-  const layer = (window as Window & { dataLayer?: unknown[] }).dataLayer;
-  if (Array.isArray(layer)) layer.push({ event, page_path: '/computer-based-ielts-mock-test', ...details });
-}
+import { DemoPreview as ExamDemonstration } from './DemoPreview';
+import { track } from './analytics';
+export { track } from './analytics';
 
 const features: { id: DemoFeature; name: string; description: string; module?: DemoModule }[] = [
   {id:'highlight',name:'Text Highlighting',description:'Highlight selected words and phrases.'},
@@ -53,7 +51,7 @@ export function FeatureShowcase() {
     observer.observe(previewRef.current);return()=>observer.disconnect();
   },[]);
   const switchModule=(next:DemoModule)=>{
-    setModule(next);setFeature('highlight');
+    setModule(next);setFeature('highlight');track('mock_interface_explore',{module_name:next});
   };
   return <section className="mock-section"><div className="mock-wrap">
     <Reveal className="jca-kicker-reveal"><p className="mock-kicker">EXPLORE THE EXAM INTERFACE</p></Reveal><Reveal className="jca-mask" delay={80}><h2>Know the Interface Before Exam Day.</h2></Reveal>
@@ -66,7 +64,7 @@ export function FeatureShowcase() {
         return <li key={f.id} className={active?'is-active':''}>
           <button style={{ '--feature-index': i } as React.CSSProperties} ref={active?activeButtonRef:undefined} type="button" aria-pressed={active}
             aria-describedby={active?'mock-feature-description-'+f.id:undefined}
-            onClick={()=>{setFeature(f.id);setActivation(v=>v+1);track('mock_feature_interaction',{feature:f.name});}}>
+            onClick={()=>{setFeature(f.id);setActivation(v=>v+1);track('mock_interface_explore',{interaction_type:f.id});}}>
             <span className="mock-feature-number" aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
             <span className="mock-feature-title">{f.name}</span>
           </button>
@@ -85,4 +83,4 @@ export function FeatureShowcase() {
   </div></section>;
 }
 
-export { ExamDemonstration as ExamPreview };
+export { DemoPreview as ExamPreview } from './DemoPreview';

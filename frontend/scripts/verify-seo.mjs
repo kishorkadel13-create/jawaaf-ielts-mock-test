@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faqCategories, faqEntries } from '../src/components/mockLanding/faqData.js';
+import { mockSchema } from '../src/components/mockLanding/schema.js';
+import { mockSeo, faqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,6 +18,32 @@ assert.match(mock, /https:\/\/jawaafielts\.com\/computer-based-ielts-mock-test/)
 assert.match(mock, /ComputerBasedMockPage-.*\.css/);
 assert.match(mock, /Frequently Asked Questions/);
 assert.match(mock, /BreadcrumbList/);
+assert.ok(mock.includes('<title data-static-seo="true">' + mockSeo.title + '</title>'));
+assert.equal((mock.match(/name="description"/g) || []).length, 1);
+assert.equal((mock.match(/name="robots"/g) || []).length, 1);
+assert.doesNotMatch(mock, /<div id="root">[^<]*<\/title>/, 'Malformed prerendered title');
+const schemas = [...mock.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+  .map(m => JSON.parse(m[1]));
+const faqSchemas = schemas.flatMap(s => s['@graph'] || [s]).filter(s => s['@type'] === 'FAQPage');
+assert.equal(faqSchemas.length, 1, 'Mock landing must have one FAQ schema');
+assert.deepEqual(faqSchemas[0].mainEntity.map(q => [q.name, q.acceptedAnswer.text]), faqs);
+assert.equal(faqEntries.length, 37);
+assert.equal(faqCategories.length, 6);
+assert.equal(faqEntries.filter(e => e.priority != null).length, 10);
+assert.equal(new Set(faqEntries.map(e => e.id)).size, 37);
+for (const entry of faqEntries) {
+  assert.ok(faqCategories.includes(entry.category), 'Unknown FAQ category');
+  assert.ok(mock.includes('id="' + entry.id + '"'), 'FAQ missing from initial HTML: ' + entry.id);
+  assert.ok(entry.blocks.length && entry.question.length, 'Empty FAQ: ' + entry.id);
+  for (const [, href] of entry.relatedLinks) {
+    if (href.startsWith('/')) assert.ok(mock.includes('href="' + href + '"'), 'Missing FAQ link: ' + href);
+  }
+}
+
+assert.ok(schemas.some(s => JSON.stringify(s) === JSON.stringify(mockSchema())), 'Static schema must match the page schema');
+for (const href of ['/ielts-listening-practice-test', '/ielts-reading-practice-test', '/pricing', '/ielts-classes-in-putalisadak']) {
+  assert.ok(mock.includes('href="' + href + '"'), 'Missing contextual link: ' + href);
+}
 const home = read('index.html');
 assert.equal((home.match(/<h1\b/g) || []).length, 1, 'Homepage must have one H1');
 assert.match(home, /rel="canonical" href="https:\/\/jawaafielts\.com\/"/);
@@ -26,6 +55,7 @@ for (const name of ['login.html', 'register.html', '404.html']) {
 const sitemap = read('sitemap.xml');
 assert.doesNotMatch(sitemap, /<lastmod>|\/login<|\/register<|\/admin[<\/]|\/dashboard</);
 const locations = [...sitemap.matchAll(/<loc>https:\/\/jawaafielts\.com\/([^<]*)<\/loc>/g)].map((m) => m[1]);
+assert.equal(locations.filter(x => x === 'computer-based-ielts-mock-test').length, 1);
 for (const slug of locations) {
   assert.ok(fs.existsSync(path.join(dist, slug ? slug + '.html' : 'index.html')), 'Missing static page: ' + slug);
 }

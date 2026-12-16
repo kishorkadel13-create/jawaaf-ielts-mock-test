@@ -24,9 +24,9 @@ export const readingPassages = [
 ];
 export const readingStatements = [
   [
-    'Wetlands were drained to make space for development.', 'The restored site was previously industrial.',
-    'The number of visiting birds increased within two years.', 'Local schools use the paths for observations.',
-    'Engineers monitor water levels during heavy rainfall.', 'Volunteers remove litter every week.',
+    'Wetlands were drained to make space for development.', 'The restored site was previously a school.',
+    'The restoration cost two million pounds.', 'Local schools use the paths for observations.',
+    'Engineers monitor water levels only in dry weather.', 'Volunteers remove litter every week.',
     'The city pays for specialist work on water channels.', 'Wetlands can prevent every flood.',
     'The project created walking paths.', 'The pools were deep enough for commercial fishing.',
     'The site requires regular maintenance.', 'Planners considered surrounding street design.',

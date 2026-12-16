@@ -37,6 +37,13 @@ export default function HootyAssistant() {
   const [panelMounted, setPanelMounted] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
   const [nearFinalMascot, setNearFinalMascot] = useState(false);
+  const [compactMockInvitation, setCompactMockInvitation] = useState(false);
+  useEffect(() => {
+    setCompactMockInvitation(false);
+    if (pathname !== '/computer-based-ielts-mock-test') return;
+    const timer = window.setTimeout(() => setCompactMockInvitation(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
   useEffect(() => {
     setNearFinalMascot(false);
     if (pathname !== '/computer-based-ielts-mock-test' || !('IntersectionObserver' in window)) return;
@@ -424,15 +431,15 @@ export default function HootyAssistant() {
 
   return <>
     {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{const next=!soundEnabled;setSupportNotificationSoundEnabled(next);setSoundEnabled(next);if(next)void unlockSupportNotificationAudio();}} /></Suspense>}
-    <div className={`hooty-launcher fixed z-[90] ${nearFinalMascot ? 'is-near-final' : ''}`}>
+    <div className={`hooty-launcher fixed z-[90] ${nearFinalMascot ? 'is-near-final' : ''} ${compactMockInvitation ? 'is-mock-compact' : ''}`}>
       {nearFinalMascot && <button type="button" className="hooty-section-launcher"
         aria-label={panelVisible ? 'Close Ask Hooty' : 'Open Ask Hooty'} aria-haspopup="dialog"
         aria-expanded={panelVisible} onClick={() => togglePanel()}>
         {panelVisible ? 'Close chat' : 'Ask Hooty'} <span aria-hidden="true">→</span>
       </button>}
-      {!panelVisible && (bubble || introComplete) && <div key={bubble || 'compact'} className={`hooty-speech-bubble ${bubble ? 'is-invitation' : 'is-compact'} ${bubbleLeaving?'is-leaving':''}`} role="status" aria-live="polite">
+      {!panelVisible && (bubble || introComplete) && <div key={bubble || 'compact'} className={`hooty-speech-bubble ${bubble ? 'is-invitation' : 'is-compact'} ${bubbleLeaving?'is-leaving':''} ${bubble===INTRO_INVITATION?'is-intro':''}`} role="status" aria-live="polite">
         <button type="button" className="hooty-invitation-cta" onClick={()=>togglePanel(bubble===INSTRUCTOR_REPLY?notificationConversationId:null)}>
-          <span className="hooty-bubble-copy">{bubble === INSTRUCTOR_REPLY && unreadCount>1 ? `You have ${unreadCount} new replies!` : bubble ? bubble : <>Ask Hooty <span aria-hidden="true">→</span></>}{bubble === INTRO_INVITATION && <span className="hooty-bubble-subtitle">Have any IELTS questions?</span>}{bubble===INSTRUCTOR_REPLY&&<span className="hooty-bubble-subtitle">You have a new response to your question.</span>}</span>
+          <span className="hooty-bubble-copy">{bubble === INSTRUCTOR_REPLY && unreadCount>1 ? `You have ${unreadCount} new replies!` : bubble ? bubble : <>Ask Hooty <span aria-hidden="true">→</span></>}{compactMockInvitation && bubble === INTRO_INVITATION && <span className="mock-compact-hooty-label">Ask Hooty</span>}{bubble === INTRO_INVITATION && <span className="hooty-bubble-subtitle">Have any IELTS questions?</span>}{bubble===INSTRUCTOR_REPLY&&<span className="hooty-bubble-subtitle">You have a new response to your question.</span>}</span>
           {bubble && <span className="hooty-bubble-action">{bubble===INSTRUCTOR_REPLY?(unreadCount>1?'View Messages':'View Reply'):'Ask Hooty'} <span aria-hidden="true">→</span></span>}
         </button>
         {bubble && <button type="button" className="hooty-message-dismiss" onClick={dismissBubble} aria-label="Dismiss Hooty message">×</button>}

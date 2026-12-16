@@ -38,8 +38,8 @@ export function makeDemoParts(module: DemoModule, prefix: string): DemoPart[] {
       'What was the site before restoration?', 'What did researchers record?', 'Who monitors water levels?', 'What limits the value of wetlands?'
     ],'Choose the correct letter.',[]);
     const mc = [
-      ['An industrial site','A school','A railway station'], ['More visiting birds','Fewer walking paths','Higher maintenance costs'],
-      ['Engineers','Volunteers','Teachers'], ['Available land and street design','The number of schools','The age of the city']
+      ['A school','An industrial site','A railway station'], ['Fewer walking paths','Higher maintenance costs','More visiting birds'],
+      ['Volunteers','Engineers','Teachers'], ['The number of schools','Available land and street design','The age of the city']
     ];
     part!.groups[2].questions.forEach((q,i)=>q.options_json=mc[i]);
     begin(readingPassages[1].title, readingPassages[1].paragraphs);
