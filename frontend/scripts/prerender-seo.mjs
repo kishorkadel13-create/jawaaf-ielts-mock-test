@@ -8,6 +8,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { seoGuidesData } from '../src/data/seoGuidesData.js';
+import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -179,7 +180,16 @@ const coreStaticRoutes = [
   },
 ];
 
-function buildRootShell({ h1, intro, bullets = [], faqs = [] }) {
+function buildRootShell({ slug, h1, intro, bullets = [], faqs = [] }) {
+  const notes = guideStudyNotes[slug];
+  const notesHtml = notes
+    ? `<section><h2>${escapeHtml(notes.title)}</h2><p>${escapeHtml(notes.intro)}</p>
+       <ol>${notes.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+       <p>${escapeHtml(notes.example)}</p>
+       <nav aria-label="Related study resources">${notes.links.map((link) =>
+         `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`
+       ).join(' · ')}</nav></section>`
+    : '';
   const bulletsHtml = bullets.length
     ? `<section style="margin-top:24px;"><h2 style="font-size:20px;color:#1E3A6E;margin-bottom:10px;">Key Highlights</h2><ul style="padding-left:20px;color:#334155;">${bullets
         .map((b) => `<li style="margin-bottom:6px;">${escapeHtml(b)}</li>`)
@@ -216,6 +226,7 @@ function buildRootShell({ h1, intro, bullets = [], faqs = [] }) {
       <h1 style="font-size:34px;color:#0B2558;margin:0 0 14px;">${escapeHtml(h1)}</h1>
       <p style="font-size:17px;color:#475569;max-width:780px;margin:0 0 20px;">${escapeHtml(intro)}</p>
       ${bulletsHtml}
+      ${notesHtml}
       ${faqsHtml}
       <section style="margin-top:32px;">
         <h2 style="font-size:18px;color:#1E3A6E;margin-bottom:10px;">Explore Jawaaf IELTS Nepal Resources</h2>

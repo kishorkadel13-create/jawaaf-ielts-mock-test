@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(frontend, 'dist');
@@ -21,6 +22,14 @@ const locations = [...sitemap.matchAll(/<loc>https:\/\/jawaafielts\.com\/([^<]*)
 for (const slug of locations) {
   assert.ok(fs.existsSync(path.join(dist, slug ? slug + '.html' : 'index.html')), 'Missing static page: ' + slug);
 }
+for (const [slug, notes] of Object.entries(guideStudyNotes)) {
+  const html = read(slug + '.html');
+  assert.ok(html.includes(notes.title), 'Missing static study notes: ' + slug);
+  for (const link of notes.links) {
+    assert.ok(locations.includes(link.href.slice(1)), 'Study link missing from sitemap: ' + link.href);
+  }
+}
+assert.match(read('robots.txt'), /User-agent: OAI-SearchBot\nAllow: \/\nDisallow: \/api\//);
 const source = fs.readFileSync(path.join(frontend, 'src/routes/AppRoutes.jsx'), 'utf8');
 const routes = [...source.matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
 const sample = (route) => route.replace(/:[\w]+\*/g, 'example/nested').replace(/:[\w]+/g, 'example').replace(/\/\*$/, '/example/nested');

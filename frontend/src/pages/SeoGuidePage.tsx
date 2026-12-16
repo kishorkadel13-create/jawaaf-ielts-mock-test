@@ -5,6 +5,15 @@ import PublicSubpageHeader from '../components/PublicSubpageHeader';
 import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import JawaafLogo from '../components/JawaafLogo';
 import { seoGuides } from '../data/seoGuides';
+import { guideStudyNotes } from '../data/guideStudyNotes.js';
+
+const studyNotesBySlug: Record<string, {
+  title: string;
+  intro: string;
+  steps: string[];
+  example: string;
+  links: { href: string; label: string }[];
+}> = guideStudyNotes;
 import {
   ArrowRight,
   CheckCircle,
@@ -27,6 +36,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
     return <Navigate to="/" replace />;
   }
 
+  const studyNotes = studyNotesBySlug[slug];
   const canonicalUrl = `https://jawaafielts.com/${guide.slug}`;
   const otherGuides = Object.values(seoGuides).filter((g) => g.slug !== guide.slug);
 
@@ -83,7 +93,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
         <meta property="og:title" content={guide.metaTitle} />
         <meta property="og:description" content={guide.metaDescription} />
         <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
+        <meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg" />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
       </Helmet>
@@ -212,6 +222,24 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
           </div>
         </section>
 
+        {studyNotes && (
+          <section className="mx-auto max-w-4xl px-4 pb-16 sm:px-6" aria-labelledby="study-notes-title">
+            <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-10">
+              <h2 id="study-notes-title" className="text-2xl font-extrabold text-[#05162E] sm:text-3xl">{studyNotes.title}</h2>
+              <p className="mt-4 leading-relaxed text-slate-700">{studyNotes.intro}</p>
+              <ol className="mt-5 list-decimal space-y-3 pl-6 text-slate-700">
+                {studyNotes.steps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+              <p className="mt-6 rounded-xl bg-slate-50 p-4 leading-relaxed text-slate-700">{studyNotes.example}</p>
+              <nav aria-label="Related study resources" className="mt-5 flex flex-wrap gap-4">
+                {studyNotes.links.map((link) => (
+                  <Link key={link.href} to={link.href} className="font-semibold text-[#1E3A6E] underline underline-offset-4">{link.label}</Link>
+                ))}
+              </nav>
+            </div>
+          </section>
+        )}
+
         {/* ── FAQ ── */}
         <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-16">
           <div className="text-center mb-10">
@@ -228,6 +256,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
                 <div key={faq.q} className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                     className="w-full flex items-center justify-between gap-4 px-6 py-5 text-left hover:bg-slate-50 transition-colors"
                   >
