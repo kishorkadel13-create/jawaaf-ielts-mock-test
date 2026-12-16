@@ -900,7 +900,11 @@ const leadingFaqIds = [
   'faq-12', 'faq-14', 'faq-19', 'faq-23', 'faq-24', 'faq-22',
 ];
 export const orderedFaqEntries = [
-  ...leadingFaqIds.map(id => faqEntries.find(entry => entry.id === id)),
+  ...leadingFaqIds.map(id => {
+    const entry = faqEntries.find(item => item.id === id);
+    if (!entry) throw new Error(`Missing FAQ entry: ${id}`);
+    return entry;
+  }),
   ...faqEntries.filter(entry => !leadingFaqIds.includes(entry.id))
     .sort((a, b) => a.displayOrder - b.displayOrder),
 ];

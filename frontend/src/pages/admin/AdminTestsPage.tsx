@@ -57,7 +57,7 @@ const categoryFromTest = (test: MockTest): string => {
 
   const sections = test.sections || [];
   if (sections.length > 1) {
-    const types = new Set(sections.map((section) => section.type));
+    const types = new Set<string>(sections.map((section) => section.type));
     return ['reading', 'listening', 'writing'].every((type) => types.has(type)) ? 'full_mock' : 'unclassified';
   }
   if (sections.length !== 1) return 'unclassified';

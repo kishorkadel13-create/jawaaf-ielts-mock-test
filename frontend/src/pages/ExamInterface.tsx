@@ -1247,7 +1247,7 @@ export default function ExamInterface() {
               window.setTimeout(() => { listeningExpiryHandledRef.current = null; }, 3000);
             });
           } else {
-            submitExam(true).catch((error) => {
+            submitExam(true).catch((error: unknown) => {
               console.error('Automatic Listening submission will retry:', error);
               window.setTimeout(() => { listeningExpiryHandledRef.current = null; }, 3000);
             });
