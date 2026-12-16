@@ -11,6 +11,7 @@ import NotificationBell from '../components/NotificationBell';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { assets } from '../config/assets';
 import { resolveStorageUrl } from '../utils/storageUrl';
+import { demoDestinations, matchesDemoLesson, parseDemoIntent } from '../utils/demoIntent';
 import { getEmbeddableVideoUrl, getVideoThumbnailUrl, shouldUseVideoIframe } from '../utils/videoEmbed';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
@@ -28,6 +29,7 @@ type Lesson = {
   notes?: string;
   duration_minutes?: number;
   is_published: boolean;
+  is_demo?: boolean;
   is_locked?: boolean;
   is_free_preview?: boolean;
   progress?: { watched_seconds: number; completed: boolean } | null;
@@ -668,6 +670,8 @@ export default function CoursesPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const saveTimerRef = useRef<number | null>(null);
 
+  const demoRequested = searchParams.has('demo');
+  const demoIntent = parseDemoIntent(searchParams.get('demo'));
   const visibleSections = useMemo(() => {
     const hasSplitWriting = sections.some(section => section.slug === 'writing-task-1' || section.slug === 'writing-task-2');
     return hasSplitWriting ? sections.filter(section => section.slug !== 'writing') : sections;
@@ -678,8 +682,19 @@ export default function CoursesPage() {
     [activeSectionId, visibleSections]
   );
   const activeLesson = useMemo(
-    () => activeSection?.lessons?.find(lesson => lesson.id === activeLessonId) || activeSection?.lessons?.[0] || null,
-    [activeLessonId, activeSection]
+    () => {
+      if (demoRequested) {
+        if (!demoIntent || !activeSection || selectedDemoMismatch()) return null;
+        const candidate = activeSection.lessons.find(lesson => lesson.id === demoDestinations[demoIntent].lesson);
+        return matchesDemoLesson(demoIntent, activeSection.slug, candidate) ? candidate || null : null;
+      }
+      return activeSection?.lessons?.find(lesson => lesson.id === activeLessonId) || activeSection?.lessons?.[0] || null;
+      function selectedDemoMismatch() {
+        return !demoIntent || searchParams.get('section') !== demoDestinations[demoIntent].section ||
+          searchParams.get('lesson') !== demoDestinations[demoIntent].lesson;
+      }
+    },
+    [activeLessonId, activeSection, demoRequested, demoIntent, searchParams]
   );
 
   const totalLessons = visibleSections.reduce((total, section) => total + (section.lessons?.length || 0), 0);
@@ -718,6 +733,8 @@ export default function CoursesPage() {
       if (requestedSection && firstSection?.id) setActiveSectionId(firstSection.id);
       if (!activeLessonId && requestedLesson) setActiveLessonId(requestedLesson);
       if (requestedSection && !activeLessonId && !requestedLesson && firstSection?.lessons?.[0]?.id) setActiveLessonId(firstSection.lessons[0].id);
+    } catch {
+      setSections([]);
     } finally {
       setLoading(false);
     }
@@ -930,6 +947,16 @@ export default function CoursesPage() {
   }, [durationProbeKey]);
 
   const activeResource = activeLesson?.resources?.find(resource => resource.id === activeResourceId) || activeLesson?.resources?.[0] || null;
+
+  if (demoRequested && !loading && !activeLesson) {
+    return <main className="grid min-h-screen place-items-center bg-[#F6E7CF] p-6 text-center">
+      <div role="status" className="max-w-lg rounded-2xl bg-white p-8 text-[#294b77]">
+        <h1 className="text-2xl font-bold">Demo lesson unavailable</h1>
+        <p className="mt-3">The designated demo may be unpublished or temporarily unavailable. Please try again later.</p>
+        <Link className="mt-5 inline-block font-bold underline" to="/">Return to homepage</Link>
+      </div>
+    </main>;
+  }
 
   if (isCourseOpen) {
     const cinemaLessons = activeSection?.lessons || [];

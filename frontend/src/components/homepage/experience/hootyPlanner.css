@@ -1,0 +1,105 @@
+.jca-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.jca-planner-mascot img { transition: opacity 180ms ease; }
+.jca-planner-mascot[data-generating="true"] img { opacity: 0; }
+.jca-form-exiting { pointer-events: none; animation: jca-form-leave 220ms ease-in both; }
+@keyframes jca-form-leave { to { opacity: 0; transform: translateY(-12px); } }
+.jca-planner-form > button:active { transform: scale(.97); transition: transform 120ms ease-out; }
+.jca-hooty-generator {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #0b2348; gap: 8px; padding: 2px 0;
+  animation: jca-generator-in 220ms ease-out both;
+}
+@keyframes jca-generator-in { from { opacity: 0; } to { opacity: 1; } }
+.jca-hooty-eyebrow { margin: 0; color: #365477; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.jca-hooty-stage-art { position: relative; width: clamp(145px, 12vw, 175px); aspect-ratio: 1; }
+.jca-hooty-pose, .jca-hooty-previous { position: absolute; inset: 0; }
+.jca-hooty-pose { animation: jca-pose-in 260ms cubic-bezier(.2,.75,.25,1) both; }
+.jca-hooty-pose img, .jca-hooty-previous img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.jca-hooty-previous { pointer-events: none; animation: jca-pose-out 200ms ease-out both; }
+@keyframes jca-pose-in { from { opacity: 0; transform: translateX(12px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes jca-pose-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-12px) scale(.94); } }
+.jca-hooty-generator[data-stage="goals"] .jca-hooty-pose { animation: jca-goals-in 400ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes jca-goals-in { from { opacity: 0; transform: translateY(16px) scale(.9) rotate(-3deg); } to { opacity: 1; transform: none; } }
+.jca-hooty-generator[data-stage="focus"] .jca-hooty-pose { animation: jca-focus-in 380ms ease-out both; }
+@keyframes jca-focus-in { from { opacity: 0; transform: translateX(12px) scale(.94) rotate(2deg); } to { opacity: 1; transform: none; } }
+.jca-hooty-generator[data-stage="ready"] .jca-hooty-pose { animation: jca-ready-in 420ms ease-out both; }
+@keyframes jca-ready-in { 0% { opacity: 0; transform: scale(.92); } 65% { opacity: 1; transform: scale(1.05); } 100% { transform: scale(1); } }
+.jca-hooty-check {
+  position: absolute; right: 3%; bottom: 16%; display: grid; place-items: center;
+  width: 24px; height: 24px; border: 2px solid #f5f8fd; border-radius: 50%;
+  background: #f16055; color: white; animation: jca-check-in 240ms 180ms ease-out both;
+}
+@keyframes jca-check-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+.jca-hooty-fallback { display: grid; place-items: center; width: 100%; height: 100%; font-weight: 800; color: #193966; }
+.jca-hooty-confetti { position: absolute; inset: 0; pointer-events: none; }
+.jca-hooty-confetti i {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 8px; border-radius: 1px;
+  background: #f16055; opacity: 0; animation: jca-confetti 650ms ease-out both;
+  --angle: calc(var(--particle) * 30deg);
+}
+.jca-hooty-confetti i:nth-child(even) { background: #193966; }
+@keyframes jca-confetti {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateY(-30px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-100px) rotate(45deg); }
+}
+.jca-hooty-copy { animation: jca-copy-in 240ms ease-out both; }
+@keyframes jca-copy-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.jca-hooty-copy h3 { margin: 0; font-size: clamp(20px, 1.8vw, 27px); font-weight: 800; letter-spacing: -.035em; }
+.jca-hooty-copy p { margin: 4px 0 0; color: #365477; font-size: 15px; line-height: 1.45; }
+.jca-hooty-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.jca-hooty-skills span {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; border-radius: 8px;
+  color: #526784; font-size: 11px; font-weight: 700; animation: jca-copy-in 220ms both;
+  animation-delay: calc(var(--skill-index) * 65ms);
+}
+.jca-hooty-skills span[data-active="true"], .jca-hooty-skills span[data-active="all"] {
+  color: #a63830; background: #ffe4df; box-shadow: inset 0 0 0 1px #ef8a80;
+}
+.jca-hooty-skills span[data-active="all"] { animation: jca-copy-in 220ms both, jca-skill-highlight 400ms both; animation-delay: calc(var(--skill-index) * 100ms); }
+@keyframes jca-skill-highlight { from { background: transparent; } to { background: #ffe4df; } }
+.jca-hooty-progress { width: min(100%, 300px); margin-top: 8px; }
+.jca-hooty-track { height: 4px; background: #d7e2ef; border-radius: 4px; overflow: hidden; }
+.jca-hooty-track span { display: block; width: 100%; height: 100%; background: #f16055; transform-origin: left; border-radius: inherit; transition: transform 800ms linear; }
+.jca-hooty-generator[data-stage="goals"] .jca-hooty-track span { animation: jca-progress-first 800ms linear both; }
+@keyframes jca-progress-first { from { transform: scaleX(0); } to { transform: scaleX(.25); } }
+.jca-hooty-markers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 7px; }
+.jca-hooty-markers > div { display: grid; justify-items: center; gap: 3px; color: #526784; }
+.jca-hooty-markers span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #dce6f2; font-size: 9px; font-weight: 800; }
+.jca-hooty-markers small { font-size: 11px; font-weight: 700; }
+.jca-hooty-markers [data-complete="true"] span, .jca-hooty-markers [data-current="true"] span { background: #f16055; color: #0b2348; }
+.jca-hooty-markers [data-current="true"] span { outline: 2px solid #f9b2a9; outline-offset: 2px; }
+.jca-hooty-skip { min-height: 44px; padding: 0 10px; color: #244c7a; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.jca-hooty-skip:focus-visible { outline: 2px solid #193966; outline-offset: 2px; border-radius: 5px; }
+.jca-plan-error { color: #a63830; font-size: 14px; margin-bottom: 12px; }
+.jca-plan-result { animation: jca-result-in 550ms cubic-bezier(.2,.75,.25,1) both; }
+.jca-roadmap > li { animation: jca-result-in 450ms cubic-bezier(.2,.75,.25,1) both; }
+.jca-roadmap > li:nth-child(2) { animation-delay: 70ms; }
+.jca-roadmap > li:nth-child(3) { animation-delay: 140ms; }
+.jca-roadmap > li:nth-child(n+4) { animation-delay: 210ms; }
+@media (max-width: 1024px) { .jca-hooty-stage-art { width: 140px; } }
+@media (max-width: 599px) { .jca-hooty-stage-art { width: 120px; } }
+@media (prefers-reduced-motion: reduce) {
+  .jca-hooty-generator, .jca-hooty-pose, .jca-hooty-previous, .jca-hooty-copy,
+  .jca-hooty-check, .jca-hooty-confetti i, .jca-hooty-skills span,
+  .jca-hooty-track span, .jca-form-exiting, .jca-plan-result, .jca-roadmap > li { animation: none !important; transition: none !important; }
+  .jca-hooty-confetti { display: none; }
+}
+.jca-hooty-calendar { position: absolute; right: 0; bottom: 12%; animation: jca-check-in 260ms 160ms ease-out both; }
+.jca-hooty-bands { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.jca-hooty-bands span { animation: jca-copy-in 260ms 100ms ease-out both; }
+.jca-hooty-bands svg path { stroke-dasharray: 40; animation: jca-arrow-draw 450ms 150ms ease-out both; }
+@keyframes jca-arrow-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .jca-hooty-calendar, .jca-hooty-bands span, .jca-hooty-bands svg path { animation: none !important; }
+}
+.jca-hooty-skill-slot { display: grid; place-items: center; min-height: 34px; width: 100%; }
+.jca-hooty-copy { min-height: 60px; }
+@media (max-width: 599px) {
+  .jca-hooty-skill-slot { min-height: 58px; }
+  .jca-hooty-copy { min-height: 76px; }
+}
+.jca-planner-panel[data-generating="true"] { display: grid; align-content: center; }

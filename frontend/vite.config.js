@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite'
+import { rm } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { createReadingCoverManifest, watchReadingCoverDirectory } from './scripts/generate-reading-cover-manifest.mjs'
 
@@ -19,9 +21,25 @@ const readingCoverManifestPlugin = () => {
   };
 };
 
+// Local promotional source files must never be copied into a production build.
+const excludeLocalGoodAnswersVideos = () => {
+  let output;
+  return {
+    name: 'exclude-local-good-answers-videos',
+    apply: 'build',
+    configResolved(config) { output = resolve(config.root, config.build.outDir); },
+    async closeBundle() {
+      await Promise.all([
+        'videos/instructor/ielts-writing.mp4',
+        'videos/see-the-difference/ielts-reading.mp4',
+      ].map(path => rm(resolve(output, path), { force: true })));
+    },
+  };
+};
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), readingCoverManifestPlugin()],
+  plugins: [react(), readingCoverManifestPlugin(), excludeLocalGoodAnswersVideos()],
   server: {
     headers: {
       'Permissions-Policy': 'display-capture=(), picture-in-picture=(self "https://drive.google.com"), fullscreen=(self "https://drive.google.com")',

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
+  Video,
   Grid2X2, 
   BookOpen, 
   Target, 
@@ -22,7 +23,7 @@ import JawaafLogo from '../JawaafLogo';
 import { api } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'recent-questions' | 'reading-mastery' | 'courses' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports' | 'hooty';
+type AdminTab = 'dashboard' | 'mock-tests' | 'practice-tests' | 'recent-questions' | 'reading-mastery' | 'courses' | 'good-answers-videos' | 'goals' | 'visa-promotions' | 'student-results' | 'students' | 'registered-students' | 'registration-analytics' | 'sessions' | 'approvals' | 'reports' | 'hooty';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -131,6 +132,9 @@ export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = fa
         </Link>
 
         <p className="px-4 pt-7 pb-2 text-[12px] font-bold uppercase tracking-[0.12em] text-slate-400">Marketing</p>
+        <Link to="/admin/good-answers-videos" onClick={onClose} className={getLinkClass('good-answers-videos')}>
+          <Video className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Good Answers Videos</span>
+        </Link>
         <Link to="/admin/visa-promotions" onClick={onClose} className={getLinkClass('visa-promotions')}>
           <Megaphone className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">Visa Notices</span>
         </Link>

@@ -14,6 +14,8 @@ import {
 import JawaafLogo from '../components/JawaafLogo';
 import { assets } from '../config/assets';
 import { useAuthStore } from '../store/authStore';
+import { useAuthDemoIntent } from '../utils/useAuthDemoIntent';
+import { authDemoPath } from '../utils/demoIntent';
 
 type LocationState = {
   email?: string;
@@ -22,6 +24,7 @@ type LocationState = {
 export default function VerifyEmailPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const demoIntent = useAuthDemoIntent();
   const { user, pendingVerificationEmail, resendVerificationEmail, verifySignupOtp, logout, isLoading } = useAuthStore();
   const [code, setCode] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function VerifyEmailPage() {
     const result = await verifySignupOtp(email, cleanCode);
     if (result.success) {
       setStatusMessage('Email verified successfully. Redirecting you to login...');
-      window.setTimeout(() => navigate('/login?verified=1', { replace: true }), 900);
+      window.setTimeout(() => navigate(authDemoPath('/login?verified=1', demoIntent), { replace: true }), 900);
     } else {
       setErrorMessage(result.error || 'Invalid or expired verification code.');
     }
@@ -80,7 +83,7 @@ export default function VerifyEmailPage() {
 
   const handleChangeEmail = async () => {
     await logout();
-    navigate('/register');
+    navigate(authDemoPath('/register', demoIntent));
   };
 
   return (
@@ -263,7 +266,7 @@ export default function VerifyEmailPage() {
             </button>
 
             <Link
-              to="/login"
+              to={authDemoPath("/login", demoIntent)}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#dce7fb] bg-white py-3.5 text-[14px] font-black text-[#21457b] shadow-[0_10px_24px_rgba(43,83,150,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f8fbff]"
             >
               Back to Login <ArrowRight className="h-4 w-4" />

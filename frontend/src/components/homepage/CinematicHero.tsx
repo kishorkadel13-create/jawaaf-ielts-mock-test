@@ -1,0 +1,72 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { AnimatedButton, TextReveal } from './motion';
+
+const videoUrl = '/images/home/Jawaaf-IELTS-Hero.mp4';
+const posterUrl = '/images/home/Jawaaf-IELTS-Hero-poster.webp';
+
+export default function CinematicHero() {
+  const heroRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    const hero = heroRef.current;
+    if (!video || !hero) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const progress = motion.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / hero.offsetHeight));
+      hero.style.setProperty('--jca-hero-progress', String(progress));
+    };
+    const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const applyMotion = () => {
+      if (motion.matches) {
+        video.pause();
+      } else {
+        if (!video.src) video.src = videoUrl;
+        void video.play().catch(() => setPlaying(false));
+      }
+      scroll();
+    };
+    video.muted = true;
+    applyMotion();
+    motion.addEventListener('change', applyMotion);
+    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('resize', scroll);
+    return () => {
+      motion.removeEventListener('change', applyMotion);
+      window.removeEventListener('scroll', scroll);
+      window.removeEventListener('resize', scroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      hero.style.removeProperty('--jca-hero-progress');
+    };
+  }, []);
+
+  return <section ref={heroRef} className="jca-hero" aria-labelledby="jca-hero-title">
+    <div className="jca-hero-media" aria-hidden="true" style={{ backgroundImage: `url("${posterUrl}")` }}>
+      <video ref={videoRef} muted loop playsInline preload="none" poster={posterUrl}
+        className={playing && !failed ? 'is-playing' : ''}
+        onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onError={() => { if (videoRef.current?.getAttribute('src')) { setFailed(true); setPlaying(false); } }} />
+    </div>
+    <div className="jca-hero-overlay" aria-hidden="true" />
+    <div className="jca-hero-content jca-container">
+      <p className="jca-eyebrow jca-enter jca-enter-eyebrow">COMPUTER-BASED IELTS PREPARATION IN NEPAL</p>
+      <h1 id="jca-hero-title">
+        <TextReveal className="jca-title-first">Practice Like It’s</TextReveal>{' '}
+        <TextReveal className="jca-title-second">The Real IELTS.</TextReveal>
+      </h1>
+      <p className="jca-hero-description jca-enter">Experience computer-based IELTS mock tests, complete recorded courses, weekly practice tests and one-to-one expert feedback — all in one platform.</p>
+      <AnimatedButton to="/demo-exam" className="jca-hero-cta jca-enter">
+        Start Free Mock Test <ArrowRight size={21} aria-hidden="true" />
+      </AnimatedButton>
+    </div>
+  </section>;
+}

@@ -6,6 +6,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { ShieldAlert, KeyRound, Mail, User, ArrowRight, Monitor, CheckSquare, BarChart2, Phone, Globe2, Target, ShieldCheck } from 'lucide-react';
 import JawaafLogo from '../components/JawaafLogo';
+import { useAuthDemoIntent } from '../utils/useAuthDemoIntent';
+import { authDemoPath, clearDemoIntent, demoCinemaPath } from '../utils/demoIntent';
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters long'),
@@ -26,6 +28,7 @@ export default function RegisterPage() {
   const { register: registerUser, isAuthenticated, profile, user, isLoading: authLoading } = useAuthStore();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const demoIntent = useAuthDemoIntent();
 
   const {
     register,
@@ -39,7 +42,12 @@ export default function RegisterPage() {
   useEffect(() => {
     if (isAuthenticated && profile) {
       if (!(user?.email_confirmed_at || user?.confirmed_at)) {
-        navigate('/verify-email', { state: { email: user?.email }, replace: true });
+        navigate(authDemoPath('/verify-email', demoIntent), { state: { email: user?.email }, replace: true });
+        return;
+      }
+      if (demoIntent && profile.role === 'student') {
+        clearDemoIntent();
+        navigate(demoCinemaPath(demoIntent), { replace: true });
         return;
       }
       if (profile.role === 'admin') {
@@ -48,7 +56,7 @@ export default function RegisterPage() {
         navigate('/dashboard');
       }
     }
-  }, [isAuthenticated, profile, user, navigate]);
+  }, [isAuthenticated, profile, user, navigate, demoIntent]);
 
   const onSubmit = async (data: RegisterFormValues) => {
     setSubmitError(null);
@@ -62,9 +70,9 @@ export default function RegisterPage() {
     );
     if (result.success) {
       if (result.emailConfirmed) {
-        navigate('/dashboard');
+        navigate(demoIntent ? authDemoPath('/login?verified=1', demoIntent) : '/dashboard');
       } else {
-        navigate('/verify-email', { state: { email: result.email || data.email } });
+        navigate(authDemoPath('/verify-email', demoIntent), { state: { email: result.email || data.email } });
       }
     } else {
       setSubmitError(result.error || 'Failed to register');
@@ -357,7 +365,7 @@ export default function RegisterPage() {
           {/* Redirect prompt */}
           <p className="text-center mt-6 text-[14px] text-slate-500 font-medium">
             Already have an account?{' '}
-            <Link to="/login" className="text-[#EE6055] hover:text-[#d45248] font-bold transition-colors">
+            <Link to={authDemoPath("/login", demoIntent)} className="text-[#EE6055] hover:text-[#d45248] font-bold transition-colors">
               Sign in
             </Link>
           </p>

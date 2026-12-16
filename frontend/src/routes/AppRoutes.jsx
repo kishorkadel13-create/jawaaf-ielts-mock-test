@@ -46,6 +46,7 @@ const loadAdminStudentsPage = () => import('../pages/admin/AdminStudentsPage');
 const loadAdminRegisteredStudentsPage = () => import('../pages/admin/AdminRegisteredStudentsPage');
 const loadTeacherDashboardPage = () => import('../pages/admin/TeacherDashboardPage');
 const loadTeacherMessagesPage = () => import('../pages/admin/TeacherMessagesPage');
+const loadAdminGoodAnswersVideosPage = () => import('../pages/admin/AdminGoodAnswersVideosPage');
 const loadAdminHootyPage = () => import('../pages/admin/AdminHootyPage');
 
 const LandingPage = lazy(loadLandingPage);
@@ -89,6 +90,7 @@ const AdminStudentsPage = lazy(loadAdminStudentsPage);
 const AdminRegisteredStudentsPage = lazy(loadAdminRegisteredStudentsPage);
 const TeacherDashboardPage = lazy(loadTeacherDashboardPage);
 const TeacherMessagesPage = lazy(loadTeacherMessagesPage);
+const AdminGoodAnswersVideosPage = lazy(loadAdminGoodAnswersVideosPage);
 const AdminHootyPage = lazy(loadAdminHootyPage);
 
 export const prefetchStudentRoutes = () => {
@@ -309,6 +311,7 @@ export default function AppRoutes() {
           </ProtectedRoute>
         } 
       />
+      <Route path="/admin/good-answers-videos" element={<ProtectedRoute adminOnly={true}><AdminGoodAnswersVideosPage /></ProtectedRoute>} />
       <Route path="/admin/hooty" element={<ProtectedRoute adminOnly={true}><AdminHootyPage /></ProtectedRoute>} />
       <Route 
         path="/admin/courses" 

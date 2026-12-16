@@ -1,3 +1,4 @@
+import { listGoodAnswers, createDraft, finishDraft, signThumbnail, finishThumbnail, publishVideo, unpublishVideo, removeVideo } from '../services/homepageInstructorMedia.js';
 import { Router } from 'express';
 import multer from 'multer';
 import {
@@ -92,6 +93,26 @@ const upload = multer({
 // Enforce admin privileges across all CMS routes
 router.use(authMiddleware);
 router.use(adminMiddleware);
+router.get('/good-answers-videos', async (_req, res) => {
+  try { res.json(await listGoodAnswers()); } catch (error) { res.status(error.status || 503).json({ error: error.message }); }
+});
+router.post('/good-answers-videos', async (req, res) => {
+  try { res.status(201).json(await createDraft(req.body, req.user.id)); }
+  catch (error) { res.status(error.status || 503).json({ error: error.message }); }
+});
+for (const [action, handler] of Object.entries({
+  finish: id => finishDraft(id),
+  'thumbnail-sign': (id, body) => signThumbnail(id, body.extension),
+  'thumbnail-finish': (id, body) => finishThumbnail(id, body.path),
+  publish: id => publishVideo(id), unpublish: id => unpublishVideo(id), remove: id => removeVideo(id)
+})) {
+  router.post('/good-answers-videos/:id/' + action, async (req, res) => {
+    try { res.json(await handler(req.params.id, req.body || {}) || { ok: true }); }
+    catch (error) { res.status(error.status || 503).json({ error: error.message }); }
+  });
+}
+
+
 
 router.post('/teachers', createTeacher);
 router.get('/students', getApprovedStudents);

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { supabase } from '../services/supabase.js';
+import { authDemoPath, storedDemoIntent } from '../utils/demoIntent.ts';
 
 let authSubscription = null;
 let pendingLoginClaim = false;
@@ -281,7 +282,7 @@ export const useAuthStore = create((set, get) => ({
         email,
         password,
         options: {
-          emailRedirectTo: getAuthRedirectUrl('/login?verified=1'),
+          emailRedirectTo: getAuthRedirectUrl(authDemoPath('/login?verified=1', storedDemoIntent())),
           data: {
             full_name: fullName,
             role: 'student',
@@ -320,7 +321,7 @@ export const useAuthStore = create((set, get) => ({
         type: 'signup',
         email,
         options: {
-          emailRedirectTo: getAuthRedirectUrl('/login?verified=1')
+          emailRedirectTo: getAuthRedirectUrl(authDemoPath('/login?verified=1', storedDemoIntent()))
         }
       });
 

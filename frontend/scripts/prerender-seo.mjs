@@ -407,10 +407,10 @@ async function main() {
   const homepage = {
     slug: '',
     canonicalSlug: '',
-    title: 'Jawaaf IELTS Lab | Online IELTS Mock Test & Prep in Nepal',
+    title: 'Free Computer-Based IELTS Mock Test in Nepal | Jawaaf IELTS',
     description:
-      'Take free computer-based IELTS mock tests in Nepal with instant band scores, writing evaluation, video courses & 1-on-1 speaking practice.',
-    keywords: 'IELTS mock tests Nepal, IELTS preparation, Jawaaf IELTS Lab',
+      'Take a free computer-based IELTS mock test in Nepal. Explore practice for all four skills, recorded lessons and instructor feedback at Jawaaf IELTS.',
+    keywords: 'Jawaaf IELTS Lab',
     homepageMarkup,
   };
   fs.writeFileSync(path.join(DIST_DIR, 'index.html'), renderHtml(templateHtml, homepage), 'utf8');

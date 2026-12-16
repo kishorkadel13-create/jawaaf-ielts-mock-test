@@ -13,6 +13,10 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || '127.0.0.1';
+// Vercel overwrites X-Forwarded-For with the caller's public IP. Trust its
+// single proxy hop so IP-based limits don't accidentally bucket every visitor
+// under the function runtime's socket address.
+if (process.env.VERCEL) app.set('trust proxy', 1);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const audioDirectory = process.env.AUDIO_DIR
@@ -32,12 +36,15 @@ app.use(cors({
 if (process.env.NODE_ENV === 'production') {
   const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    max: 300,
     // Each video seek/range fetch is already guarded by a session cookie and
     // its own failed-request limiter. Excluding media chunks prevents normal
     // watching from exhausting the general API quota.
     skip: req => /^\/api\/courses\/lessons\/[^/]+\/video$/.test(String(req.originalUrl || '').split('?')[0]),
-    message: { error: 'Too many requests from this IP, please try again after 15 minutes.' }
+    message: {
+      error: 'TooManyRequests',
+      message: 'Too many API requests from this network. Please wait a few minutes and try again.'
+    }
   });
   app.use('/api/', limiter);
 }
@@ -66,6 +73,7 @@ app.use('/audio', express.static(audioDirectory, {
 
 import testRoutes from './src/routes/testRoutes.js';
 import adminRoutes from './src/routes/adminRoutes.js';
+import homepageMediaRoutes from './src/routes/homepageMediaRoutes.js';
 import accessRoutes from './src/routes/accessRoutes.js';
 import attemptRoutes from './src/routes/attemptRoutes.js';
 import courseRoutes from './src/routes/courseRoutes.js';
@@ -98,6 +106,7 @@ app.get('/api/cron/listening-finalize', finalizeExpiredListeningAttempts);
 app.use('/api/tests', testRoutes);
 app.use('/api/auth', authSessionRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/homepage', homepageMediaRoutes);
 app.use('/api/admin/student-results', studentResultRoutes);
 app.use('/api/student-results', publicStudentResultRoutes);
 app.use('/api/access', accessRoutes);

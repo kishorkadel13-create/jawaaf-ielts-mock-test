@@ -1,0 +1,180 @@
+/* Homepage sections only. The hero, navigation and application styles stay independent. */
+.jca-practice, .jca-why { padding-block: 80px; }
+.jca-practice { background: #fff; }
+.jca-practice-intro { max-width: 760px; margin: 0 auto 40px; text-align: center; }
+.jca-section-kicker {
+  margin: 0 0 12px; color: #36577d; font-size: 12px; line-height: 1.5;
+  font-weight: 800; letter-spacing: .15em; text-transform: uppercase;
+}
+.jca-practice h2, .jca-why h2 {
+  margin: 0; font-size: clamp(32px, 3.2vw, 48px); line-height: 1.15;
+  letter-spacing: -.04em; font-weight: 800;
+}
+.jca-section-description {
+  margin: 14px auto 0; max-width: 640px; color: var(--jca-text);
+  font-size: 17px; line-height: 1.6; font-weight: 500;
+}
+.jca-skill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.jca-card-reveal, .jca-card-reveal > .jca-reveal-content { display: flex; min-width: 0; }
+.jca-card-reveal > .jca-reveal-content { width: 100%; }
+.jca-skill-card {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%;
+  padding: 26px; border: 1px solid #d8e4f2; border-radius: 18px;
+  background: #eff5fc; color: var(--jca-heading);
+  transition: transform 260ms var(--jca-ease), border-color 260ms ease, box-shadow 260ms ease;
+}
+.jca-icon-disc {
+  width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--jca-navy); color: #fff; margin-bottom: 17px;
+}
+.jca-skill-icon { width: 24px; height: 24px; overflow: visible; }
+.jca-skill-icon .jca-wave, .jca-skill-icon .jca-book-left, .jca-skill-icon .jca-book-right {
+  transform-box: fill-box; transform-origin: center; transition: transform 260ms var(--jca-ease);
+}
+.jca-pen-stroke { stroke-dashoffset: 12; transition: stroke-dashoffset 260ms var(--jca-ease); }
+.jca-skill-card h3 { margin: 0; font-size: 23px; letter-spacing: -.035em; line-height: 1.25; font-weight: 700; }
+.jca-skill-card p { margin: 10px 0 14px; color: var(--jca-text); font-size: 15px; line-height: 1.6; font-weight: 500; }
+.jca-text-link, .jca-why-link {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
+  color: #244c7a; font-size: 15px; font-weight: 700; text-decoration: none;
+}
+.jca-text-link { margin-top: auto; }
+.jca-text-link svg, .jca-why-link svg, .jca-outline-button svg { flex: none; transition: transform 250ms var(--jca-ease); }
+.jca-text-link:hover svg, .jca-text-link:focus-visible svg, .jca-why-link:hover svg, .jca-outline-button:hover svg { transform: translateX(5px); }
+.jca-skill-card:focus-within { border-color: var(--jca-coral); }
+@media (hover: hover) and (pointer: fine) {
+  .jca-skill-card:hover { transform: translateY(-6px); border-color: #ef8d83; box-shadow: 0 8px 20px #0b234810; }
+}
+.jca-skill-card:hover .jca-wave, .jca-skill-card:focus-within .jca-wave { transform: scaleY(1.25); }
+.jca-skill-card:hover .jca-book-left, .jca-skill-card:focus-within .jca-book-left { transform: rotate(-7deg); }
+.jca-skill-card:hover .jca-book-right, .jca-skill-card:focus-within .jca-book-right { transform: rotate(7deg); }
+.jca-skill-card:hover .jca-pen-stroke, .jca-skill-card:focus-within .jca-pen-stroke { stroke-dashoffset: 0; }
+.jca-practice-cta { text-align: center; margin-top: 28px; }
+.jca-outline-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px;
+  padding: 0 20px; border: 1px solid #294b77; border-radius: 9px; color: var(--jca-navy);
+  font-size: 15px; font-weight: 700; text-decoration: none; transition: background-color 220ms ease, color 220ms ease;
+}
+.jca-outline-button:hover { background: var(--jca-navy); color: white; }
+
+/* The outer element is the observer target. The inner element owns motion. */
+.jca-section-reveal > .jca-reveal-content {
+  opacity: 1; transform: translateY(0) scale(1);
+  transition: opacity 650ms var(--jca-ease) var(--reveal-delay, 0ms), transform 650ms var(--jca-ease) var(--reveal-delay, 0ms);
+}
+.jca-section-reveal[data-pending] > .jca-reveal-content { opacity: 0; transform: translateY(24px); transition: none; }
+.jca-kicker-reveal > .jca-reveal-content { transition-duration: 550ms; }
+.jca-kicker-reveal[data-pending] > .jca-reveal-content { transform: translateY(18px); }
+.jca-mask > .jca-reveal-content { overflow: clip; padding-bottom: .08em; opacity: 1 !important; transform: none !important; }
+.jca-mask h2 { transform: translateY(0); transition: transform 850ms var(--jca-ease) var(--reveal-delay, 0ms); }
+.jca-mask[data-pending] h2 { transform: translateY(105%); transition: none; }
+.jca-card-reveal > .jca-reveal-content { transition-duration: 800ms; }
+.jca-card-reveal[data-pending] > .jca-reveal-content { transform: translateY(45px) scale(.97); }
+.jca-section-reveal:focus-within > .jca-reveal-content { opacity: 1; transform: none; transition: none; }
+.jca-section-reveal:focus-within h2 { transform: none; }
+
+.jca-why { background: #0b2348; color: white; padding-block: 88px; }
+.jca-why-layout { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 49fr); gap: 5%; align-items: start; }
+.jca-why-sticky { min-width: 0; }
+.jca-why-sticky.can-stick { position: sticky; top: 96px; }
+.jca-why .jca-section-kicker { color: #ff8b80; }
+.jca-why h2 { color: #fff; }
+.jca-why-description { color: #c0cfe2; font-size: 17px; line-height: 1.6; max-width: 520px; margin: 14px 0 22px; }
+.jca-desktop-visual {
+  position: relative; width: 100%; aspect-ratio: 2.18;
+  border-radius: 15px; overflow: hidden; background: #18375d; border: 1px solid #345278;
+}
+.jca-desktop-visual > .jca-reveal-content { position: absolute; inset: 0; }
+.jca-visual-reveal > .jca-reveal-content { clip-path: inset(0); transition: clip-path 750ms var(--jca-ease) var(--reveal-delay, 0ms); }
+.jca-visual-reveal[data-pending] > .jca-reveal-content { opacity: 1; transform: none; clip-path: inset(0 0 100% 0); }
+.jca-visual-layer {
+  position: absolute; inset: 0; opacity: 0; transform: scale(1.03);
+  transition: opacity 500ms ease, transform 500ms var(--jca-ease); pointer-events: none;
+}
+.jca-visual-layer.is-active { opacity: 1; transform: scale(1); }
+.jca-story-visual { margin: 0; position: relative; width: 100%; height: 100%; overflow: hidden; background: #18375d; }
+.jca-story-visual img, .jca-lab-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jca-why-link { color: #ff8b80; margin-top: 14px; }
+.jca-reasons { min-width: 0; }
+.jca-reasons ol { list-style: none; margin: 0; padding: 0; }
+.jca-reasons li { border-bottom: 1px solid #345071; }
+.jca-reasons li:first-child { border-top: 1px solid #345071; }
+.jca-reasons h3 { margin: 0; }
+.jca-reasons h3 button {
+  position: relative; width: 100%; min-height: 72px; display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px;
+  align-items: center; gap: 12px; padding: 18px 0; border: 0; background: transparent;
+  text-align: left; color: #dce7f5; cursor: pointer;
+}
+.jca-reason-number { color: #aabed7; font-size: 13px; font-weight: 800; transition: color 220ms ease; }
+.jca-reason-title { font-size: clamp(19px, 1.55vw, 23px); line-height: 1.3; font-weight: 700; letter-spacing: -.03em; }
+.jca-reasons .is-active .jca-reason-number { color: #ff9186; }
+.jca-reasons .is-active .jca-reason-title { color: #fff; }
+.jca-reasons h3 button::before {
+  content: ''; position: absolute; left: -10px; top: 20%; bottom: 20%; width: 2px;
+  background: var(--jca-coral); opacity: 0; transition: opacity 220ms ease;
+}
+.jca-reasons .is-active h3 button::before { opacity: 1; }
+.jca-plus { position: relative; width: 24px; height: 24px; border: 1px solid #547092; border-radius: 50%; }
+.jca-plus::before, .jca-plus::after { content: ''; position: absolute; width: 10px; height: 1.5px; background: #e1eaf7; left: 6px; top: 10px; }
+.jca-plus::after { transform: rotate(90deg); transition: transform 250ms var(--jca-ease); }
+.jca-reasons .is-active .jca-plus::after { transform: rotate(0); }
+.jca-accordion-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 400ms var(--jca-ease); }
+.jca-accordion-panel.is-open { grid-template-rows: 1fr; }
+.jca-panel-clip { min-height: 0; overflow: hidden; }
+.jca-panel-content { padding: 0 24px 20px 44px; }
+.jca-panel-content p { margin: 0; color: #c0cfe2; font-size: 16px; line-height: 1.6; }
+.jca-panel-content .jca-reason-question { margin-bottom: 10px; color: #fff; font-weight: 600; }
+.jca-panel-content .jca-reason-cta { display: flex; width: fit-content; margin-top: 12px; }
+.jca-mobile-visual, .jca-mobile-programme { display: none; }
+@media (min-width: 768px) and (max-width: 1199px) {
+  .jca-skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jca-why-layout { grid-template-columns: minmax(0, 44fr) minmax(0, 51fr); }
+  .jca-skill-card { padding: 24px; }
+}
+@media (max-width: 899px) {
+  .jca-why-layout { display: block; }
+  .jca-why-sticky.can-stick { position: static; }
+  .jca-desktop-visual, .jca-desktop-programme { display: none; }
+  .jca-mobile-visual { display: block; width: min(100%, 480px); aspect-ratio: 2.18; margin-top: 16px; border-radius: 12px; overflow: hidden; }
+  .jca-mobile-programme { display: inline-flex; }
+  .jca-reasons { margin-top: 24px; }
+}
+@media (max-width: 767px) {
+  .jca-practice, .jca-why { padding-block: 56px; }
+  .jca-practice-intro { margin-bottom: 28px; }
+  .jca-skill-grid { grid-template-columns: 1fr; gap: 12px; }
+  .jca-skill-card { padding: 20px; border-radius: 15px; }
+  .jca-icon-disc { width: 44px; height: 44px; margin-bottom: 12px; }
+  .jca-skill-card h3 { font-size: 21px; }
+  .jca-skill-card p { margin: 8px 0; }
+  .jca-practice h2, .jca-why h2 { font-size: clamp(30px, 8vw, 38px); }
+  .jca-section-description, .jca-why-description { font-size: 16px; }
+  .jca-card-reveal > .jca-reveal-content, .jca-row-reveal > .jca-reveal-content { transition-delay: 0ms; }
+  .jca-reasons h3 button { grid-template-columns: 26px minmax(0, 1fr) 24px; gap: 8px; min-height: 64px; padding-block: 14px; }
+  .jca-panel-content { padding: 0 0 16px 34px; }
+  .jca-panel-content p { font-size: 15px; }
+}
+/* Reserve a narrow launcher rail while the redesigned sections are on screen. */
+@media (max-width: 1199px) {
+  .jca-practice > .jca-container, .jca-why > .jca-container {
+    width: calc(100% - var(--jca-gutter) - 56px); margin-left: var(--jca-gutter); margin-right: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jca-section-reveal[data-pending] > .jca-reveal-content, .jca-mask[data-pending] h2 {
+    opacity: 1; transform: none; clip-path: none;
+  }
+  .jca-visual-layer { transform: none; transition: none; }
+  .jca-accordion-panel, .jca-visual-reveal > .jca-reveal-content { transition: none; }
+  .jca-skill-card:hover { transform: none; }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .jca-card-2 > .jca-reveal-content, .jca-row-reveal > .jca-reveal-content { transition-delay: 0ms; }
+  .jca-card-3 > .jca-reveal-content { transition-delay: 110ms; }
+}
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .jca-skill-card { padding: 24px; }
+  .jca-icon-disc { margin-bottom: 14px; }
+  .jca-skill-card p { margin: 8px 0 10px; line-height: 1.55; }
+}

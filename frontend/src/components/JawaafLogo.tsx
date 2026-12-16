@@ -1,18 +1,20 @@
-import React from "react";
+import React, { useId } from "react";
 
 interface JawaafLogoProps {
   className?: string;
   isWhite?: boolean;
+  trimWhitespace?: boolean;
 }
 
-export default function JawaafLogo({ className = "w-[620px]", isWhite = false }: JawaafLogoProps) {
+export default function JawaafLogo({ className = "w-[620px]", isWhite = false, trimWhitespace = false }: JawaafLogoProps) {
+    const maskId = `crescent-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const textColor = isWhite ? "#FFFFFF" : "#2d2d2d";
     const subTextColor = isWhite ? "rgba(255,255,255,0.8)" : "#3c3c3c";
     const academyTextColor = isWhite ? "rgba(255,255,255,0.9)" : "#333";
 
     return (
         <svg
-            viewBox="0 0 1000 350"
+            viewBox={trimWhitespace ? "60 52 795 254" : "0 0 1000 350"}
             xmlns="http://www.w3.org/2000/svg"
             className={className}
         >
@@ -32,12 +34,12 @@ export default function JawaafLogo({ className = "w-[620px]", isWhite = false }:
 
                 {/* Crescent (Convex LEFT, Bite RIGHT) */}
                 <defs>
-                    <mask id="crescentMask">
+                    <mask id={maskId}>
                         <rect x="160" y="45" width="100" height="80" fill="white" />
                         <circle cx="230" cy="90" r="30" fill="black" />
                     </mask>
                 </defs>
-                <circle cx="198" cy="90" r="30" fill="#EE6055" mask="url(#crescentMask)" />
+                <circle cx="198" cy="90" r="30" fill="#EE6055" mask={`url(#${maskId})`} />
 
                 {/* Row 3 (Blue) - Center y=170 */}
                 <path d="M40,140 C65,140 75,155 75,170 C75,185 65,202 40,202 C15,202 5,185 5,170 C5,155 15,140 40,140" fill="#2C4B78" />

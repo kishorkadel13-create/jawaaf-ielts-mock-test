@@ -44,3 +44,10 @@ Thumbs.db
 *.sln
 *.sw?
 .vercel
+
+# Local upload source; homepage videos are served from Supabase Storage
+/frontend/public/videos/instructor/ielts-writing.mp4
+
+# Local Good Answers promotional media
+/local-media/good-answers/
+/frontend/public/videos/see-the-difference/ielts-reading.mp4

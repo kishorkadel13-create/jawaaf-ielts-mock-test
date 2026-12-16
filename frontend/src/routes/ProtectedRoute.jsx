@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { parseDemoIntent, authDemoPath } from '../utils/demoIntent';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore.js';
 
@@ -32,13 +33,15 @@ export default function ProtectedRoute({ children, adminOnly = false, roles = nu
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    const intent = location.pathname === '/courses' ? parseDemoIntent(new URLSearchParams(location.search).get('demo')) : null;
+    return <Navigate to={authDemoPath('/login', intent)} replace />;
   }
 
   if (!(user?.email_confirmed_at || user?.confirmed_at)) {
+    const intent = location.pathname === '/courses' ? parseDemoIntent(new URLSearchParams(location.search).get('demo')) : null;
     return (
       <Navigate
-        to="/verify-email"
+        to={authDemoPath('/verify-email', intent)}
         replace
         state={{ email: user?.email, from: location.pathname }}
       />

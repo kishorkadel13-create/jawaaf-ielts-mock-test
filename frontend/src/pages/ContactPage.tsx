@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import JawaafLogo from '../components/JawaafLogo';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
@@ -125,13 +125,18 @@ function FAQItem({ q, a, index }: { q: string; a: string; index: number }) {
 }
 
 export default function ContactPage() {
+  const [searchParams] = useSearchParams();
+  const trialEnquiry = searchParams.get('enquiry') === 'trial-class';
   const [form, setForm] = useState<FormState>({
     fullName: '',
     email: '',
     phone: '',
-    subject: '',
-    message: '',
+    subject: trialEnquiry ? 'Two Free IELTS Trial Classes Enquiry' : '',
+    message: trialEnquiry ? 'I would like to enquire about availability of two free IELTS trial classes at Putalisadak.' : '',
   });
+  useEffect(() => {
+    if (trialEnquiry) document.getElementById('contact-form')?.scrollIntoView({ block: 'start' });
+  }, [trialEnquiry]);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);

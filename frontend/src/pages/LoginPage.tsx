@@ -6,6 +6,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { ShieldAlert, KeyRound, Mail, ArrowRight, Monitor, CheckSquare, BarChart2, Eye, EyeOff } from 'lucide-react';
 import JawaafLogo from '../components/JawaafLogo';
+import { useAuthDemoIntent } from '../utils/useAuthDemoIntent';
+import { authDemoPath, clearDemoIntent, demoCinemaPath } from '../utils/demoIntent';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -21,6 +23,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const demoIntent = useAuthDemoIntent();
 
   const {
     register,
@@ -34,7 +37,12 @@ export default function LoginPage() {
   useEffect(() => {
     if (isAuthenticated && profile && !isSubmitting) {
       if (!(user?.email_confirmed_at || user?.confirmed_at)) {
-        navigate('/verify-email', { state: { email: user?.email }, replace: true });
+        navigate(authDemoPath('/verify-email', demoIntent), { state: { email: user?.email }, replace: true });
+        return;
+      }
+      if (demoIntent && profile.role === 'student') {
+        clearDemoIntent();
+        navigate(demoCinemaPath(demoIntent), { replace: true });
         return;
       }
       if (profile.role === 'admin' || profile.role === 'super_admin') {
@@ -45,7 +53,7 @@ export default function LoginPage() {
         navigate('/dashboard');
       }
     }
-  }, [isAuthenticated, profile, user, isSubmitting, navigate]);
+  }, [isAuthenticated, profile, user, isSubmitting, navigate, demoIntent]);
 
   const onSubmit = async (data: LoginFormValues) => {
     setSubmitError(null);
@@ -57,7 +65,7 @@ export default function LoginPage() {
     }
     if (!result.success) {
       if (result.emailUnverified) {
-        navigate('/verify-email', { state: { email: data.email } });
+        navigate(authDemoPath('/verify-email', demoIntent), { state: { email: data.email } });
         return;
       }
       setSubmitError(result.error || 'Failed to login');
@@ -244,7 +252,7 @@ export default function LoginPage() {
           {/* Redirect prompt */}
           <p className="text-center mt-8 text-[14px] text-slate-500 font-medium">
             Don't have an account?{' '}
-            <Link to="/register" className="text-[#EE6055] hover:text-[#d45248] font-bold transition-colors">
+            <Link to={authDemoPath("/register", demoIntent)} className="text-[#EE6055] hover:text-[#d45248] font-bold transition-colors">
               Sign up for free
             </Link>
           </p>

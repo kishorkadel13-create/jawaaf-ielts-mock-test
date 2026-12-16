@@ -1,0 +1,264 @@
+.jca-invitation {
+  background: #fff;
+  padding-block: clamp(80px, 6.3vw, 100px);
+}
+
+.jca-invitation .jca-invitation-panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas: "intro art" "actions art";
+  align-content: center;
+  align-items: center;
+  column-gap: clamp(24px, 3vw, 52px);
+  row-gap: 26px;
+  padding: clamp(56px, 5vw, 70px);
+  border-radius: 32px;
+  background: #0b2348;
+  color: #fff;
+}
+
+.jca-invitation .jca-invite-intro { grid-area: intro; min-width: 0; align-self: end; }
+.jca-invitation .jca-invite-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 20px;
+  color: #ff958a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  line-height: 1.4;
+}
+.jca-invitation .jca-invite-eyebrow > span {
+  flex: none;
+  width: 34px;
+  height: 2px;
+  background: #f16055;
+  border-radius: 2px;
+  transform-origin: left;
+}
+.jca-invitation h2 {
+  margin: 0;
+  font-family: 'JCA Manrope', 'Segoe UI', sans-serif;
+  font-size: clamp(32px, 3.6vw, 64px);
+  font-weight: 800;
+  line-height: 1.13;
+  letter-spacing: -.025em;
+  color: #fff;
+}
+.jca-invitation .jca-invite-title-line,
+.jca-invitation .jca-invite-title-serif { display: block; }
+.jca-invitation .jca-invite-title-serif {
+  margin-top: 3px;
+  color: #f16055;
+  font-family: 'JCA Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.jca-invitation .jca-invite-mistakes { position: relative; display: inline-block; }
+.jca-invitation .jca-invite-mistakes svg {
+  position: absolute;
+  width: 100%;
+  height: .17em;
+  left: 0;
+  bottom: -.13em;
+  overflow: visible;
+  pointer-events: none;
+}
+.jca-invitation .jca-invite-mistakes path {
+  fill: none;
+  stroke: #f16055;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.jca-invitation .jca-invite-description {
+  max-width: 610px;
+  margin: 24px 0 0;
+  font-size: clamp(17px, 1.3vw, 19px);
+  line-height: 1.65;
+  color: #d8e3f3;
+}
+
+.jca-invitation .jca-invite-art {
+  grid-area: art;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(100%, clamp(280px, 30vw, 440px));
+  aspect-ratio: 1.16;
+  justify-self: center;
+  pointer-events: none;
+}
+.jca-invitation .jca-invite-art::before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #395980 0%, #1b365a 42%, transparent 72%);
+}
+.jca-invitation .jca-invite-contours {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  stroke: #7792b6;
+  stroke-width: 1;
+  opacity: .26;
+  overflow: hidden;
+  pointer-events: none;
+}
+.jca-invitation .jca-invite-mascot { width: 82%; }
+.jca-invitation .jca-invite-mascot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.jca-invitation .jca-invite-correction {
+  position: absolute;
+  right: 0;
+  bottom: 13%;
+  width: 18%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.jca-invitation .jca-invite-cross,
+.jca-invitation .jca-invite-check {
+  stroke-width: 4;
+  transform-origin: 32px 32px;
+}
+.jca-invitation .jca-invite-cross { display: none; stroke: #f16055; }
+.jca-invitation .jca-invite-check { stroke: #34c99a; }
+.jca-invitation .jca-invite-ring { stroke: #34c99a; stroke-width: 1.5; opacity: 0; transform-origin: 32px 32px; }
+
+.jca-invitation .jca-invite-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-self: start;
+}
+.jca-invitation .jca-invite-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 23px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 220ms ease, border-color 220ms ease, transform 220ms ease;
+}
+.jca-invitation .jca-invite-primary { background: #f16055; color: #0b2348; }
+.jca-invitation .jca-invite-secondary { background: transparent; color: #fff; border-color: #7588a3 !important; }
+.jca-invitation .jca-invite-actions a svg { flex: none; transition: transform 220ms ease; }
+.jca-invitation .jca-invite-actions a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@media (hover: hover) {
+  .jca-invitation .jca-invite-primary:hover { background: #ff796e; transform: translateY(-3px); }
+  .jca-invitation .jca-invite-secondary:hover { background: #ffffff14; border-color: #c6d3e6 !important; transform: translateY(-3px); }
+  .jca-invitation .jca-invite-primary:hover svg { transform: translateX(4px); }
+  .jca-invitation .jca-invite-secondary:hover svg { transform: translate(3px, -3px); }
+}
+.jca-invitation .jca-invite-actions a:active { transform: scale(.98); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jca-invitation[data-pending] .jca-invite-intro,
+  .jca-invitation[data-pending] .jca-invite-mascot,
+  .jca-invitation[data-pending] .jca-invite-correction { opacity: 0; }
+  .jca-invitation[data-playing] .jca-invitation-panel { animation: jca-invite-panel-in 650ms ease-out both; }
+  .jca-invitation[data-playing] .jca-invite-eyebrow > span { animation: jca-invite-line-in 400ms ease-out 100ms both; }
+  .jca-invitation[data-playing] .jca-invite-eyebrow { animation: jca-invite-fade-up 500ms ease-out 200ms both; }
+  .jca-invitation[data-playing] .jca-invite-title-line > span { display: inline-block; animation: jca-invite-title-in 650ms cubic-bezier(.2,.7,.2,1) 300ms both; }
+  .jca-invitation[data-playing] .jca-invite-title-serif > span { display: inline-block; animation: jca-invite-serif-in 650ms ease-out 550ms both; }
+  .jca-invitation[data-playing] .jca-invite-mascot { animation: jca-invite-mascot-in 1000ms cubic-bezier(.2,.75,.25,1) 450ms both; }
+  .jca-invitation[data-playing] .jca-invite-mistakes path { stroke-dasharray: 100; animation: jca-invite-draw 750ms ease-out 750ms both; }
+  .jca-invitation[data-playing] .jca-invite-description { animation: jca-invite-fade-up 550ms ease-out 850ms both; }
+  .jca-invitation[data-playing] .jca-invite-action:first-child { animation: jca-invite-fade-up 500ms ease-out 1000ms both; }
+  .jca-invitation[data-playing] .jca-invite-action:last-child { animation: jca-invite-fade-up 500ms ease-out 1120ms both; }
+  .jca-invitation[data-playing] .jca-invite-cross { display: block; animation: jca-invite-cross-out 600ms ease-in-out 1300ms both; }
+  .jca-invitation[data-playing] .jca-invite-cross path,
+  .jca-invitation[data-playing] .jca-invite-check { stroke-dasharray: 100; }
+  .jca-invitation[data-playing] .jca-invite-cross path:first-child { animation: jca-invite-draw 170ms ease-out 1300ms both; }
+  .jca-invitation[data-playing] .jca-invite-cross path:last-child { animation: jca-invite-draw 170ms ease-out 1470ms both; }
+  .jca-invitation[data-playing] .jca-invite-check { animation: jca-invite-draw 400ms ease-out 1900ms both; }
+  .jca-invitation[data-playing] .jca-invite-ring { animation: jca-invite-ring-out 650ms ease-out 2300ms forwards; }
+  .jca-invitation:focus-within .jca-invite-action,
+  .jca-invitation:focus-within .jca-invitation-panel { animation: none; }
+}
+@keyframes jca-invite-panel-in { from { opacity: .65; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes jca-invite-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes jca-invite-line-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes jca-invite-title-in { from { opacity: 0; clip-path: inset(0 0 100% 0); transform: translateY(8px); } to { opacity: 1; clip-path: inset(0 0 -15% 0); transform: none; } }
+@keyframes jca-invite-serif-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-15% -3% -15% -3%); } }
+@keyframes jca-invite-mascot-in { from { opacity: 0; transform: translateY(40px) scale(.94) rotate(2deg); } 80% { transform: translateY(-2px) scale(1) rotate(0deg); } to { opacity: 1; transform: none; } }
+@keyframes jca-invite-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes jca-invite-cross-out { 0%, 65% { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.8); } }
+@keyframes jca-invite-ring-out { from { opacity: .7; transform: scale(.7); } to { opacity: 0; transform: scale(1.3); } }
+
+@media (max-width: 1100px) {
+  .jca-invitation { padding-block: 64px; }
+  .jca-invitation .jca-invitation-panel { padding: 40px; column-gap: 20px; }
+  .jca-invitation .jca-invite-art { width: min(100%, 300px); }
+  .jca-invitation .jca-invite-actions a { padding-inline: 16px; }
+}
+@media (max-width: 850px) {
+  .jca-invitation { padding-block: 56px; }
+  .jca-invitation .jca-invitation-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "art" "actions";
+    gap: 18px;
+    padding: 32px;
+    border-radius: 24px;
+  }
+  .jca-invitation h2 { font-size: clamp(34px, 5.5vw, 48px); }
+  .jca-invitation .jca-invite-art { width: min(100%, 260px); }
+}
+@media (max-width: 599px) {
+  .jca-invitation { padding-block: 44px; }
+  .jca-invitation .jca-invitation-panel { padding: 24px; gap: 16px; border-radius: 22px; }
+  .jca-invitation h2 { font-size: clamp(30px, 8.5vw, 40px); }
+  .jca-invitation .jca-invite-eyebrow { font-size: 11px; gap: 9px; margin-bottom: 16px; }
+  .jca-invitation .jca-invite-eyebrow > span { width: 24px; }
+  .jca-invitation .jca-invite-description { font-size: 16px; margin-top: 20px; }
+  .jca-invitation .jca-invite-art { width: min(100%, 220px); aspect-ratio: 1; }
+  .jca-invitation .jca-invite-mascot { width: 90%; }
+  .jca-invitation .jca-invite-actions { flex-direction: column; gap: 10px; }
+  .jca-invitation .jca-invite-actions a {
+    width: 100%;
+    min-height: 52px;
+    justify-content: flex-start;
+    padding-inline: 12px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .jca-invitation .jca-invite-actions a svg { width: 16px; height: 16px; }
+}
+@media (max-width: 400px) {
+  /* Keep labels clear of the floating launcher on narrow screens. */
+  .jca-invitation .jca-invite-actions a { font-size: 13.5px; }
+}
+@media (max-width: 350px) {
+  .jca-invitation .jca-invite-actions a { white-space: normal; }
+  .jca-invitation .jca-invite-actions a span { max-width: 115px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jca-invitation .jca-invite-actions a,
+  .jca-invitation .jca-invite-actions a svg { transition: none; }
+  .jca-invitation .jca-invite-actions a:hover,
+  .jca-invitation .jca-invite-actions a:active,
+  .jca-invitation .jca-invite-actions a:hover svg { transform: none; }
+}
