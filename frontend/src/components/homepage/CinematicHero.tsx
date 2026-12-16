@@ -16,6 +16,9 @@ export default function CinematicHero() {
     const hero = heroRef.current;
     if (!video || !hero) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -24,10 +27,10 @@ export default function CinematicHero() {
     };
     const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
     const applyMotion = () => {
-      if (motion.matches) {
+      if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '')) {
         video.pause();
       } else {
-        if (!video.src) video.src = videoUrl;
+        if (!video.getAttribute('src')) video.src = videoUrl;
         void video.play().catch(() => setPlaying(false));
       }
       scroll();

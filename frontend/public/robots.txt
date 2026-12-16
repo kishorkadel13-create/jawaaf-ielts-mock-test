@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
-Disallow: /teacher/
 Disallow: /api/
 
 Sitemap: https://jawaafielts.com/sitemap.xml

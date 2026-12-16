@@ -24,7 +24,7 @@ export default function LandingPage() {
           content="Experience the real computer-based IELTS CBT interface with timed mock tests, instant band scoring, writing feedback, and 1-on-1 speaking practice."
         />
         <meta property="og:url" content="https://jawaafielts.com/" />
-        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
+        <meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg" />
       </Helmet>
       <div className="jca-home" id="homepage-top" tabIndex={-1}>
       <HomepageNavigation />

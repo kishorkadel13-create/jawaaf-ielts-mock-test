@@ -232,6 +232,9 @@ function buildRootShell({ h1, intro, bullets = [], faqs = [] }) {
 function renderHtml(templateHtml, page) {
   const canonicalUrl = `${BASE_URL}/${page.canonicalSlug}`;
   let html = templateHtml;
+  if (['login', 'register'].includes(page.slug)) {
+    html = html.replace('content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"', 'content="noindex, nofollow"');
+  }
 
   html = html.replace(
     /<title data-static-seo="true">[\s\S]*?<\/title>/,
@@ -311,13 +314,12 @@ function renderHtml(templateHtml, page) {
 
 function generateSitemap(allPages) {
   const BASE_URL = 'https://jawaafielts.com';
-  const today = new Date().toISOString().split('T')[0];
 
   // Deduplicate by canonicalSlug to avoid duplicate URLs (e.g. /about & /about-us)
   const seen = new Set();
   const uniquePages = [];
   const sitemapPages = [
-    { slug: '/', canonicalSlug: '', priority: '1.0' },
+    { slug: '/', canonicalSlug: '' },
     ...allPages.filter((page) => !['login', 'register'].includes(page.slug)),
   ];
   for (const page of sitemapPages) {
@@ -333,14 +335,9 @@ function generateSitemap(allPages) {
   for (const page of uniquePages) {
     const slug = page.canonicalSlug ?? page.slug;
     const loc = slug === '' || slug === '/' ? `${BASE_URL}/` : `${BASE_URL}/${slug}`;
-    const changefreq = page.slug === '/' ? 'weekly' : 'weekly';
-    const priority = page.priority || (page.slug === '/' ? '1.0' : '0.95');
 
     xml += `  <url>\n`;
     xml += `    <loc>${escapeHtml(loc)}</loc>\n`;
-    xml += `    <lastmod>${today}</lastmod>\n`;
-    xml += `    <changefreq>${changefreq}</changefreq>\n`;
-    xml += `    <priority>${priority}</priority>\n`;
     xml += `  </url>\n`;
   }
 
@@ -362,7 +359,7 @@ async function main() {
     configFile: false,
     root: FRONTEND_DIR,
     plugins: [react()],
-    server: { middlewareMode: true, hmr: false },
+    server: { middlewareMode: true, hmr: false, ws: false },
     optimizeDeps: { noDiscovery: true },
     appType: 'custom',
   });

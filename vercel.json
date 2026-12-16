@@ -4,12 +4,36 @@
   "outputDirectory": "frontend/dist",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/home", "destination": "/", "permanent": true },
-    { "source": "/mock-test", "destination": "/computer-based-ielts-mock-test", "permanent": true },
-    { "source": "/practice", "destination": "/ielts-practice-tests-and-questions", "permanent": true },
-    { "source": "/resources", "destination": "/how-to-prepare-for-ielts-in-nepal", "permanent": true },
-    { "source": "/about", "destination": "/about-us", "permanent": true },
-    { "source": "/contact-us", "destination": "/contact", "permanent": true }
+    {
+      "source": "/home",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/mock-test",
+      "destination": "/computer-based-ielts-mock-test",
+      "permanent": true
+    },
+    {
+      "source": "/practice",
+      "destination": "/ielts-practice-tests-and-questions",
+      "permanent": true
+    },
+    {
+      "source": "/resources",
+      "destination": "/how-to-prepare-for-ielts-in-nepal",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/about-us",
+      "permanent": true
+    },
+    {
+      "source": "/contact-us",
+      "destination": "/contact",
+      "permanent": true
+    }
   ],
   "headers": [
     {
@@ -29,6 +53,168 @@
           "value": "display-capture=(), picture-in-picture=(self \"https://drive.google.com\"), fullscreen=(self \"https://drive.google.com\")"
         }
       ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/teacher/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/attempts/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/mastery/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/courses",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/tests",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/history",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/profile",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/settings",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/access-request",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/book-speaking",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/login",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/register",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/verify-email",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/forgot-password",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/reset-password",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/demo-result",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -37,7 +223,191 @@
       "destination": "/api/[...path].js"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/book-speaking",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/courses",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tests",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/history",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/access-request",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/attempts/:id/exam",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/attempts/:id/result",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/attempts/:id/writing-task-1-feedback",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/attempts/:id/writing-task-2-feedback",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mastery/tfng",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mastery/tfng/design/:attemptId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mastery/tfng/practice/:attemptId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mastery/tfng/feedback/:passageAttemptId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/mastery/tfng/performance/:attemptId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/good-answers-videos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/hooty",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/courses",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/sessions",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/registration-analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/today-goals",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/visa-promotions",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/student-results",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/reading-mastery",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/tests",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/practice-tests/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/recently-asked-questions/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/tests/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/submissions",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/access",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/students",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/registered-students",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/messages",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/reviews",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/qa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/tfng-support",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/courses",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/students",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/teacher/students/:studentId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verify-email",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/reset-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/demo-result",
       "destination": "/index.html"
     }
   ]

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 
 const loadLandingPage = () => import('../pages/LandingPage');
@@ -497,7 +497,13 @@ export default function AppRoutes() {
       />
 
       {/* Fallback route */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={
+        <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white p-6 text-center text-[#294b77]">
+          <h1 className="text-3xl font-bold">Page not found</h1>
+          <p>The page you requested could not be found.</p>
+          <Link to="/" className="rounded-full bg-[#294b77] px-6 py-3 font-semibold text-white">Back to homepage</Link>
+        </main>
+      } />
       </Routes>
     </Suspense>
   );

@@ -8,7 +8,8 @@
     "dev:frontend": "vite --host 127.0.0.1",
     "build": "vite build && node scripts/prerender-seo.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:seo": "node scripts/verify-seo.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
