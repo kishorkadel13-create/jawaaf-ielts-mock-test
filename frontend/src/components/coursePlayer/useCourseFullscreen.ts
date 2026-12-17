@@ -7,6 +7,9 @@ type WebkitDocument = Document & {
   webkitFullscreenEnabled?: boolean;
 };
 type Mode = 'inline' | 'native' | 'viewport';
+type LockableOrientation = ScreenOrientation & { lock?: (orientation: 'landscape') => Promise<void>; unlock?: () => void };
+const isMobileDevice = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 const fullscreenElement = () => document.fullscreenElement || (document as WebkitDocument).webkitFullscreenElement || null;
 const diagnostic = (event: string, stage: HTMLElement | null, video: HTMLVideoElement | null) => {
@@ -30,6 +33,11 @@ export function useCourseFullscreen() {
   const modeRef = useRef<Mode>('inline');
   const mounted = useRef(false);
   const checkTimer = useRef<number | undefined>(undefined);
+  const mobile = useRef(false);
+  const orientationAttempt = useRef(0);
+  const orientationLocked = useRef(false);
+  const viewportAfterExit = useRef(false);
+  const orientationTimer = useRef<number | undefined>(undefined);
   const [mode, setMode] = useState<Mode>('inline');
   const [error, setError] = useState('');
   const updateMode = (next: Mode) => {
@@ -37,6 +45,24 @@ export function useCourseFullscreen() {
     if (mounted.current) setMode(next);
   };
   const clearCheck = () => window.clearTimeout(checkTimer.current);
+  const unlockOrientation = () => {
+    orientationAttempt.current += 1;
+    window.clearTimeout(orientationTimer.current);
+    if (orientationLocked.current) {
+      orientationLocked.current = false;
+      try { (screen.orientation as LockableOrientation | undefined)?.unlock?.(); } catch { /* Browser already unlocked. */ }
+    }
+  };
+
+  const useViewportFallback = () => {
+    if (fullscreenElement() !== stageRef.current || !window.matchMedia('(orientation: portrait)').matches) return;
+    viewportAfterExit.current = true;
+    const doc = document as WebkitDocument;
+    try {
+      const result = document.exitFullscreen ? document.exitFullscreen() : doc.webkitExitFullscreen?.();
+      if (result) void result.catch(() => { viewportAfterExit.current = false; });
+    } catch { viewportAfterExit.current = false; }
+  };
   const enterViewport = () => {
     if (!mounted.current || fullscreenElement() === stageRef.current || modeRef.current === 'viewport') return;
     clearCheck();
@@ -60,6 +86,7 @@ export function useCourseFullscreen() {
   const enter = () => {
     const stage = stageRef.current as WebkitElement | null;
     if (!stage) return;
+    mobile.current = isMobileDevice();
     // iOS browsers may expose wrapper fullscreen without expanding it.
     // Use the existing top-layer viewport mode directly on these devices.
     const iOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -93,6 +120,7 @@ export function useCourseFullscreen() {
 
   const exit = () => {
     clearCheck();
+    unlockOrientation();
     if (modeRef.current === 'viewport') {
       const dialog = dialogRef.current;
       if (dialog?.open) {
@@ -120,8 +148,31 @@ export function useCourseFullscreen() {
     const sync = () => {
       clearCheck();
       const active = fullscreenElement();
-      if (active === stageRef.current) updateMode('native');
-      else if (modeRef.current === 'native') updateMode('inline');
+      if (active && active === stageRef.current) {
+        if (modeRef.current === 'native') return;
+        updateMode('native');
+        if (mobile.current) {
+          const orientation = screen.orientation as LockableOrientation | undefined;
+          const attempt = ++orientationAttempt.current;
+          if (orientation?.lock) {
+            void orientation.lock('landscape').then(() => {
+              if (attempt === orientationAttempt.current) {
+                orientationLocked.current = true;
+                orientationTimer.current = window.setTimeout(() => {
+                  if (attempt === orientationAttempt.current) useViewportFallback();
+                }, 1000);
+              }
+              else { try { orientation.unlock?.(); } catch { /* Already unlocked. */ } }
+            }).catch(() => { if (attempt === orientationAttempt.current) useViewportFallback(); });
+          } else useViewportFallback();
+        }
+      } else if (modeRef.current === 'native') {
+        const fallback = viewportAfterExit.current;
+        viewportAfterExit.current = false;
+        updateMode('inline');
+        unlockOrientation();
+        if (fallback) enterViewport();
+      }
     };
     const failed = () => {
       diagnostic('fullscreen-error', stageRef.current, null);
@@ -137,7 +188,9 @@ export function useCourseFullscreen() {
     video?.addEventListener('webkitendfullscreen', nativeVideoEvent);
     return () => {
       mounted.current = false;
+      viewportAfterExit.current = false;
       clearCheck();
+      unlockOrientation();
       document.removeEventListener('fullscreenchange', sync);
       document.removeEventListener('webkitfullscreenchange', sync);
       document.removeEventListener('fullscreenerror', failed);

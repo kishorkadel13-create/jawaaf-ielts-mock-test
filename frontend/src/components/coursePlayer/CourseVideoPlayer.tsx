@@ -37,6 +37,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   const [speed, setSpeed] = useState(1);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
   const [ratio, setRatio] = useState(16 / 9);
   const [interacting, setInteracting] = useState(false);
   const [message, setMessage] = useState('');
@@ -57,7 +58,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
     if (!isIframe) {
       playbackMetrics.count('sourceAssignments');
     }
-    setPlaying(false); setVisible(true); setTime(0); setDuration(0); setRatio(16 / 9); setMessage('');
+    setPlaying(false); setVisible(true); setTime(0); setDuration(0); setBuffered(0); setRatio(16 / 9); setMessage('');
     setMetadataReady(false); setBuffering(false);
     const video = videoRef.current;
     return () => {
@@ -68,10 +69,12 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   }, [source, iframeSource, isIframe, videoRef]);
 
   useEffect(() => {
-    if (!playing || !visible || interacting || isIframe) return;
+    if (mode === 'inline' || !playing || !visible || interacting || isIframe) return;
     const timer = window.setTimeout(() => setVisible(false), 3000);
     return () => window.clearTimeout(timer);
-  }, [playing, visible, interacting, isIframe]);
+  }, [playing, visible, interacting, isIframe, mode]);
+
+  useEffect(() => { setVisible(true); }, [mode]);
 
   // Keep the global chat launcher away from the player and lesson navigation on small screens.
   useEffect(() => {
@@ -139,7 +142,9 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   };
   const surfaceTap = (event: React.PointerEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const side = event.clientX < rect.left + rect.width / 2 ? -1 : 1;
+    const rotated = mode === 'viewport' && window.matchMedia('(orientation: portrait)').matches;
+    const side = (rotated ? event.clientY < rect.top + rect.height / 2
+      : event.clientX < rect.left + rect.width / 2) ? -1 : 1;
     const now = Date.now();
     if (tap.current && now - tap.current.time < 280 && tap.current.side === side) {
       window.clearTimeout(tapTimer.current);
@@ -149,7 +154,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
     }
     tap.current = { time: now, side };
     window.clearTimeout(tapTimer.current);
-    tapTimer.current = window.setTimeout(() => { tap.current = null; setVisible(v => playing ? !v : true); }, 280);
+    tapTimer.current = window.setTimeout(() => { tap.current = null; setVisible(v => expanded && playing ? !v : true); }, 280);
   };
   const expanded = mode !== 'inline';
   const fullscreenButton = <button type="button" className="course-control-button" onClick={expanded ? exit : enter}
@@ -158,9 +163,9 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   </button>;
 
   return <dialog ref={dialogRef} open aria-label={title + ' video player'} className="course-player-dialog" onCancel={event => { event.preventDefault(); exit(); }}>
-    <div ref={stageRef} className={'course-player-stage' + (expanded ? ' is-expanded' : '')}
+    <div ref={stageRef} className={'course-player-stage' + (expanded ? ' is-expanded' : '') + (isIframe ? ' is-embedded' : '')}
       style={{ '--video-ratio': ratio } as CSSProperties}>
-      <div className="course-media-surface">
+      <div className="course-video-area"><div className="course-media-surface">
         {isIframe ? <iframe src={iframeSource} title={title}
           allow="autoplay; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation"
           className="course-embedded-video" /> :
@@ -180,6 +185,12 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
             onPause={() => { setPlaying(false); setBuffering(false); setVisible(true); onPause?.(); }}
             onVolumeChange={event => setMuted(event.currentTarget.muted)}
             onRateChange={event => setSpeed(event.currentTarget.playbackRate)}
+            onProgress={event => {
+              const video = event.currentTarget;
+              if (Number.isFinite(video.duration) && video.duration > 0 && video.buffered.length) {
+                setBuffered(Math.min(100, video.buffered.end(video.buffered.length - 1) / video.duration * 100));
+              }
+            }}
             onTimeUpdate={event => {
               if (Date.now() - lastTimeUpdate.current >= 1000) {
                 lastTimeUpdate.current = Date.now();
@@ -199,44 +210,49 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
               onMetadata(video);
             }} />}
         {children}
-      </div>
-      {!isIframe && <>
-        <button type="button" className="course-touch-surface" aria-label="Show or hide video controls"
-          onPointerUp={surfaceTap} onClick={event => { if (event.detail === 0) setVisible(v => playing ? !v : true); }} />
-        {visible && <div className="course-controls" onPointerEnter={event => { if (event.pointerType === 'mouse') setInteracting(true); }}
-          onPointerLeave={() => setInteracting(false)} onFocus={event => { if (event.target.matches(':focus-visible')) setInteracting(true); }}
+        {!isIframe && <button type="button" className="course-touch-surface" aria-label="Show or hide video controls"
+          onPointerUp={surfaceTap} onClick={event => { if (event.detail === 0) setVisible(v => mode !== 'inline' && playing ? !v : true); }} />}
+        {!isIframe && (!metadataReady || buffering) && !notice && !message &&
+          <div className="course-loading" role="status"><LoaderCircle size={24} className="animate-spin"/>
+            <span>{metadataReady ? 'Buffering…' : 'Loading video…'}</span></div>}
+      </div></div>
+      {!isIframe && (mode === 'inline' || visible || !playing) &&
+        <div className="course-controls" onPointerEnter={event => { if (event.pointerType === 'mouse') setInteracting(true); }}
+          onPointerLeave={() => setInteracting(false)}
+          onFocus={() => setInteracting(true)}
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false); }}>
-          <div className="course-controls-top"><span>{title}</span></div>
-          <div className="course-controls-center">
-            <button type="button" className="course-control-button" aria-label="Rewind 10 seconds" onClick={() => seek(time - 10)}><RotateCcw size={22}/><small>10</small></button>
-            <button type="button" className="course-control-button course-play-button" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>
-              {playing ? <Pause size={27} fill="currentColor"/> : <Play size={27} fill="currentColor"/>}
+          <input type="range" min={0} max={duration || 1} step={0.1} value={Math.min(time, duration || 1)} aria-label="Video progress"
+            style={{ '--progress': (duration ? time / duration * 100 : 0) + '%', '--buffered': buffered + '%' } as CSSProperties}
+            onPointerDown={() => setInteracting(true)} onPointerUp={() => setInteracting(false)}
+            onPointerCancel={() => setInteracting(false)} onChange={event => seek(Number(event.target.value))}/>
+          <div className="course-controls-row">
+            <button type="button" className="course-control-button" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>
+              {playing ? <Pause size={22} fill="currentColor"/> : <Play size={22} fill="currentColor"/>}
             </button>
-            <button type="button" className="course-control-button" aria-label="Forward 10 seconds" onClick={() => seek(time + 10)}><RotateCw size={22}/><small>10</small></button>
-          </div>
-          <div className="course-controls-bottom">
-            <input type="range" min={0} max={duration || 1} step={0.1} value={Math.min(time, duration || 1)} aria-label="Video progress"
-              onPointerDown={() => setInteracting(true)} onPointerUp={() => setInteracting(false)}
-              onPointerCancel={() => setInteracting(false)} onChange={event => seek(Number(event.target.value))}/>
-            <div className="course-controls-row">
-              <button type="button" className="course-control-button" aria-label={muted ? 'Unmute' : 'Mute'}
-                onClick={() => { if (videoRef.current) videoRef.current.muted = !videoRef.current.muted; }}>
-                {muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}
-              </button>
-              <span className="course-time">{timeLabel(time)} / {metadataReady && duration > 0 ? timeLabel(duration) : '—'}</span>
-              <select aria-label="Playback speed" value={speed} onChange={event => {
-                if (videoRef.current) videoRef.current.playbackRate = Number(event.target.value);
-              }}>{speeds.map(value => <option key={value} value={value}>{value.toFixed(2)}x</option>)}</select>
-              {fullscreenButton}
+            <div className="course-skip-controls">
+              <button type="button" className="course-control-button" aria-label="Rewind 10 seconds" onClick={() => seek(time - 10)}><RotateCcw size={20}/><small>10</small></button>
+              <button type="button" className="course-control-button" aria-label="Forward 10 seconds" onClick={() => seek(time + 10)}><RotateCw size={20}/><small>10</small></button>
             </div>
+            <span className="course-time">{timeLabel(time)} / {metadataReady && duration > 0 ? timeLabel(duration) : '—'}</span>
+            <button type="button" className="course-control-button course-volume" aria-label={muted ? 'Unmute' : 'Mute'}
+              onClick={() => { if (videoRef.current) videoRef.current.muted = !videoRef.current.muted; }}>
+              {muted ? <VolumeX size={20}/> : <Volume2 size={20}/>}
+            </button>
+            <details className="course-mobile-settings" onToggle={event => setInteracting(event.currentTarget.open)}>
+              <summary aria-label="Playback settings">⋮</summary>
+              <div className="course-settings-menu">
+                <button type="button" onClick={() => { if (videoRef.current) videoRef.current.muted = !videoRef.current.muted; }}>{muted ? 'Unmute' : 'Mute'}</button>
+                <button type="button" onClick={() => seek(time - 10)}>Rewind 10s</button>
+                <button type="button" onClick={() => seek(time + 10)}>Forward 10s</button>
+              </div>
+            </details>
+            <select aria-label="Playback speed" value={speed} onChange={event => {
+              if (videoRef.current) videoRef.current.playbackRate = Number(event.target.value);
+            }}>{speeds.map(value => <option key={value} value={value}>{value}x</option>)}</select>
+            {fullscreenButton}
           </div>
         </div>}
-        {!visible && expanded && <div className="course-exit-only">{fullscreenButton}</div>}
-      </>}
       {isIframe && <div className="course-iframe-fullscreen">{fullscreenButton}</div>}
-      {!isIframe && (!metadataReady || buffering) && !notice && !message &&
-        <div className="course-loading" role="status"><LoaderCircle size={24} className="animate-spin"/>
-          <span>{metadataReady ? 'Buffering…' : 'Loading video…'}</span></div>}
       {notice && notice.kind !== 'connecting' && <div className="course-player-message" role="status">
         {notice.text}{notice.kind === 'failed' && <button type="button" onClick={onRetry}>Retry</button>}
       </div>}
