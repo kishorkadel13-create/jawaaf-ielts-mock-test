@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { api } from '../../services/api';
-import { createPlaybackLeaseManager, mediaFailureAction, playbackFailureKind, playbackRetryDelay, playbackStartMessage } from './playbackLease.js';
+import { canRetryMediaRecovery, createPlaybackAttemptGuard, createPlaybackLeaseManager, playbackFailureKind, playbackRetryDelay, playbackStartMessage } from './playbackLease.js';
 import { playbackMetrics } from './playbackMetrics.js';
 
 const requestOptions = { timeout: 10000, withCredentials: true, preserveAuthOnTransientFailure: true };
+const heartbeatOptions = { ...requestOptions, timeout: 20000 };
 const leases = createPlaybackLeaseManager({
   start: async (lessonId: string) => (await api.post(`/courses/lessons/${lessonId}/playback`, {}, requestOptions)).data,
   end: async (id: string) => { await api.delete(`/courses/playback/${id}`, requestOptions); }
@@ -11,30 +12,12 @@ const leases = createPlaybackLeaseManager({
 
 type Notice = { kind: 'connecting' | 'reconnecting' | 'failed' | 'revoked'; text: string } | null;
 type Checkpoint = { time: number; rate: number; muted: boolean; playing: boolean };
-type Options = { lessonId?: string; userId?: string; enabled: boolean; videoRef: RefObject<HTMLVideoElement | null> };
+type Options = { lessonId?: string; userId?: string; enabled: boolean; embedded?: boolean; videoRef: RefObject<HTMLVideoElement | null> };
 const reconnecting: Notice = { kind: 'reconnecting', text: 'Connection interrupted. Reconnecting…' };
 const failed: Notice = { kind: 'failed', text: 'Unable to resume playback. Please try again.' };
 const revoked: Notice = { kind: 'revoked', text: 'Your playback access has ended. Please reopen the lesson if you still have access.' };
 const playStarted = new WeakMap<HTMLVideoElement, number>();
 const sessionVideos = new Map<string, WeakRef<HTMLVideoElement>>();
-
-// Native media errors hide HTTP statuses. Inspect only a one-byte range after
-// failure, and discard the body even if the provider ignores Range.
-async function inspectStream(video: HTMLVideoElement): Promise<number | undefined> {
-  const source = video.currentSrc || video.src;
-  if (!source || new URL(source, window.location.href).origin !== window.location.origin) return;
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 5000);
-  try {
-    const response = await fetch(source, {
-      credentials: 'include', headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal: controller.signal
-    });
-    const status = response.status;
-    await response.body?.cancel().catch(() => undefined);
-    return status;
-  } catch { return undefined; }
-  finally { window.clearTimeout(timeout); }
-}
 
 function diagnostic(event: string, video: HTMLVideoElement | null, attempt = 0, status?: number) {
   if (!import.meta.env.PROD && !import.meta.env.DEV) return;
@@ -49,12 +32,12 @@ function diagnostic(event: string, video: HTMLVideoElement | null, attempt = 0, 
   }
 }
 
-export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef }: Options) {
+export function useProtectedCoursePlayback({ lessonId, userId, enabled, embedded = false, videoRef }: Options) {
   const key = enabled && lessonId && userId ? `${userId}:${lessonId}` : '';
   const [session, setSession] = useState<{ key: string; id: string } | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [attempt, setAttempt] = useState(0);
-  const actions = useRef<{ mediaError: () => void; retry: () => void; playing: () => void } | null>(null);
+  const actions = useRef<{ mediaError: (playRequested?: boolean) => void; retry: () => void; playing: () => void } | null>(null);
   const checkpoint = useRef<Checkpoint>({ time: 0, rate: 1, muted: false, playing: false });
   const safetyPaused = useRef(false);
   const restoring = useRef(false);
@@ -77,6 +60,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     let timer: number | undefined;
     let safetyTimer: number | undefined;
     let heartbeat: Promise<boolean> | null = null;
+    let lastHeartbeatAttempt = 0;
     let recovering: Promise<void> | null = null;
     let recoveryCleanup: (() => void) | undefined;
     let failures = 0;
@@ -84,6 +68,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     let needsReload = false;
     let mediaFailures = 0;
     let manualRequired = false;
+    const mediaAttempt = createPlaybackAttemptGuard();
     const lease = leases.acquire(key, lessonId);
     const clearTimer = () => window.clearTimeout(timer);
     const pauseForSafety = () => {
@@ -101,6 +86,11 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
       safetyTimer = window.setTimeout(() => {
         if (!alive || terminal || manualRequired) return;
         pauseForSafety();
+        if (embedded) {
+          suspended = true;
+          setNotice({ kind: 'failed', text: 'Playback authorization needs to be checked. Please retry.' });
+          return;
+        }
         if (hasPlayed.current) {
           suspended = true;
           setNotice(reconnecting);
@@ -121,9 +111,10 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     const validate = (): Promise<boolean> => {
       if (heartbeat) return heartbeat;
       if (!alive || terminal || !id || !navigator.onLine) return Promise.resolve(false);
+      lastHeartbeatAttempt = Date.now();
       heartbeat = (async () => {
         try {
-          await api.put(`/courses/playback/${id}/heartbeat`, {}, requestOptions);
+          await api.put(`/courses/playback/${id}/heartbeat`, {}, heartbeatOptions);
           if (!alive) return false;
           confirmedAt = Date.now();
           armSafety();
@@ -139,18 +130,26 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
       })();
       return heartbeat;
     };
-    const restore = async (reload: boolean) => {
+    const restore = async (reload: boolean, isCurrent: () => boolean) => {
       const video = videoRef.current;
-      if (!video || !alive || terminal) return;
+      if (!alive || terminal) return;
+      if (embedded) {
+        blocked.current = false;
+        suspended = false;
+        return;
+      }
+      if (!video) return;
       const saved = { ...checkpoint.current };
       restoring.current = true;
       try {
       if (reload) {
         await new Promise<void>((resolve, reject) => {
+          const preload = video.preload;
           const finish = (error?: Error) => {
             window.clearTimeout(timeout);
-            video.removeEventListener('loadedmetadata', loaded);
+            video.removeEventListener('canplay', loaded);
             video.removeEventListener('error', errored);
+            video.preload = preload;
             recoveryCleanup = undefined;
             error ? reject(error) : resolve();
           };
@@ -158,12 +157,13 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
           const errored = () => finish(new Error('Media unavailable'));
           const timeout = window.setTimeout(errored, 15000);
           recoveryCleanup = () => finish(new Error('Playback closed'));
-          video.addEventListener('loadedmetadata', loaded, { once: true });
+          video.addEventListener('canplay', loaded, { once: true });
           video.addEventListener('error', errored, { once: true });
+          video.preload = 'auto';
           video.load();
         });
       }
-      if (!alive || terminal) return;
+      if (!alive || terminal || !isCurrent()) return;
       blocked.current = false;
       if (Number.isFinite(video.duration) && saved.time > 0) video.currentTime = Math.min(saved.time, Math.max(0, video.duration - 0.1));
       video.playbackRate = saved.rate;
@@ -175,47 +175,47 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
       needsReload = false;
       } finally { restoring.current = false; }
     };
-    const showStreamFailure = async () => {
-      const video = videoRef.current;
-      const status = video ? await inspectStream(video) : undefined;
-      if (!alive || terminal || !needsReload || !manualRequired) return;
-      diagnostic('stream-recovery-failed', video, failures, status);
-      setNotice(status === 401
-        ? { kind: 'failed', text: 'The browser could not authorize the video stream. Retry or reopen this lesson.' }
-        : status === 403
-          ? { kind: 'failed', text: 'The video stream session was rejected. Reopen this lesson to continue.' }
-          : status && status >= 500
-            ? { kind: 'failed', text: 'The video provider is unavailable. Please retry shortly.' }
-            : failed);
-    };
     const recover = (reload: boolean) => {
       if (recovering || !alive || terminal) return;
+      const token = mediaAttempt.begin();
+      const isCurrent = () => alive && !terminal && mediaAttempt.isCurrent(token);
       recovering = (async () => {
-        setNotice(hasPlayed.current ? reconnecting : { kind: 'connecting', text: 'Loading video…' });
+        setNotice(hasPlayed.current ? reconnecting : { kind: 'connecting', text: 'Loading…' });
         diagnostic('recovery-attempt', videoRef.current, failures);
         try {
-          if (!(await validate())) throw new Error('Validation unavailable');
-          await restore(reload);
-          if (alive && !terminal) {
+          // A newly issued or recently renewed session already has a valid
+          // heartbeat. Media requests independently check it on the server.
+          // Do not hold media recovery behind a slow heartbeat response.
+          if (!navigator.onLine || (Date.now() - confirmedAt >= 45000 && !(await validate()))) {
+            throw new Error('Validation unavailable');
+          }
+          if (!isCurrent()) return;
+          if (reload) mediaFailures += 1;
+          await restore(reload, isCurrent);
+          if (isCurrent()) {
             failures = 0;
             setNotice(null);
             diagnostic('recovery-success', videoRef.current);
             schedule(25000);
           }
         } catch {
-          if (!alive || terminal) return;
+          if (!isCurrent()) return;
           failures += 1;
-          if (!hasPlayed.current || failures >= 4) {
+          if (!canRetryMediaRecovery(hasPlayed.current, mediaFailures) || failures >= 4) {
             pauseForSafety();
             manualRequired = true;
             setNotice(failed);
-            void showStreamFailure();
           } else schedule(playbackRetryDelay(failures - 1));
         } finally { recovering = null; }
       })();
     };
     async function tick() {
       if (!alive || terminal) return;
+      // Visibility and online events can arrive together with retry timers.
+      if (!heartbeat && Date.now() - lastHeartbeatAttempt < 2000) {
+        schedule(2000 - (Date.now() - lastHeartbeatAttempt));
+        return;
+      }
       const ok = await validate();
       if (!alive || terminal) return;
       if (manualRequired) { schedule(25000); return; }
@@ -254,22 +254,18 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (navigation?.type === 'reload') diagnostic('page-reload', videoRef.current);
     actions.current = {
-      mediaError: () => {
-        if (!id || terminal || recovering) return;
+      mediaError: (playRequested = false) => {
+        if (playRequested) checkpoint.current.playing = true;
+        if (!id || terminal || recovering || manualRequired) return;
+        if (!videoRef.current?.error && !videoRef.current?.src) return;
         needsReload = true;
-        mediaFailures += 1;
-        const action = mediaFailureAction(hasPlayed.current, mediaFailures);
-        if (!hasPlayed.current) {
-          // Initial media errors are startup failures. Never repeatedly reload
-          // metadata or create sessions before the student has watched a frame.
+        if (!canRetryMediaRecovery(hasPlayed.current, mediaFailures)) {
           manualRequired = true;
           setNotice(failed);
-          void showStreamFailure();
           return;
         }
         pauseForSafety();
-        if (action === 'manual') { manualRequired = true; setNotice(failed); void showStreamFailure(); }
-        else recover(true);
+        recover(true);
       },
       retry: () => {
         if (!terminal) {
@@ -277,13 +273,22 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
           recover(needsReload || Boolean(videoRef.current?.error));
         }
       },
-      playing: () => { hasPlayed.current = true; }
+      playing: () => {
+        if (!alive || terminal || blocked.current) return;
+        mediaAttempt.invalidate();
+        hasPlayed.current = true;
+        mediaFailures = 0;
+        failures = 0;
+        needsReload = false;
+        manualRequired = false;
+        setNotice(null);
+      }
     };
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
     document.addEventListener('visibilitychange', visible);
     window.addEventListener('course-auth-refreshed', authRefreshed);
-    setNotice({ kind: 'connecting', text: 'Starting protected playback…' });
+    setNotice({ kind: 'connecting', text: 'Loading…' });
     void lease.session.then((result: { session_id: string }) => {
       if (!alive) return;
       id = result.session_id;
@@ -309,6 +314,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     });
     return () => {
       alive = false;
+      mediaAttempt.invalidate();
       clearTimer();
       window.clearTimeout(safetyTimer);
       recoveryCleanup?.();
@@ -319,7 +325,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
       actions.current = null;
       lease.release();
     };
-  }, [key, lessonId, attempt, videoRef]);
+  }, [key, lessonId, attempt, videoRef, embedded]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -373,5 +379,5 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, videoRef
     if (!sessionId) setAttempt(value => value + 1);
     else actions.current?.retry();
   };
-  return { sessionId, notice, retry, mediaError: () => actions.current?.mediaError() };
+  return { sessionId, notice, retry, mediaError: (playRequested = false) => actions.current?.mediaError(playRequested) };
 }

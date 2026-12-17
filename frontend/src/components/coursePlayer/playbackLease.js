@@ -82,9 +82,15 @@ export function playbackStartMessage(error) {
 export const playbackRetryDelay = (attempt, random = Math.random) =>
   Math.round(Math.min(15000, 2000 * 2 ** attempt) * (0.8 + random() * 0.4));
 
-// Metadata and buffering do not constitute a successful playback. Only a
-// confirmed media error after actual playback may start automatic recovery.
-export function mediaFailureAction(hasPlayed, consecutiveFailures) {
-  if (!hasPlayed || consecutiveFailures >= 4) return 'manual';
-  return 'recover';
+// Count reloads until playback actually starts, including startup failures.
+export const canRetryMediaRecovery = (hasPlayed, attempts) => attempts < (hasPlayed ? 4 : 2);
+
+// Async recovery results belong to the attempt that started them.
+export function createPlaybackAttemptGuard() {
+  let generation = 0;
+  return {
+    begin: () => ++generation,
+    invalidate: () => { generation += 1; },
+    isCurrent: token => token === generation
+  };
 }

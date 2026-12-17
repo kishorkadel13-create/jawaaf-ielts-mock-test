@@ -30,3 +30,32 @@ export const getDriveConfirmationUrl = (html, fileId) => {
   }
   return '';
 };
+
+// Drive can return HTTP 200 with an HTML error page instead of media.
+export const classifyDriveHtml = (html) => {
+  if (/download quota (?:has been )?exceeded|quota exceeded|too many users have (?:viewed|accessed)|too many requests/i.test(html)) return 'DRIVE_QUOTA_EXCEEDED';
+  if (/access denied|request access|you need access|sign in to (?:continue|your account)/i.test(html)) return 'DRIVE_ACCESS_DENIED';
+  return 'DRIVE_NON_MEDIA_RESPONSE';
+};
+
+// Bound HTML inspection so an unexpected response cannot buffer a whole file.
+export const readDriveHtml = async (response, limit = 65536) => {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let remaining = limit;
+  let html = '';
+  try {
+    while (remaining > 0) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, remaining);
+      html += decoder.decode(chunk, { stream: true });
+      remaining -= chunk.byteLength;
+    }
+    return html + decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+};

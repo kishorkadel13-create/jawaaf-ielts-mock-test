@@ -1,10 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers';
-import { createPlaybackLeaseManager, mediaFailureAction, playbackFailureKind, playbackRetryDelay, playbackStartMessage } from '../src/components/coursePlayer/playbackLease.js';
+import { canRetryMediaRecovery, createPlaybackAttemptGuard, createPlaybackLeaseManager, playbackFailureKind, playbackRetryDelay, playbackStartMessage } from '../src/components/coursePlayer/playbackLease.js';
 import { createPlaybackMetrics } from '../src/components/coursePlayer/playbackMetrics.js';
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
+
+test('a stale failure cannot replace a newer successful playback attempt', async () => {
+  const guard = createPlaybackAttemptGuard();
+  const first = guard.begin();
+  const second = guard.begin();
+  let state = 'loading';
+  if (guard.isCurrent(second)) { state = 'playing'; guard.invalidate(); }
+  await flush();
+  if (guard.isCurrent(first)) state = 'failed';
+  assert.equal(state, 'playing');
+});
 
 test('startup messages distinguish rate limits, configuration and access failures', () => {
   assert.match(playbackStartMessage({ status: 429 }), /one minute/);
@@ -71,12 +82,12 @@ test('temporary failures are distinct from revocation and retries are bounded', 
   assert.equal(playbackRetryDelay(10, () => 0.5), 15000);
 });
 
-test('startup failures require manual retry and repeated media errors stop recovery', () => {
-  assert.equal(mediaFailureAction(false, 1), 'manual');
-  assert.equal(mediaFailureAction(false, 20), 'manual');
-  assert.equal(mediaFailureAction(true, 1), 'recover');
-  assert.equal(mediaFailureAction(true, 3), 'recover');
-  assert.equal(mediaFailureAction(true, 4), 'manual');
+test('startup and active playback recovery have bounded retry budgets', () => {
+  assert.equal(canRetryMediaRecovery(false, 0), true);
+  assert.equal(canRetryMediaRecovery(false, 1), true);
+  assert.equal(canRetryMediaRecovery(false, 2), false);
+  assert.equal(canRetryMediaRecovery(true, 3), true);
+  assert.equal(canRetryMediaRecovery(true, 4), false);
 });
 
 test('startup metrics report observed timings and leave missing measurements unknown', () => {

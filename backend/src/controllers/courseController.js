@@ -1,8 +1,10 @@
-import { Readable, pipeline } from 'node:stream';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '../config/supabase.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
-import { getDriveConfirmationUrl } from '../utils/driveConfirmation.js';
+import { getDriveFileId, resolveGoogleDriveResponse } from '../utils/driveMedia.js';
+import { sendProtectedMedia } from '../utils/protectedMediaResponse.js';
+import { createPlaybackDiagnostics } from '../utils/playbackDiagnostics.js';
+import { deliverDriveRanges } from '../utils/driveRangeDelivery.js';
 
 const ASSET_BUCKET = 'ielts-assets';
 const COURSE_VIDEO_BUCKET = 'course-videos';
@@ -89,78 +91,6 @@ const slugify = (value) => String(value || '')
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '')
   .slice(0, 80);
-
-const getDriveFileId = (value) => {
-  const raw = String(value || '').trim();
-  const driveMatch = raw.match(/drive\.google\.com\/file\/d\/([^/]+)/i) || raw.match(/[?&]id=([^&]+)/i);
-  return raw.includes('drive.google.com') ? driveMatch?.[1] || '' : '';
-};
-
-const getDriveDownloadUrl = (value) => {
-  const raw = String(value || '').trim();
-  const driveFileId = getDriveFileId(raw);
-  if (driveFileId) {
-    return `https://drive.google.com/uc?export=download&id=${driveFileId}`;
-  }
-  return raw;
-};
-
-const getGoogleCookieHeader = (headers) => {
-  const cookies = typeof headers.getSetCookie === 'function'
-    ? headers.getSetCookie()
-    : String(headers.get('set-cookie') || '').split(/,(?=\s*[^;,]+=)/);
-
-  return cookies
-    .map(cookie => cookie.split(';')[0]?.trim())
-    .filter(Boolean)
-    .join('; ');
-};
-
-const resolveGoogleDriveResponse = async (value, rangeHeader) => {
-  const sourceUrl = getDriveDownloadUrl(value);
-  const headers = {
-    'User-Agent': 'JawaafIELTSLab/1.0',
-    ...(rangeHeader ? { Range: rangeHeader } : {})
-  };
-  const firstResponse = await fetch(sourceUrl, { headers, redirect: 'follow' });
-  const firstContentType = firstResponse.headers.get('content-type') || '';
-
-  if (!/text\/html/i.test(firstContentType)) {
-    return firstResponse;
-  }
-
-  const confirmationHtml = await firstResponse.text();
-  const formUrl = getDriveConfirmationUrl(confirmationHtml, getDriveFileId(value));
-  if (formUrl) {
-    return fetch(formUrl, { headers, redirect: 'follow' });
-  }
-  const cookieHeader = getGoogleCookieHeader(firstResponse.headers);
-  const hrefMatch = confirmationHtml.match(/href="([^"]*(?:confirm=|download_warning)[^"]*)"/i);
-  const confirmMatch = confirmationHtml.match(/[?&]confirm=([0-9A-Za-z_-]+)/i);
-  const driveFileId = getDriveFileId(value);
-  let confirmedUrl = '';
-
-  if (hrefMatch?.[1]) {
-    const decodedHref = hrefMatch[1].replace(/&amp;/g, '&');
-    confirmedUrl = decodedHref.startsWith('http')
-      ? decodedHref
-      : `https://drive.google.com${decodedHref.startsWith('/') ? '' : '/'}${decodedHref}`;
-  } else if (confirmMatch?.[1] && driveFileId) {
-    confirmedUrl = `https://drive.google.com/uc?export=download&confirm=${confirmMatch[1]}&id=${driveFileId}`;
-  }
-
-  if (!confirmedUrl) {
-    return firstResponse;
-  }
-
-  return fetch(confirmedUrl, {
-    headers: {
-      ...headers,
-      ...(cookieHeader ? { Cookie: cookieHeader } : {})
-    },
-    redirect: 'follow'
-  });
-};
 
 const getLessonThumbnailUrl = (lesson) => {
   const thumbnail = String(lesson?.thumbnail_url || '').trim();
@@ -571,6 +501,8 @@ export const getLessonResourceContent = async (req, res) => {
 };
 
 export const getLessonVideoContent = async (req, res) => {
+  const trace = createPlaybackDiagnostics(req, res);
+  let stage = 'session_validation';
   try {
     const { lessonId } = req.params;
     const playbackId = String(req.query.session || '');
@@ -625,6 +557,7 @@ export const getLessonVideoContent = async (req, res) => {
     }
 
     let upstream;
+    stage = 'upstream_fetch';
     if (lesson.video_file) {
       const isPrivateCourseVideo = lesson.video_file.startsWith('private-course-videos/');
       const storagePath = isPrivateCourseVideo ? lesson.video_file.slice('private-course-videos/'.length) : lesson.video_file;
@@ -637,9 +570,13 @@ export const getLessonVideoContent = async (req, res) => {
         headers: req.headers.range ? { Range: req.headers.range } : {},
         redirect: 'follow'
       });
-    } else upstream = getDriveFileId(sourceValue)
-      ? await resolveGoogleDriveResponse(sourceValue, req.headers.range)
-      : await fetch(sourceValue, {
+    } else if (getDriveFileId(sourceValue)) {
+      const cancellation = new AbortController();
+      res.once('close', () => cancellation.abort());
+      const fetchMedia = (url, options) => fetch(url, { ...options, signal: cancellation.signal });
+      upstream = await deliverDriveRanges(req.headers.range, range =>
+        resolveGoogleDriveResponse(sourceValue, range, fetchMedia, trace.upstream));
+    } else upstream = await fetch(sourceValue, {
         headers: {
           'User-Agent': 'JawaafIELTSLab/1.0',
           ...(req.headers.range ? { Range: req.headers.range } : {})
@@ -647,43 +584,17 @@ export const getLessonVideoContent = async (req, res) => {
         redirect: 'follow'
       });
 
-    if (upstream.status === 416) {
-      const contentRange = upstream.headers.get('content-range');
-      if (contentRange) res.setHeader('Content-Range', contentRange);
-      return res.status(416).end();
-    }
-    if (!upstream.ok && upstream.status !== 206) {
-      console.warn('[course-stream-upstream]', { status: upstream.status, ranged: Boolean(req.headers.range) });
-      await upstream.body?.cancel().catch(() => undefined);
-      return res.status(502).json({ error: 'VideoFetchError', message: 'Could not load this lesson video.' });
-    }
-
-    const contentType = upstream.headers.get('content-type') || 'video/mp4';
-    if (/text\/html/i.test(contentType)) {
-      return res.status(502).json({ error: 'VideoFetchError', message: 'The video provider did not return a playable media stream.' });
-    }
-
-    res.status(upstream.status === 206 ? 206 : 200);
-    res.setHeader('Content-Type', contentType);
-    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(lesson.title || 'lesson-video')}.mp4"`);
-    res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
-    res.setHeader('Cache-Control', 'private, no-store');
-
-    const contentLength = upstream.headers.get('content-length');
-    const contentRange = upstream.headers.get('content-range');
-    if (contentLength) res.setHeader('Content-Length', contentLength);
-    if (contentRange) res.setHeader('Content-Range', contentRange);
-
-    if (!upstream.body) {
-      return res.status(502).json({ error: 'VideoStreamError', message: 'The video stream is empty.' });
-    }
-
-    pipeline(Readable.fromWeb(upstream.body), res, (error) => {
-      if (error && !['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET'].includes(error.code)) {
-        console.warn('[course-stream-interrupted]', { code: error.code || 'stream_error', ranged: Boolean(req.headers.range) });
-      }
-    });
+    trace.upstream(upstream, 'upstream_response');
+    stage = 'response_streaming';
+    return sendProtectedMedia(upstream, res, lesson.title, Boolean(req.headers.range));
   } catch (err) {
+    trace.failure(stage, err?.code || 'DELIVERY_ERROR', err);
+    if (res.headersSent || res.destroyed) return;
+    if (err?.code === 'DRIVE_INVALID_RANGE') return res.status(400).json({ error: 'InvalidRange', message: 'Invalid video byte range.' });
+    if (['DRIVE_QUOTA_EXCEEDED', 'DRIVE_ACCESS_DENIED', 'DRIVE_NON_MEDIA_RESPONSE', 'DRIVE_INVALID_DESTINATION'].includes(err?.code)) {
+      console.warn('[course-stream-provider-failure]', { provider: 'google-drive', code: err.code, ranged: Boolean(req.headers.range) });
+      return res.status(503).json({ error: err.code, message: 'This video is temporarily unavailable. Please contact your course administrator if the issue continues.' });
+    }
     console.error('getLessonVideoContent Error:', err?.name || 'UnknownError');
     res.status(500).json({ error: 'LessonVideoContentError', message: 'Failed to load lesson video.' });
   }

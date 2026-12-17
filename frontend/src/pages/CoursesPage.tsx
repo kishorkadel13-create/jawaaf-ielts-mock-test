@@ -851,17 +851,43 @@ export default function CoursesPage() {
   const shouldProxyVideo = Boolean(activeLessonUnlocked && activeLesson?.id && (
     ['private-storage', 'legacy-storage', 'google-drive', 'external-stream'].includes(activeLesson.video_source_type || '') || activeLesson.video_file
   ));
+  const isDriveLesson = Boolean(shouldProxyVideo && activeLesson?.video_source_type === 'google-drive' && !activeLesson.video_file);
   const playback = useProtectedCoursePlayback({
-    lessonId: activeLesson?.id, userId: profile?.id, enabled: shouldProxyVideo && isCourseOpen, videoRef
+    lessonId: activeLesson?.id, userId: profile?.id, enabled: shouldProxyVideo && isCourseOpen, embedded: isDriveLesson, videoRef
   });
   const playbackSessionId = playback.sessionId;
+  const [drivePreview, setDrivePreview] = useState<{ session: string; url: string } | null>(null);
+  const [drivePreviewError, setDrivePreviewError] = useState('');
+  const [drivePreviewAttempt, setDrivePreviewAttempt] = useState(0);
+  useEffect(() => {
+    setDrivePreview(null);
+    setDrivePreviewError('');
+    if (!isDriveLesson || !playbackSessionId || !activeLesson?.id) return;
+    let current = true;
+    const options = { params: { session: playbackSessionId }, timeout: 20000, preserveAuthOnTransientFailure: true };
+    void api.get(`/courses/lessons/${activeLesson.id}/playback-source`, options).then(({ data }: { data: { embed_url?: string } }) => {
+      if (!current) return;
+      const url = data.embed_url || '';
+      if (!/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/preview$/.test(url)) {
+        setDrivePreviewError('Google Drive preview could not be authorized.');
+        return;
+      }
+      setDrivePreview({ session: playbackSessionId, url });
+    }).catch(() => {
+      if (current) setDrivePreviewError('Google Drive preview could not be authorized.');
+    });
+    return () => { current = false; };
+  }, [isDriveLesson, playbackSessionId, activeLesson?.id, drivePreviewAttempt]);
   const secureVideoSource = shouldProxyVideo && playbackSessionId
     ? `${api.defaults.baseURL || '/api'}/courses/lessons/${activeLesson?.id}/video?session=${encodeURIComponent(playbackSessionId)}`
     : '';
   const videoSource = shouldProxyVideo ? secureVideoSource : getEmbeddableVideoUrl(rawVideoSource);
-  const usesIframePlayer = !shouldProxyVideo && shouldUseVideoIframe(rawVideoSource);
-  const iframeVideoSource = usesIframePlayer ? getEmbeddableVideoUrl(rawVideoSource) : '';
-  const playerSource = usesIframePlayer ? iframeVideoSource : videoSource;
+  const usesIframePlayer = isDriveLesson ? Boolean(drivePreview?.session === playbackSessionId && playbackSessionId)
+    : !shouldProxyVideo && shouldUseVideoIframe(rawVideoSource);
+  const iframeVideoSource = isDriveLesson ? (usesIframePlayer ? drivePreview!.url : '')
+    : usesIframePlayer ? getEmbeddableVideoUrl(rawVideoSource) : '';
+  const playerSource = isDriveLesson && ['revoked', 'failed'].includes(playback.notice?.kind || '') ? ''
+    : isDriveLesson ? iframeVideoSource : usesIframePlayer ? iframeVideoSource : videoSource;
   const activeLessonPoster = activeLesson ? (activeLesson.video_file?.startsWith('private-course-videos/') ? activeLesson.thumbnail_url || '' : getVideoThumbnailUrl(activeLesson.video_file || activeLesson.video_url, activeLesson.thumbnail_url)) : '';
   const activeLessonIndex = activeSection?.lessons?.findIndex(lesson => lesson.id === activeLesson?.id) ?? -1;
   const activeSectionCompleted = activeSection?.lessons?.filter(lesson => lesson.progress?.completed).length || 0;
@@ -909,7 +935,7 @@ export default function CoursesPage() {
             if (shouldProxyVideo) playback.mediaError();
             else setPlaybackMediaError('Unable to resume playback. Please try again.');
           }}
-          onPlayFailure={shouldProxyVideo ? () => playback.mediaError() : undefined}
+          onPlayFailure={shouldProxyVideo ? () => playback.mediaError(true) : undefined}
         >
           <PlaybackWatermark name={profile?.full_name} userId={profile?.id} />
         </CourseVideoPlayer>
@@ -920,7 +946,10 @@ export default function CoursesPage() {
             {shouldProxyVideo && playback.notice?.kind === 'connecting'
               ? <Loader2 className="mx-auto h-8 w-8 animate-spin" />
               : <Play className="mx-auto h-10 w-10 opacity-70" />}
-            <p className="mt-3 text-sm font-bold">{playback.notice?.text || 'Video will appear here when published.'}</p>
+            <p className="mt-3 text-sm font-bold">{playback.notice?.text || (isDriveLesson && playbackSessionId
+              ? drivePreviewError || 'Loading…' : 'Video will appear here when published.')}</p>
+            {isDriveLesson && drivePreviewError && !playback.notice && <button type="button" className="mt-2 underline"
+              onClick={() => setDrivePreviewAttempt(value => value + 1)}>Retry</button>}
             {playback.notice?.kind === 'failed' && <button type="button" className="mt-2 underline" onClick={playback.retry}>Retry</button>}
           </div>
         </div>
