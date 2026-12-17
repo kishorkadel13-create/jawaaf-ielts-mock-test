@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore.js';
+import { playbackMetrics } from '../components/coursePlayer/playbackMetrics.js';
 
 const apiURL = import.meta.env.VITE_API_URL || '/api';
 let refreshPromise = null;
@@ -29,12 +30,20 @@ export const api = axios.create({
 // Request Interceptor: Injects active JWT session tokens
 api.interceptors.request.use(
   async (config) => {
+    const isPlaybackStart = /\/courses\/lessons\/[^/]+\/playback$/.test(config.url || '');
+    if (isPlaybackStart) playbackMetrics.mark('authenticationStart');
     const authState = useAuthStore.getState();
     let token = authState.token;
 
     if (token) {
       const session = await authState.ensureFreshSession(120);
       token = session?.access_token || useAuthStore.getState().token;
+    }
+
+    if (isPlaybackStart) {
+      if (token) playbackMetrics.mark('authenticationAvailable');
+      playbackMetrics.mark('authorizationStart');
+      playbackMetrics.count('authorizationRequests');
     }
 
     if (token) {
@@ -74,7 +83,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
 
-      if (!isExamRoute()) {
+      if (!isExamRoute() && !originalRequest.preserveAuthOnTransientFailure) {
         console.warn('Session expired or unauthorized. Clearing session...');
         const { logout } = useAuthStore.getState();
         await logout();

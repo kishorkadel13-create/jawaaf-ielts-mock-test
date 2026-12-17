@@ -11,7 +11,7 @@ import NotificationBell from '../components/NotificationBell';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { CourseVideoPlayer } from '../components/coursePlayer/CourseVideoPlayer';
 import { assets } from '../config/assets';
-import { resolveStorageUrl } from '../utils/storageUrl';
+import { useProtectedCoursePlayback } from '../components/coursePlayer/useProtectedCoursePlayback';
 import { demoDestinations, matchesDemoLesson, parseDemoIntent } from '../utils/demoIntent';
 import { getEmbeddableVideoUrl, getVideoThumbnailUrl, shouldUseVideoIframe } from '../utils/videoEmbed';
 
@@ -571,7 +571,7 @@ const PlaybackWatermark = ({ name, userId }: { name?: string; userId?: string })
   );
 };
 
-const WATERMARK_POSITIONS = ['left-4 top-4', 'right-4 top-4', 'left-4 bottom-16', 'right-4 bottom-16'];
+const WATERMARK_POSITIONS = ['left-4 top-[23%]', 'right-4 top-[23%]', 'left-4 bottom-[28%]', 'right-4 bottom-[28%]'];
 
 const sectionIcon = (slug: string) => {
   if (slug === 'listening') return Headphones;
@@ -653,11 +653,11 @@ export default function CoursesPage() {
   const [detectedDurations, setDetectedDurations] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [playbackSessionId, setPlaybackSessionId] = useState('');
-  const [playbackSessionError, setPlaybackSessionError] = useState('');
   const [playbackMediaError, setPlaybackMediaError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
-  const saveTimerRef = useRef<number | null>(null);
+  const progressRef = useRef<{ lessonId: string; seconds: number; savedAt: number; lastSaved: number | null } | null>(null);
+  const progressQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const restoredLesson = useRef('');
 
   const demoRequested = searchParams.has('demo');
   const demoIntent = parseDemoIntent(searchParams.get('demo'));
@@ -701,15 +701,12 @@ export default function CoursesPage() {
   const hasPremiumAccess = Boolean(profile?.has_full_access || profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'teacher');
   const isLessonUnlocked = (lesson?: Lesson | null) => Boolean(lesson && (hasPremiumAccess || !lesson.is_locked));
   const accessibleLessons = allLessons.filter(lesson => isLessonUnlocked(lesson));
-  const durationProbeKey = accessibleLessons
-    .map(lesson => `${lesson.id}:${lesson.video_file || lesson.video_url || ''}:${lesson.duration_minutes || 0}`)
-    .join('|');
   const continueLesson = accessibleLessons.find(lesson => lesson.progress && !lesson.progress.completed) || accessibleLessons[0] || allLessons[0];
   const recentLessons = allLessons.slice(0, 4);
 
-  const loadCourses = async () => {
+  const loadCourses = async (background = false) => {
     try {
-      setLoading(true);
+      if (!background) setLoading(true);
       const { data } = await api.get('/courses');
       const courseSections = data || [];
       const hasSplitWriting = courseSections.some((section: CourseSection) => section.slug === 'writing-task-1' || section.slug === 'writing-task-2');
@@ -719,13 +716,15 @@ export default function CoursesPage() {
       const firstSection = nextSections.find((section: CourseSection) => section.slug === requestedSection) || null;
 
       setSections(courseSections);
-      if (requestedSection && firstSection?.id) setActiveSectionId(firstSection.id);
-      if (!activeLessonId && requestedLesson) setActiveLessonId(requestedLesson);
-      if (requestedSection && !activeLessonId && !requestedLesson && firstSection?.lessons?.[0]?.id) setActiveLessonId(firstSection.lessons[0].id);
+      if (!background) {
+        if (requestedSection && firstSection?.id) setActiveSectionId(firstSection.id);
+        if (!activeLessonId && requestedLesson) setActiveLessonId(requestedLesson);
+        if (requestedSection && !activeLessonId && !requestedLesson && firstSection?.lessons?.[0]?.id) setActiveLessonId(firstSection.lessons[0].id);
+      }
     } catch {
-      setSections([]);
+      if (!background) setSections([]);
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -754,40 +753,69 @@ export default function CoursesPage() {
     }
   }, [selectedSectionSlug, selectedLessonId, visibleSections, activeSectionId, activeLessonId]);
 
-  useEffect(() => {
-    if (!activeLesson || !videoRef.current) return;
-    const watchedSeconds = Number(activeLesson.progress?.watched_seconds || 0);
-    if (watchedSeconds > 0) {
-      videoRef.current.currentTime = watchedSeconds;
+  const sendProgress = (lessonId: string, seconds: number, completed = false) => {
+    const options = { timeout: 10000, preserveAuthOnTransientFailure: true };
+    const request = progressQueue.current.catch(() => undefined).then(() =>
+      api.put(`/courses/lessons/${lessonId}/progress`, { watched_seconds: seconds, completed },
+        options)
+    );
+    progressQueue.current = request;
+    return request.catch(() => null);
+  };
+  const queueProgressSave = (flush = false) => {
+    if (!activeLesson || !isLessonUnlocked(activeLesson) || !videoRef.current) return;
+    if (videoRef.current.error || videoRef.current.readyState < 2) return;
+    const seconds = Math.floor(videoRef.current.currentTime || 0);
+    if (!progressRef.current || progressRef.current.lessonId !== activeLesson.id) {
+      progressRef.current = { lessonId: activeLesson.id, seconds, savedAt: 0, lastSaved: null };
     }
-  }, [activeLesson?.id]);
+    const snapshot = progressRef.current;
+    snapshot.seconds = seconds;
+    if (flush || Date.now() - snapshot.savedAt >= 12000) {
+      const sentAt = Date.now();
+      snapshot.savedAt = sentAt;
+      void sendProgress(snapshot.lessonId, seconds).then(result => {
+        if (result) snapshot.lastSaved = seconds;
+      });
+    }
+  };
+  useEffect(() => {
+    const flush = () => { if (document.visibilityState === 'hidden') queueProgressSave(true); };
+    const pagehide = () => {
+      const snapshot = progressRef.current;
+      const token = useAuthStore.getState().token;
+      if (!snapshot || snapshot.lessonId !== activeLesson?.id || !token || snapshot.seconds <= 0 || snapshot.lastSaved === snapshot.seconds) return;
+      const base = String(api.defaults.baseURL || '/api').replace(/\/$/, '');
+      void fetch(`${base}/courses/lessons/${snapshot.lessonId}/progress`, {
+        method: 'PUT', keepalive: true, credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ watched_seconds: snapshot.seconds, completed: false })
+      }).catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', pagehide);
+    return () => {
+      document.removeEventListener('visibilitychange', flush);
+      window.removeEventListener('pagehide', pagehide);
+      const snapshot = progressRef.current;
+      if (snapshot && snapshot.lessonId === activeLesson?.id && snapshot.seconds > 0) {
+        void sendProgress(snapshot.lessonId, snapshot.seconds);
+        progressRef.current = null;
+      }
+    };
+  }, [activeLesson?.id, isCourseOpen]);
+
+  useEffect(() => {
+    restoredLesson.current = '';
+    setPlaybackMediaError('');
+  }, [activeLesson?.id, isCourseOpen]);
 
   const saveProgress = async (completed = false) => {
-    if (!activeLesson) return;
-    if (!isLessonUnlocked(activeLesson)) return;
-    if (!completed && !videoRef.current) return;
-    const watchedSeconds = Math.floor(videoRef.current?.currentTime || activeLesson.progress?.watched_seconds || 0);
-    await api.put(`/courses/lessons/${activeLesson.id}/progress`, {
-      watched_seconds: watchedSeconds,
-      completed
-    }).catch(() => null);
-    if (completed) {
-      await loadCourses();
-    }
+    if (!activeLesson || !isLessonUnlocked(activeLesson)) return;
+    const seconds = Math.floor(videoRef.current?.currentTime || activeLesson.progress?.watched_seconds || 0);
+    await sendProgress(activeLesson.id, seconds, completed);
+    if (completed) await loadCourses(true);
   };
-
-  const queueProgressSave = () => {
-    if (saveTimerRef.current !== null) return;
-    saveTimerRef.current = window.setTimeout(() => {
-      saveTimerRef.current = null;
-      void saveProgress(false);
-    }, 5000);
-  };
-
-  useEffect(() => () => {
-    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = null;
-  }, [activeLesson?.id]);
 
   const markComplete = async () => {
     await saveProgress(true);
@@ -823,6 +851,10 @@ export default function CoursesPage() {
   const shouldProxyVideo = Boolean(activeLessonUnlocked && activeLesson?.id && (
     ['private-storage', 'legacy-storage', 'google-drive', 'external-stream'].includes(activeLesson.video_source_type || '') || activeLesson.video_file
   ));
+  const playback = useProtectedCoursePlayback({
+    lessonId: activeLesson?.id, userId: profile?.id, enabled: shouldProxyVideo && isCourseOpen, videoRef
+  });
+  const playbackSessionId = playback.sessionId;
   const secureVideoSource = shouldProxyVideo && playbackSessionId
     ? `${api.defaults.baseURL || '/api'}/courses/lessons/${activeLesson?.id}/video?session=${encodeURIComponent(playbackSessionId)}`
     : '';
@@ -842,49 +874,6 @@ export default function CoursesPage() {
   const getLessonDurationLabel = (lesson?: Lesson | null) => formatLessonDuration(getLessonDurationSeconds(lesson));
 
   useEffect(() => {
-    if (!shouldProxyVideo || !activeLesson?.id) {
-      setPlaybackSessionId('');
-      setPlaybackSessionError('');
-      setPlaybackMediaError('');
-      return;
-    }
-
-    let cancelled = false;
-    let heartbeat: number | undefined;
-    let sessionId = '';
-    setPlaybackSessionId('');
-    setPlaybackSessionError('');
-    setPlaybackMediaError('');
-    api.post(`/courses/lessons/${activeLesson.id}/playback`).then(({ data }) => {
-      sessionId = data.session_id;
-      if (cancelled) {
-        api.delete(`/courses/playback/${sessionId}`).catch(() => null);
-        return;
-      }
-      setPlaybackSessionId(sessionId);
-      heartbeat = window.setInterval(() => {
-        api.put(`/courses/playback/${sessionId}/heartbeat`).catch(() => {
-          setPlaybackSessionError('Your video playback session has ended. Please reopen the lesson to continue.');
-          if (videoRef.current) {
-            videoRef.current.pause();
-            videoRef.current.removeAttribute('src');
-            videoRef.current.load();
-          }
-          setPlaybackSessionId('');
-        });
-      }, 25000);
-    }).catch((error: any) => {
-      if (!cancelled) setPlaybackSessionError(error?.message || 'Secure playback could not start.');
-    });
-
-    return () => {
-      cancelled = true;
-      if (heartbeat) window.clearInterval(heartbeat);
-      if (sessionId) api.delete(`/courses/playback/${sessionId}`).catch(() => null);
-    };
-  }, [activeLesson?.id, profile?.id, shouldProxyVideo]);
-
-  useEffect(() => {
     if (!activeLesson?.id) return;
     loadLessonQuestions(activeLesson.id);
   }, [activeLesson?.id]);
@@ -892,42 +881,6 @@ export default function CoursesPage() {
   useEffect(() => {
     setActiveResourceId(activeLesson?.resources?.[0]?.id || '');
   }, [activeLesson?.id, activeLesson?.resources?.length]);
-
-  useEffect(() => {
-    const probes = accessibleLessons
-      .filter(lesson => {
-        if (!lesson.id || detectedDurations[lesson.id] || Number(lesson.duration_minutes || 0) > 0) return false;
-        const raw = lesson.video_file || lesson.video_url || '';
-        return Boolean(raw) && !raw.startsWith('private-course-videos/') && !shouldUseVideoIframe(raw);
-      })
-      .map(lesson => {
-        const raw = lesson.video_file || lesson.video_url || '';
-        const source = lesson.video_file ? resolveStorageUrl(lesson.video_file, 'uploads') : raw;
-        const video = document.createElement('video');
-        video.preload = 'metadata';
-        video.src = source;
-
-        const handleLoadedMetadata = () => {
-          const duration = video.duration;
-          if (Number.isFinite(duration) && duration > 0) {
-            setDetectedDurations(previous => ({ ...previous, [lesson.id]: duration }));
-          }
-        };
-
-        video.addEventListener('loadedmetadata', handleLoadedMetadata);
-        video.load();
-
-        return () => {
-          video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-          video.removeAttribute('src');
-          video.load();
-        };
-      });
-
-    return () => {
-      probes.forEach(cleanup => cleanup());
-    };
-  }, [durationProbeKey]);
 
   const activeResource = activeLesson?.resources?.find(resource => resource.id === activeResourceId) || activeLesson?.resources?.[0] || null;
 
@@ -938,27 +891,40 @@ export default function CoursesPage() {
           videoRef={videoRef} source={videoSource} iframeSource={iframeVideoSource}
           isIframe={usesIframePlayer} title={activeLesson?.title || 'Recorded lesson'}
           poster={activeLessonPoster || undefined} onTimeUpdate={queueProgressSave}
+          onPause={() => queueProgressSave(true)}
+          notice={playback.notice} onRetry={playback.retry}
           onEnded={() => { void markComplete(); }}
           onMetadata={video => {
             const duration = video.duration;
             if (activeLesson?.id && Number.isFinite(duration) && duration > 0) {
               setDetectedDurations(previous => ({ ...previous, [activeLesson.id]: duration }));
               const watched = Number(activeLesson.progress?.watched_seconds || 0);
-              if (watched > 0 && watched < duration) video.currentTime = watched;
+              if (restoredLesson.current !== activeLesson.id) {
+                restoredLesson.current = activeLesson.id;
+                if (watched > 0 && watched < duration) video.currentTime = watched;
+              }
             }
           }}
-          onMediaError={() => setPlaybackMediaError('This provider did not return playable video. Please ask the course administrator to check the video source.')}
+          onMediaError={() => {
+            if (shouldProxyVideo) playback.mediaError();
+            else setPlaybackMediaError('Unable to resume playback. Please try again.');
+          }}
+          onPlayFailure={shouldProxyVideo ? () => playback.mediaError() : undefined}
         >
           <PlaybackWatermark name={profile?.full_name} userId={profile?.id} />
         </CourseVideoPlayer>
       ) : (
-        <div className="grid aspect-video place-items-center rounded-2xl bg-black text-white">
-          <div className="text-center"><Play className="mx-auto h-10 w-10 opacity-70" />
-            <p className="mt-3 text-sm font-bold">Video will appear here when published.</p>
+        <div className="relative grid aspect-video place-items-center overflow-hidden rounded-2xl bg-black text-white">
+          {activeLessonPoster && <img src={activeLessonPoster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
+          <div className="relative text-center" role="status">
+            {shouldProxyVideo && playback.notice?.kind === 'connecting'
+              ? <Loader2 className="mx-auto h-8 w-8 animate-spin" />
+              : <Play className="mx-auto h-10 w-10 opacity-70" />}
+            <p className="mt-3 text-sm font-bold">{playback.notice?.text || 'Video will appear here when published.'}</p>
+            {playback.notice?.kind === 'failed' && <button type="button" className="mt-2 underline" onClick={playback.retry}>Retry</button>}
           </div>
         </div>
       )}
-      {playbackSessionError && <div role="status" className="mt-2 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackSessionError}</div>}
       {playbackMediaError && <div role="status" className="mt-2 rounded-lg bg-red-950/90 px-3 py-2 text-xs font-bold text-white">{playbackMediaError}</div>}
     </div>
   );

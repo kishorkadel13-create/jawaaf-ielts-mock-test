@@ -60,6 +60,11 @@ export function useCourseFullscreen() {
   const enter = () => {
     const stage = stageRef.current as WebkitElement | null;
     if (!stage) return;
+    // iOS browsers may expose wrapper fullscreen without expanding it.
+    // Use the existing top-layer viewport mode directly on these devices.
+    const iOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (iOS) { enterViewport(); return; }
     const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
     if (!request || document.fullscreenEnabled === false && !stage.webkitRequestFullscreen) {
       enterViewport();

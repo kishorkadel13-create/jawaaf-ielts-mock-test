@@ -1,7 +1,8 @@
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '../config/supabase.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
+import { getDriveConfirmationUrl } from '../utils/driveConfirmation.js';
 
 const ASSET_BUCKET = 'ielts-assets';
 const COURSE_VIDEO_BUCKET = 'course-videos';
@@ -16,16 +17,23 @@ const playbackCookieDigest = (sessionId) => process.env.SUPABASE_SERVICE_ROLE_KE
   : '';
 const hasPlaybackCookie = (req, sessionId) => {
   const cookieHeader = String(req.headers.cookie || '');
-  const cookieValue = cookieHeader.split(';').map(part => part.trim()).find(part => part.startsWith(`${PLAYBACK_COOKIE_NAME}=`))?.slice(PLAYBACK_COOKIE_NAME.length + 1) || '';
+  const cookies = cookieHeader.split(';').map(part => part.trim());
+  const name = `${PLAYBACK_COOKIE_NAME}_${sessionId}`;
+  const cookieValue = cookies.find(part => part.startsWith(`${name}=`))?.slice(name.length + 1)
+    || cookies.find(part => part.startsWith(`${PLAYBACK_COOKIE_NAME}=`))?.slice(PLAYBACK_COOKIE_NAME.length + 1) || '';
   const actual = Buffer.from(cookieValue);
   const expected = Buffer.from(playbackCookieDigest(sessionId));
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) && actual.length > 0 && actual.length === expected.length && timingSafeEqual(actual, expected);
 };
-const issuePlaybackCookie = (res, sessionId) => res.cookie(PLAYBACK_COOKIE_NAME, playbackCookieDigest(sessionId), {
+const playbackCookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
-  path: PLAYBACK_COOKIE_PATH,
+  path: PLAYBACK_COOKIE_PATH
+});
+// Separate names prevent a late heartbeat from overwriting a newer lesson's cookie.
+const issuePlaybackCookie = (res, sessionId) => res.cookie(`${PLAYBACK_COOKIE_NAME}_${sessionId}`, playbackCookieDigest(sessionId), {
+  ...playbackCookieOptions(),
   maxAge: 45 * 60_000
 });
 export const recordPlaybackSecurityEvent = (req, event, lessonId, userId = req?.user?.id || null) => {
@@ -122,6 +130,10 @@ const resolveGoogleDriveResponse = async (value, rangeHeader) => {
   }
 
   const confirmationHtml = await firstResponse.text();
+  const formUrl = getDriveConfirmationUrl(confirmationHtml, getDriveFileId(value));
+  if (formUrl) {
+    return fetch(formUrl, { headers, redirect: 'follow' });
+  }
   const cookieHeader = getGoogleCookieHeader(firstResponse.headers);
   const hrefMatch = confirmationHtml.match(/href="([^"]*(?:confirm=|download_warning)[^"]*)"/i);
   const confirmMatch = confirmationHtml.match(/[?&]confirm=([0-9A-Za-z_-]+)/i);
@@ -635,7 +647,14 @@ export const getLessonVideoContent = async (req, res) => {
         redirect: 'follow'
       });
 
+    if (upstream.status === 416) {
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+      return res.status(416).end();
+    }
     if (!upstream.ok && upstream.status !== 206) {
+      console.warn('[course-stream-upstream]', { status: upstream.status, ranged: Boolean(req.headers.range) });
+      await upstream.body?.cancel().catch(() => undefined);
       return res.status(502).json({ error: 'VideoFetchError', message: 'Could not load this lesson video.' });
     }
 
@@ -659,7 +678,11 @@ export const getLessonVideoContent = async (req, res) => {
       return res.status(502).json({ error: 'VideoStreamError', message: 'The video stream is empty.' });
     }
 
-    Readable.fromWeb(upstream.body).pipe(res);
+    pipeline(Readable.fromWeb(upstream.body), res, (error) => {
+      if (error && !['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET'].includes(error.code)) {
+        console.warn('[course-stream-interrupted]', { code: error.code || 'stream_error', ranged: Boolean(req.headers.range) });
+      }
+    });
   } catch (err) {
     console.error('getLessonVideoContent Error:', err?.name || 'UnknownError');
     res.status(500).json({ error: 'LessonVideoContentError', message: 'Failed to load lesson video.' });
@@ -764,6 +787,7 @@ export const heartbeatLessonPlayback = async (req, res) => {
     }).eq('id', sessionId).eq('user_id', req.user.id).is('revoked_at', null).gt('expires_at', now.toISOString()).select('id').maybeSingle();
     if (error) throw error;
     if (!data) return res.status(410).json({ error: 'PlaybackSessionExpired', message: 'Your video playback session has ended. Please reopen the lesson to continue.' });
+    issuePlaybackCookie(res, sessionId);
     res.status(204).end();
   } catch (err) {
     console.error('heartbeatLessonPlayback Error:', err);
@@ -776,6 +800,9 @@ export const endLessonPlayback = async (req, res) => {
     .update({ revoked_at: new Date().toISOString() })
     .eq('id', req.params.sessionId).eq('user_id', req.user.id).is('revoked_at', null);
   if (error) return res.status(500).json({ error: 'PlaybackSessionEndError', message: 'Could not end playback session.' });
+  if (/^[0-9a-f-]{36}$/i.test(req.params.sessionId)) {
+    res.clearCookie(`${PLAYBACK_COOKIE_NAME}_${req.params.sessionId}`, playbackCookieOptions());
+  }
   res.status(204).end();
 };
 
