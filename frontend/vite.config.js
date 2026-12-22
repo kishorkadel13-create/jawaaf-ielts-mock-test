@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { createReadingCoverManifest, watchReadingCoverDirectory } from './scripts/generate-reading-cover-manifest.mjs'
+import { idpAssetsPlugin } from './scripts/generate-idp-assets.mjs'
 
 const readingCoverManifestPlugin = () => {
   let coverWatcher;
@@ -39,7 +40,7 @@ const excludeLocalGoodAnswersVideos = () => {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), readingCoverManifestPlugin(), excludeLocalGoodAnswersVideos()],
+  plugins: [react(), readingCoverManifestPlugin(), idpAssetsPlugin(), excludeLocalGoodAnswersVideos()],
   server: {
     headers: {
       'Permissions-Policy': 'display-capture=(), picture-in-picture=(self "https://drive.google.com"), fullscreen=(self "https://drive.google.com")',

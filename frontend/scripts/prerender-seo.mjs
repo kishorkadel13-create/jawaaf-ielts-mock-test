@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { seoGuidesData } from '../src/data/seoGuidesData.js';
 import { mockSchema } from '../src/components/mockLanding/schema.js';
+import { pricingSeo, pricingSchema, plans, formatPrice } from '../src/components/pricing/pricingData.js';
 import { mockSeo, faqs as mockFaqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
 
@@ -54,19 +55,12 @@ const coreStaticRoutes = [
   {
     slug: 'pricing',
     canonicalSlug: 'pricing',
-    title: 'Pricing & Packages — Jawaaf IELTS Lab | IELTS Course Fee Nepal',
-    description:
-      'Affordable IELTS course fees in Nepal: Online Pro Access (NPR 6,500) & Premium Mentorship in Putalisadak (NPR 10,000) with CD-IELTS mock tests.',
-    keywords:
-      'IELTS preparation course fee in Nepal, IELTS course price Kathmandu, IELTS mock test price Nepal, Online Pro Access IELTS, Premium IELTS Mentorship Nepal',
-    h1: 'Affordable IELTS Preparation Packages & Mock Test Pricing in Nepal',
-    intro:
-      'Start with a Free Demo Mock Test, or unlock 90 days of unlimited computer-based IELTS mock tests, expert writing evaluations, recorded video courses, and optional Putalisadak classroom mentorship.',
-    bullets: [
-      'Free Demo Mock Test — Real CD-IELTS interface at NPR 0',
-      'Online Pro Access — NPR 6,500 for 90 Days (Full Mock Tests, Practice Modules, Video Courses & Writing Evaluation)',
-      'Premium IELTS Mentorship — NPR 10,000 for 90 Days (Includes Physical Coaching at New Plaza, Putalisadak, Kathmandu)',
-    ],
+    title: pricingSeo.title,
+    description: pricingSeo.description,
+    keywords: 'IELTS course fee in Nepal, online IELTS course fee, IELTS class fee Kathmandu',
+    h1: 'IELTS Preparation Course Fees in Nepal',
+    intro: 'Compare online and physical IELTS preparation at Jawaaf.',
+    bullets: plans.map(p => p.name + ' — ' + formatPrice(p.price)),
   },
   {
     slug: 'about-us',
@@ -286,7 +280,7 @@ function renderHtml(templateHtml, page) {
     `<meta data-static-seo="true" name="twitter:description"\n    content="${escapeHtml(page.description)}" />`
   );
 
-  if (page.faqs && page.faqs.length > 0) {
+  if (page.slug === 'pricing' || (page.faqs && page.faqs.length > 0)) {
     const pageSchema = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -298,7 +292,7 @@ function renderHtml(templateHtml, page) {
         },
         {
           '@type': 'FAQPage',
-          mainEntity: page.faqs.map((faq) => ({
+          mainEntity: (page.faqs || []).map((faq) => ({
             '@type': 'Question',
             name: faq.q,
             acceptedAnswer: { '@type': 'Answer', text: faq.a },
@@ -309,6 +303,7 @@ function renderHtml(templateHtml, page) {
     if (page.slug === 'computer-based-ielts-mock-test') {
       pageSchema['@graph'] = mockSchema()['@graph'];
     }
+    if (page.slug === 'pricing') pageSchema['@graph'] = pricingSchema()['@graph'];
     html = html.replace(
       /<!-- JSON-LD: FAQPage Schema -->[\s\S]*?<\/script>/,
       `<script type="application/ld+json"${page.slug === 'computer-based-ielts-mock-test' ? ' data-mock-static-schema="true"' : ''}>${JSON.stringify(pageSchema)}</script>`
@@ -328,6 +323,11 @@ function renderHtml(templateHtml, page) {
   if (page.slug === 'computer-based-ielts-mock-test') {
     const css = fs.readdirSync(path.join(DIST_DIR, 'assets')).find(name => /^ComputerBasedMockPage-.*\.css$/.test(name));
     if (!css) throw new Error('Missing mock landing page stylesheet');
+    html = html.replace('</head>', `<link rel="stylesheet" href="/assets/${css}" />\n</head>`);
+  }
+  if (page.slug === 'pricing') {
+    const css = fs.readdirSync(path.join(DIST_DIR, 'assets')).find(name => /^PricingPage-.*\.css$/.test(name));
+    if (!css) throw new Error('Missing pricing page stylesheet');
     html = html.replace('</head>', `<link rel="stylesheet" href="/assets/${css}" />\n</head>`);
   }
   return html;
@@ -388,6 +388,7 @@ async function main() {
   let homepageMarkup;
   let aboutPageMarkup;
   let mockPageMarkup;
+  let pricingPageMarkup;
   try {
     const renderPublicPage = async (modulePath, cleanMockMarkup = false) => {
       const { default: Page } = await vite.ssrLoadModule(modulePath);
@@ -408,6 +409,7 @@ async function main() {
     homepageMarkup = await renderPublicPage('/src/pages/LandingPage.tsx');
     aboutPageMarkup = await renderPublicPage('/src/pages/AboutPage.tsx');
     mockPageMarkup = await renderPublicPage('/src/pages/ComputerBasedMockPage.tsx', true);
+    pricingPageMarkup = await renderPublicPage('/src/pages/PricingPage.jsx', true);
   } finally {
     await vite.close();
   }
@@ -431,6 +433,9 @@ async function main() {
     title: mockSeo.title, description: mockSeo.description, homepageMarkup: mockPageMarkup,
     faqs: mockFaqs.map(([q, a]) => ({ q, a })),
   });
+  const pricingPage = allPages.find(page => page.slug === 'pricing');
+  if (!pricingPage) throw new Error('Missing pricing page');
+  pricingPage.homepageMarkup = pricingPageMarkup;
   for (const page of coreStaticRoutes) {
     if (page.slug === 'about-us' || page.slug === 'about') page.homepageMarkup = aboutPageMarkup;
   }

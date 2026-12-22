@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { faqCategories, faqEntries } from '../src/components/mockLanding/faqData.js';
+import { pricingSeo, pricingSchema, plans, pricingFaqs } from '../src/components/pricing/pricingData.js';
 import { mockSchema } from '../src/components/mockLanding/schema.js';
 import { mockSeo, faqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
@@ -44,6 +45,19 @@ assert.ok(schemas.some(s => JSON.stringify(s) === JSON.stringify(mockSchema())),
 for (const href of ['/ielts-listening-practice-test', '/ielts-reading-practice-test', '/pricing', '/ielts-classes-in-putalisadak']) {
   assert.ok(mock.includes('href="' + href + '"'), 'Missing contextual link: ' + href);
 }
+const pricing = read('pricing.html');
+assert.equal((pricing.match(/<h1\b/g) || []).length, 1, 'Pricing must have one H1');
+assert.equal((pricing.match(/rel="canonical"/g) || []).length, 1, 'Pricing must have one canonical');
+assert.ok(pricing.includes('href="' + pricingSeo.canonical + '"'));
+const pricingHeading = pricing.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || '';
+assert.match(pricingHeading.replace(/<[^>]+>/g, ''), /IELTS Course Fees/);
+for (const plan of plans) {
+  assert.ok(pricing.includes('id="' + plan.key + '"'), 'Missing plan: ' + plan.key);
+  if (plan.days) assert.ok(pricing.includes(plan.price.toLocaleString('en-US')), 'Missing price: ' + plan.key);
+}
+const pricingSchemas = [...pricing.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+assert.ok(pricingSchemas.some(s => JSON.stringify(s) === JSON.stringify(pricingSchema())), 'Pricing schema mismatch');
+for (const [question] of pricingFaqs) assert.ok(pricing.includes(question), 'Missing pricing FAQ: ' + question);
 const home = read('index.html');
 assert.equal((home.match(/<h1\b/g) || []).length, 1, 'Homepage must have one H1');
 assert.match(home, /rel="canonical" href="https:\/\/jawaafielts\.com\/"/);
@@ -56,6 +70,7 @@ const sitemap = read('sitemap.xml');
 assert.doesNotMatch(sitemap, /<lastmod>|\/login<|\/register<|\/admin[<\/]|\/dashboard</);
 const locations = [...sitemap.matchAll(/<loc>https:\/\/jawaafielts\.com\/([^<]*)<\/loc>/g)].map((m) => m[1]);
 assert.equal(locations.filter(x => x === 'computer-based-ielts-mock-test').length, 1);
+assert.equal(locations.filter(x => x === 'pricing').length, 1);
 for (const slug of locations) {
   assert.ok(fs.existsSync(path.join(dist, slug ? slug + '.html' : 'index.html')), 'Missing static page: ' + slug);
 }
