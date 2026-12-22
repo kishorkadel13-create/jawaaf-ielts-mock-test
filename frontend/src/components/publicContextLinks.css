@@ -1,0 +1,18 @@
+.jca-context-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+.jca-context-link:hover { text-decoration-thickness: 2px; }
+.jca-context-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+.jca-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; }
+.jca-hero-explore {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  animation-delay: 370ms;
+  color: white; font-weight: 700; text-decoration: underline; text-underline-offset: .2em;
+}
+.jca-hero-explore svg { transition: transform 200ms ease; }
+.jca-hero-explore:hover svg { transform: translateX(4px); }
+.jca-context-row { margin: 4px 0 12px 40px; font-size: .875rem; }

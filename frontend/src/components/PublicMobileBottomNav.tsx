@@ -12,9 +12,9 @@ const items = [
   },
   {
     label: 'Mock Tests',
-    to: '/tests',
+    to: '/computer-based-ielts-mock-test',
     icon: Play,
-    active: (path: string) => path === '/tests',
+    active: (path: string) => path === '/computer-based-ielts-mock-test',
   },
   {
     label: 'Pricing',

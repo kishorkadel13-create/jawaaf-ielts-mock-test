@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import './homepage-sections.css';
+import { ContextText, publicRoutes } from '../PublicContextLinks';
 
 type Skill = 'Listening' | 'Reading' | 'Writing' | 'Speaking';
 const skills: { name: Skill; description: string; to: string }[] = [
@@ -68,57 +69,67 @@ export function PracticeBySkill() {
           </article>
         </Reveal>)}
       </div>
-      <Reveal className="jca-practice-cta" delay={430}><Link className="jca-outline-button" to="/features">Explore All Features <ArrowRight size={18} aria-hidden="true" /></Link></Reveal>
+      <Reveal className="jca-practice-cta" delay={430}><Link className="jca-outline-button" to="/features">Explore All Features <ArrowRight size={18} aria-hidden="true" /></Link><Link className="jca-text-link" to={publicRoutes.mock}>Explore the Full IELTS Mock Test <ArrowRight size={17} aria-hidden="true"/></Link></Reveal>
     </div>
   </section>;
 }
 
+const reasonLinks = [
+  [{ text: 'computer-based IELTS mock tests', to: publicRoutes.mock }],
+  [{ text: 'Putalisadak, Kathmandu', to: publicRoutes.putalisadak }],
+  [{ text: 'recorded video courses', to: publicRoutes.lessons }],
+  [{ text: 'IELTS practice tests', to: publicRoutes.practice }],
+  [{ text: 'Speaking evaluations', to: publicRoutes.speaking }, { text: 'Writing evaluations', to: publicRoutes.writing }],
+  [],
+];
 const reasons = [
   {
     id: 'exam-interface', title: 'Practise With a Real Exam-Style IELTS Interface',
     question: 'Where can I take a free IELTS mock test that feels like the real exam?',
     description: 'Jawaaf IELTS offers free computer-based IELTS mock tests with an interface closely modelled on the real IELTS exam. Experience timed sections, text highlighting, digital notes, drag-and-drop questions and exam-style navigation, so you can focus on your answers instead of figuring out the software on exam day.',
-    image: 'ielts-exam-interface.png', alt: 'Jawaaf IELTS mock test interface showing reading, highlighting, notes and interactive questions',
+    image: 'ielts-exam-interface.webp', alt: 'Jawaaf IELTS mock test interface showing reading, highlighting, notes and interactive questions',
     cta: { label: 'Take My Free Mock Test', to: '/demo-exam' },
   },
   {
     id: 'dedicated-computer', title: 'A Dedicated Computer From Day One',
     question: 'Where can I practise computer-based IELTS in Kathmandu?',
     description: 'At Jawaaf Consulting Academy in Putalisadak, Kathmandu, every student attending our Premium lab sessions gets a dedicated computer from day one. Practise directly on your own workstation, develop your typing skills and become familiar with the computer-based IELTS environment before your actual exam.',
-    image: 'ielts-computer-lab.png', alt: 'Jawaaf IELTS computer workstation with monitor, keyboard and headphones',
+    image: 'ielts-computer-lab.webp', alt: 'Jawaaf IELTS computer workstation with monitor, keyboard and headphones',
   },
   {
     id: 'recorded-courses', title: 'Complete IELTS Preparation From Home',
     question: 'How can I prepare for IELTS at home in Nepal?',
     description: 'Jawaaf IELTS provides complete, updated recorded video courses covering Listening, Reading, Writing and Speaking. Learn at your own pace, revisit difficult lessons, take weekly practice tests and access computer-based mock exams from anywhere in Nepal.',
-    image: 'ielts-recorded-courses.png', alt: 'Jawaaf IELTS recorded writing lesson on a laptop alongside course and practice options',
+    image: 'ielts-recorded-courses.webp', alt: 'Jawaaf IELTS recorded writing lesson on a laptop alongside course and practice options',
     cta: { label: 'Explore Recorded Courses', to: '/courses' },
   },
   {
     id: 'band-seven', title: 'A Personalised Path to Band 7 and Beyond',
     question: 'How can I get Band 7 or higher in IELTS?',
-    description: 'Jawaaf IELTS combines structured learning, AI-powered performance analysis, regular mock tests and personalised instructor guidance to help you work towards your target band score. Identify your weaknesses, monitor your progress and understand exactly what to practise next.',
-    image: 'ielts-band-7.png', alt: 'Hooty illustrating preparation steps from a first mock test towards a target band',
+    description: 'Jawaaf IELTS combines structured learning, AI-powered performance analysis, regular IELTS practice tests, mock exams and personalised instructor guidance to help you work towards your target band score. Identify your weaknesses, monitor your progress and understand exactly what to practise next.',
+    image: 'ielts-band-7.webp', alt: 'Hooty illustrating preparation steps from a first mock test towards a target band',
   },
   {
     id: 'expert-feedback', title: 'One-to-One Expert Feedback',
     question: 'How can I improve my IELTS Writing and Speaking scores?',
     description: 'Receive personalised Speaking evaluations from experienced IELTS instructors at Jawaaf. Premium students also receive detailed Writing evaluations, helping them improve grammar, vocabulary, pronunciation, fluency and answer structure through targeted feedback.',
-    image: 'ielts-expert-feedback.png', alt: 'Jawaaf instructors reviewing writing feedback and conducting a speaking evaluation',
+    image: 'ielts-expert-feedback.webp', alt: 'Jawaaf instructors reviewing writing feedback and conducting a speaking evaluation',
   },
   {
     id: 'free-trial', title: 'Two Free Trial Classes Before You Enrol',
     question: 'How much do IELTS preparation classes cost in Nepal?',
     description: 'Jawaaf IELTS offers 90-day preparation packages starting from NPR 6,500, with flexible online and physical learning options. Attend two free trial classes, experience our teaching methodology and explore our computer-based learning environment before making your decision.',
-    image: 'jawaaf-free-trial.png', alt: 'Jawaaf building, reception and classroom with an invitation to two free IELTS trial classes',
+    image: 'jawaaf-free-trial.webp', alt: 'Jawaaf building, reception and classroom with an invitation to two free IELTS trial classes',
     cta: { label: 'View Pricing & Packages', to: '/pricing' },
   },
 ] as const;
 
 function StoryVisual({ index, enabled }: { index: number; enabled: boolean }) {
   const reason = reasons[index];
+  const dimensions = reason.image === 'ielts-computer-lab.webp' ? [1600, 735]
+    : reason.image === 'jawaaf-free-trial.webp' ? [1600, 733] : [1600, 733];
   return <figure className="jca-story-visual">
-    {enabled && <img src={`/images/why-jawaaf/${reason.image}`} alt={reason.alt} loading="lazy" decoding="async" />}
+    {enabled && <img src={`/images/why-jawaaf/${reason.image}`} alt={reason.alt} width={dimensions[0]} height={dimensions[1]} loading="lazy" decoding="async" />}
   </figure>;
 }
 
@@ -206,7 +217,7 @@ export function WhyJawaaf() {
                 className={`jca-accordion-panel ${expanded === i ? 'is-open' : ''}`}>
                 <div className="jca-panel-clip"><div className="jca-panel-content">
                   <p className="jca-reason-question">{reason.question}</p>
-                  <p>{reason.description}</p>
+                  <p><ContextText links={reasonLinks[i]}>{reason.description}</ContextText></p>
                   {'cta' in reason && <Link className="jca-why-link jca-reason-cta" to={reason.cta.to}>{reason.cta.label} <ArrowRight size={17} aria-hidden="true"/></Link>}
                   <div className="jca-mobile-visual"><StoryVisual index={i} enabled={nearSection || expanded === i}/></div>
                 </div></div>

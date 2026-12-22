@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import '../publicContextLinks.css';
 import { ArrowRight } from 'lucide-react';
 import { AnimatedButton, TextReveal } from './motion';
 
@@ -20,14 +22,19 @@ export default function CinematicHero() {
       connection?: { saveData?: boolean; effectiveType?: string };
     }).connection;
     let frame = 0;
+    let startFrame = 0;
+    let idle = 0;
+    let fallbackTimer = 0;
+    let heroHeight = hero.offsetHeight;
     const update = () => {
       frame = 0;
-      const progress = motion.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / hero.offsetHeight));
+      const progress = motion.matches ? 0 : Math.min(1, Math.max(0, window.scrollY / Math.max(1, heroHeight)));
       hero.style.setProperty('--jca-hero-progress', String(progress));
     };
     const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const resize = () => { heroHeight = hero.offsetHeight; scroll(); };
     const applyMotion = () => {
-      if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '')) {
+      if (document.hidden || motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '')) {
         video.pause();
       } else {
         if (!video.getAttribute('src')) video.src = videoUrl;
@@ -36,15 +43,26 @@ export default function CinematicHero() {
       scroll();
     };
     video.muted = true;
-    applyMotion();
+    // Let the poster and hero text paint before starting the background transfer.
+    startFrame = window.requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(applyMotion, { timeout: 1000 });
+      else fallbackTimer = window.setTimeout(applyMotion, 100);
+    });
+    const visibility = () => { if (document.hidden || video.getAttribute('src')) applyMotion(); };
     motion.addEventListener('change', applyMotion);
+    document.addEventListener('visibilitychange', visibility);
     window.addEventListener('scroll', scroll, { passive: true });
-    window.addEventListener('resize', scroll);
+    window.addEventListener('resize', resize);
+    scroll();
     return () => {
       motion.removeEventListener('change', applyMotion);
+      document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('scroll', scroll);
-      window.removeEventListener('resize', scroll);
+      window.removeEventListener('resize', resize);
       if (frame) window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(startFrame);
+      if (idle) window.cancelIdleCallback(idle);
+      window.clearTimeout(fallbackTimer);
       video.pause();
       video.removeAttribute('src');
       video.load();
@@ -67,9 +85,12 @@ export default function CinematicHero() {
         <TextReveal className="jca-title-second">The Real IELTS.</TextReveal>
       </h1>
       <p className="jca-hero-description jca-enter">Experience computer-based IELTS mock tests, complete recorded courses, weekly practice tests and one-to-one expert feedback — all in one platform.</p>
+      <div className="jca-hero-actions">
       <AnimatedButton to="/demo-exam" className="jca-hero-cta jca-enter">
         Start Free Mock Test <ArrowRight size={21} aria-hidden="true" />
       </AnimatedButton>
+      <Link className="jca-hero-explore jca-enter" to="/computer-based-ielts-mock-test">Explore Exam Interface <ArrowRight size={17} aria-hidden="true"/></Link>
+      </div>
     </div>
   </section>;
 }

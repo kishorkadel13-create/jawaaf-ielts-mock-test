@@ -151,3 +151,19 @@
   content: ''; position: absolute; left: 0; right: 0; top: 52%; height: 1px;
   background: var(--jca-coral); transform: rotate(-2deg);
 }
+
+/* The shared footer also appears on public pages outside the homepage shell. */
+.jca-footer {
+  --jca-gutter: 5.5vw;
+  font-family: 'JCA Manrope', 'Segoe UI', sans-serif;
+  box-sizing: border-box;
+}
+.jca-footer *, .jca-footer *::before, .jca-footer *::after { box-sizing: border-box; }
+.jca-footer :focus-visible { outline: 3px solid #f16055; outline-offset: 4px; }
+.jca-footer-nav li { overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .jca-footer { --jca-gutter: clamp(32px, 5.5vw, 48px); } }
+@media (max-width: 767px) { .jca-footer { --jca-gutter: clamp(20px, 5.5vw, 24px); } }
+@media (max-width: 480px) { .jca-footer { --jca-gutter: clamp(16px, 5.5vw, 20px); } }
+@media (max-width: 1023px) {
+  .jca-footer:has(+ nav) { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+}

@@ -1,3 +1,4 @@
+import SocialMetadata from '../components/SocialMetadata';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -82,12 +83,9 @@ export default function ComputerBasedMockPage() {
   }}>
     <Helmet><title>{mockSeo.title}</title><meta name="description" content={mockSeo.description}/>
       <meta name="robots" content="index, follow"/><link rel="canonical" href={mockSeo.canonical}/>
-      <meta property="og:title" content={mockSeo.title}/><meta property="og:description" content={mockSeo.description}/>
-      <meta property="og:url" content={mockSeo.canonical}/><meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg"/>
-      <meta property="og:type" content="website"/><meta property="og:site_name" content="Jawaaf IELTS"/>
-      <meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content={mockSeo.title}/>
-      <meta name="twitter:description" content={mockSeo.description}/><meta name="twitter:image" content="https://jawaafielts.com/images/jawaaf-social.jpg"/><script type="application/ld+json">{JSON.stringify(schema)}</script>
+      <script type="application/ld+json">{JSON.stringify(schema)}</script>
     </Helmet>
+      <SocialMetadata path={'/computer-based-ielts-mock-test'} title={mockSeo.title} description={mockSeo.description} />
     <HomepageNavigation showDemo/>
     <main>
       <section className="mock-hero"><div className="mock-wrap mock-hero-grid">
@@ -143,7 +141,7 @@ export default function ComputerBasedMockPage() {
           </div></Reveal>
         </div>
         <Reveal className="mock-final-mascot" delay={260}>
-          <img id="mock-final-hooty" src="/images/study_plan/hooty-04-ready.png" width="1254" height="1254" alt="Hooty giving a thumbs-up" loading="lazy" decoding="async"/>
+          <img id="mock-final-hooty" src="/images/study_plan/hooty-04-ready-800.webp" width="800" height="800" alt="Hooty giving a thumbs-up" loading="lazy" decoding="async"/>
         </Reveal>
       </div></section>
     </main>

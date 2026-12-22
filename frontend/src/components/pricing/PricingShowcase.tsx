@@ -7,6 +7,7 @@ import { TextReveal } from '../homepage/motion';
 import { Enrol } from './PricingEnrol';
 import { plans } from './pricingData';
 import './pricingShowcase.css';
+import { ContextText, publicRoutes } from '../PublicContextLinks';
 
 const root = '/image/pricing/';
 const media = {
@@ -129,9 +130,22 @@ function HeroPreview() {
   </div>;
 }
 
-function FeatureRows({ items, selected, onSelect, renderInline }: {
+const onlineLinks = [
+  { text: 'Explore recorded courses', to: publicRoutes.lessons },
+  { text: 'Explore skill practice', to: publicRoutes.practice },
+  { text: 'Explore the exam interface', to: publicRoutes.mock },
+  { text: 'Explore writing practice', to: publicRoutes.writing },
+];
+const premiumLinks = [
+  { text: 'IELTS classes in Kathmandu', to: publicRoutes.kathmandu },
+  { text: 'IELTS classes in Putalisadak', to: publicRoutes.putalisadak },
+  { text: 'Explore speaking practice', to: publicRoutes.speaking },
+  { text: 'Explore writing evaluation', to: publicRoutes.writing },
+];
+function FeatureRows({ items, selected, onSelect, renderInline, links }: {
   items: { title: string; description: string }[]; selected: number; onSelect: (i: number) => void;
   renderInline?: (i: number) => React.ReactNode;
+  links: { text: string; to: string }[];
 }) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const key = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -151,6 +165,7 @@ function FeatureRows({ items, selected, onSelect, renderInline }: {
           <span className="ps-feature-description" aria-hidden={selected !== i}>{item.description}</span></span>
         <ArrowRight className="ps-feature-arrow" size={18} aria-hidden/>
       </button>
+      {selected === i && <p className="jca-context-row"><Link className="jca-context-link" to={links[i].to}>{links[i].text}</Link></p>}
       {selected === i && renderInline?.(i)}
     </Reveal>)}
   </div>;
@@ -239,7 +254,7 @@ export default function PricingShowcase() {
         <h1 id="pricing-title"><TextReveal className="jca-title-first">IELTS Course Fees</TextReveal>{' '}
           <TextReveal className="jca-title-second">in Nepal.</TextReveal></h1>
         <p className="ps-hero-sub jca-enter">See what 90 days unlock.</p>
-        <p className="ps-hero-lead jca-enter">Study online with video lessons and unlimited mock tests, or join our instructors in Putalisadak, Kathmandu.</p>
+        <p className="ps-hero-lead jca-enter">Study online with video lessons and <ContextText links={[{ text: "unlimited mock tests", to: publicRoutes.mock }]}>unlimited mock tests</ContextText>, or join our instructors in Putalisadak, Kathmandu.</p>
         <div className="ps-passes"><Pass selected={heroPlan === 'online'} onSelect={() => setHeroPlan('online')}/>
           <Pass dark selected={heroPlan === 'premium'} onSelect={() => setHeroPlan('premium')}/></div>
         <div className="ps-hero-actions">
@@ -263,7 +278,7 @@ export default function PricingShowcase() {
           <Reveal className="jca-kicker-reveal"><p className="ps-eyebrow">Included in both plans</p></Reveal>
           <Reveal className="jca-mask" delay={80}><h2 id="online-title">What’s included in <em>NPR 6,500?</em></h2></Reveal>
           <Reveal delay={160}><p className="ps-section-lead">90 days of online IELTS preparation for all four skills, including Academic and General Training.</p></Reveal>
-          <FeatureRows items={onlineFeatures} selected={online} onSelect={setOnline}
+          <FeatureRows items={onlineFeatures} links={onlineLinks} selected={online} onSelect={setOnline}
             renderInline={small ? () => <OnlinePreview shown={shown}/> : undefined}/>
           <div className="ps-copy-actions"><Enrol/><a href="#premium-mentorship" className="ps-see-premium">See Premium <ArrowRight size={16}/></a></div>
         </div>
@@ -278,7 +293,7 @@ export default function PricingShowcase() {
           <Reveal className="jca-kicker-reveal"><p className="ps-eyebrow">Premium IELTS Mentorship</p></Reveal>
           <Reveal className="jca-mask" delay={80}><h2 id="premium-title">What does an extra <em>NPR 3,500 unlock?</em></h2></Reveal>
           <Reveal delay={160}><p className="ps-section-lead">Keep everything in Online Pro and work with an instructor in Putalisadak, Kathmandu.</p></Reveal>
-          <FeatureRows items={premiumFeatures} selected={premium} onSelect={setPremium}/>
+          <FeatureRows items={premiumFeatures} links={premiumLinks} selected={premium} onSelect={setPremium}/>
           <div className="ps-premium-actions"><Enrol dark/>
             <p>About NPR 39 more per day <small>over 90 days</small></p></div>
           <details className="ps-premium-details">

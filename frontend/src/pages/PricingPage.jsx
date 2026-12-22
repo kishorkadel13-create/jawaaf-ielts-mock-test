@@ -1,3 +1,4 @@
+import SocialMetadata from '../components/SocialMetadata';
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import HomepageNavigation from '../components/homepage/HomepageNavigation';
@@ -55,15 +56,9 @@ export default function PricingPage() {
       <meta name="description" content={pricingSeo.description}/>
       <meta name="robots" content="index, follow"/>
       <link rel="canonical" href={pricingSeo.canonical}/>
-      <meta property="og:title" content={pricingSeo.title}/>
-      <meta property="og:description" content={pricingSeo.description}/>
-      <meta property="og:url" content={pricingSeo.canonical}/>
-      <meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg"/>
-      <meta name="twitter:card" content="summary_large_image"/>
-      <meta name="twitter:title" content={pricingSeo.title}/>
-      <meta name="twitter:description" content={pricingSeo.description}/>
       <script type="application/ld+json">{JSON.stringify(pricingSchema())}</script>
     </Helmet>
+      <SocialMetadata path={'/pricing'} title={pricingSeo.title} description={pricingSeo.description} />
     <HomepageNavigation/>
     <main>
       <PricingShowcase/>

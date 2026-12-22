@@ -37,6 +37,15 @@
   ],
   "headers": [
     {
+      "source": "/assets/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/courses",
       "headers": [
         {
@@ -215,6 +224,15 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/app-shell",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -224,191 +242,191 @@
     },
     {
       "source": "/book-speaking",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/dashboard",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/courses",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/tests",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/history",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/profile",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/settings",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/access-request",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/attempts/:id/exam",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/attempts/:id/result",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/attempts/:id/writing-task-1-feedback",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/attempts/:id/writing-task-2-feedback",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/mastery/tfng",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/mastery/tfng/design/:attemptId",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/mastery/tfng/practice/:attemptId",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/mastery/tfng/feedback/:passageAttemptId",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/mastery/tfng/performance/:attemptId",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/good-answers-videos",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/hooty",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/courses",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/sessions",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/registration-analytics",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/today-goals",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/visa-promotions",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/student-results",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/reading-mastery",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/tests",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/practice-tests/:path*",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/recently-asked-questions/:path*",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/tests/:id",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/submissions",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/access",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/students",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/admin/registered-students",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/messages",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/reviews",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/qa",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/tfng-support",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/courses",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/students",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/teacher/students/:studentId",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/verify-email",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/forgot-password",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/reset-password",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/demo-result",
-      "destination": "/index.html"
+      "destination": "/app-shell"
     }
   ]
 }

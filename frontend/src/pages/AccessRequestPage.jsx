@@ -13,27 +13,25 @@ export default function AccessRequestPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchRequestStatus = async () => {
-    try {
-      setLoading(true);
-      // Fetch user access requests from API
-      const { data } = await api.get('/access/request/status').catch(() => ({ data: null }));
-      if (data) {
-        setRequestStatus(data.status);
-        if (data.status === 'approved') {
-          updateProfileAccess(true);
-        }
-      }
-      setLoading(false);
-    } catch (err) {
-      console.warn('Access status check warning:', err);
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchRequestStatus();
-  }, []);
+    let cancelled = false;
+    const fetchRequestStatus = async () => {
+      try {
+        const { data } = await api.get('/access/request/status').catch(() => ({ data: null }));
+        if (cancelled) return;
+        if (data) {
+          setRequestStatus(data.status);
+          if (data.status === 'approved') updateProfileAccess(true);
+        }
+      } catch (err) {
+        if (!cancelled) console.warn('Access status check warning:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void fetchRequestStatus();
+    return () => { cancelled = true; };
+  }, [updateProfileAccess]);
 
   const handleRequestAccess = async () => {
     try {

@@ -13,7 +13,7 @@
   inset: 0 0 auto;
   height: min(46vw, 740px);
   pointer-events: none;
-  background: url('/image/pricing/faq-mountain-bg.png') top right / min(100%, 1600px) auto no-repeat;
+  background: url('/image/pricing/faq-mountain-bg.webp') top right / min(100%, 1600px) auto no-repeat;
   mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
 .pricing-page .pricing-faq-content { width: min(68%, 940px); }

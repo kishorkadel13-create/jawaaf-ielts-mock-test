@@ -8,7 +8,7 @@ import { getSupportNotificationSoundEnabled, playInstructorMessageNotificationOn
 import './HootyAssistant.css';
 
 const HootyPanel = lazy(() => import('./HootyPanel'));
-const MASCOT_URL = '/images/mascot/hooty-chatbot.png';
+const MASCOT_URL = '/images/mascot/hooty-chatbot-640.webp';
 const INTRO_COMPLETED_KEY = 'jawaaf_hooty_intro_completed';
 const INTRO_INVITATION = 'Need help? 👋';
 const INSTRUCTOR_REPLY = 'Your instructor has replied!';
@@ -224,10 +224,10 @@ export default function HootyAssistant() {
     });
     Promise.all([
       preload(MASCOT_URL),
-      ...ASSEMBLY_LAYER_PATHS.map(([, src]) => preload(src))
+      ...(__HOOTY_ASSEMBLY_AVAILABLE__ ? ASSEMBLY_LAYER_PATHS.map(([, src]) => preload(src)) : [])
     ]).then(results => {
       if (cancelled) return;
-      setAssemblyLayersReady(results.slice(1).every(Boolean));
+      setAssemblyLayersReady(__HOOTY_ASSEMBLY_AVAILABLE__ && results.slice(1).every(Boolean));
       setAnimation('assembling');
     });
     return () => { cancelled = true; };
@@ -376,6 +376,18 @@ export default function HootyAssistant() {
       setAnimation('idle');
     }, reducedMotion ? 0 : 260);
   }, [reducedMotion]);
+
+  useEffect(() => {
+    if (pathname !== '/pricing' || !panelVisible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      closePanel();
+      document.querySelector<HTMLButtonElement>('.hooty-mascot-button')?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pathname, panelVisible, closePanel]);
 
   const togglePanel = useCallback((conversationId: string | null = notificationConversationId) => {
     dismissBubble();

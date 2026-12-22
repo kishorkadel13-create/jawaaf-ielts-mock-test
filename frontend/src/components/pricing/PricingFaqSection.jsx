@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowRight } from 'lucide-react';
 import { Reveal } from '../homepage/ScrollReveal';
 import { bookingWhatsAppUrl, pricingFaqs } from './pricingData';
 import { track } from './pricingAnalytics';
+import { ContextText, publicRoutes } from '../PublicContextLinks';
 import './pricingFaqSection.css';
 
 const initialCount = 7;
@@ -20,8 +21,10 @@ function FaqRow({ entry: [question, answer], index }) {
     }}>
     <summary><span className="pricing-faq-triangle" aria-hidden="true"/><span>{question}</span></summary>
     <div className="pricing-faq-answer">
-      <p><AnswerText text={answer}/></p>
-      {index === 5 && <Link className="pricing-faq-link" to="/computer-based-ielts-mock-test">
+      <p>{index === 5 ? <ContextText links={[{ text: 'free computer-based IELTS mock test', to: publicRoutes.mock }]}>{answer}</ContextText> :
+        index === 2 ? <ContextText links={[{ text: 'prepare from home', to: publicRoutes.online }]}>{answer}</ContextText> :
+        index === 0 ? <ContextText links={[{ text: 'Putalisadak academy in Kathmandu', to: publicRoutes.kathmandu }]}>{answer}</ContextText> : <AnswerText text={answer}/>}</p>
+      {index === 5 && <Link className="pricing-faq-link" to="/demo-exam">
         Try a Free Mock Test <ArrowRight size={16} aria-hidden="true"/>
       </Link>}
       {index === 6 && <a className="pricing-faq-link" href={bookingWhatsAppUrl} target="_blank" rel="noopener noreferrer">

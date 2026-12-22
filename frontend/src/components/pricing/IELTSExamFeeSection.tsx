@@ -61,7 +61,7 @@ export function CertificateLightbox({ src, width, height }: { src: string; width
       onClose={() => { unlock(); trigger.current?.focus({ preventScroll: true }); }}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
       <button className="ef-lightbox-close" type="button" aria-label="Close certificate" onClick={() => dialog.current?.close()}><X size={24} aria-hidden="true"/></button>
-      <img src={src} alt="Jawaaf Consulting Academy IDP IELTS partnership certificate"/>
+      <img src={src} width={width} height={height} alt="Jawaaf Consulting Academy IDP IELTS partnership certificate"/>
     </dialog>
   </>;
 }
@@ -69,7 +69,7 @@ export function CertificateLightbox({ src, width, height }: { src: string; width
 export function IELTSPartnerPresentation({ logo, certificate, size }: { logo: string; certificate: string; size: { width: number; height: number } }) {
   return <Reveal className="ef-partner-reveal">
     <div className="ef-partner">
-      <div className="ef-partner-heading"><h3>Our Official IELTS Partner</h3><img src={logo} alt="IDP IELTS"/></div>
+      <div className="ef-partner-heading"><h3>Our Official IELTS Partner</h3><img src={logo} width="1610" height="290" alt="IDP IELTS"/></div>
       <CertificateLightbox src={certificate} {...size}/>
     </div>
   </Reveal>;

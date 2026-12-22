@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import { breadcrumb } from '../data/businessSeo.js';
+import SocialMetadata from '../components/SocialMetadata';
+import { HomepageFooter } from '../components/homepage/experience/ClosingSections';
+import '../components/homepage/homepage.css';
+import '../components/homepage/experience/experience.css';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import JawaafLogo from '../components/JawaafLogo';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
 import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import {
   Headphones, BookOpen, PenLine, Mic2, Video, MessageSquareText,
   CheckCircle, ChevronDown, ChevronUp, Star, Award, Clock, BarChart3,
-  Zap, Users, Globe, ShieldCheck, ArrowRight, Play, ArrowLeft, Sparkles
+  Zap, Users, Globe, ShieldCheck, ArrowRight, Play, Sparkles
 } from 'lucide-react';
 
 /* ─────────────────────────── DATA ─────────────────────────── */
@@ -178,13 +182,6 @@ const faqs = [
   },
 ];
 
-const stats = [
-  { value: '50,000+', label: 'Students Prepared', icon: <Users className="h-6 w-6" /> },
-  { value: '1,000+', label: 'Mock Tests Taken', icon: <BarChart3 className="h-6 w-6" /> },
-  { value: '98%', label: 'Success Rate', icon: <Award className="h-6 w-6" /> },
-  { value: '4.8/5', label: 'Student Rating', icon: <Star className="h-6 w-6" /> },
-];
-
 /* ─────────────────────────── COMPONENTS ─────────────────────────── */
 
 function FAQItem({ q, a }) {
@@ -216,7 +213,7 @@ export default function FeaturesPage() {
   return (
     <>
       <Helmet>
-        <title>Features — Jawaaf IELTS Lab | Online IELTS Prep in Nepal</title>
+        <title>IELTS Preparation Platform in Nepal | Jawaaf IELTS Features</title>
         <meta
           name="description"
           content="Explore Jawaaf IELTS Lab: computer-based IELTS mock tests, listening audio practice, academic reading, writing evaluation & recorded video classes."
@@ -227,12 +224,9 @@ export default function FeaturesPage() {
         />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://jawaafielts.com/features" />
-        <meta property="og:title" content="Features — Jawaaf IELTS Lab | Nepal's #1 IELTS Preparation Platform" />
-        <meta property="og:description" content="Full-length IELTS mock tests, listening practice with audio, writing evaluation by experts, speaking mock tests, Band 8+ video classes — everything for IELTS success in Nepal." />
-        <meta property="og:url" content="https://jawaafielts.com/features" />
-        <meta property="og:image" content="https://jawaafielts.com/images/cover.png" />
-        <meta property="og:type" content="website" />
+        <script type="application/ld+json">{JSON.stringify({ '@context': 'https://schema.org', ...breadcrumb('/features', 'Features') })}</script>
       </Helmet>
+      <SocialMetadata path={'/features'} title={'IELTS Preparation Platform in Nepal | Jawaaf IELTS Features'} description={'Explore computer-based IELTS practice, recorded courses, unlimited mock tests, writing feedback and one-to-one speaking practice with Jawaaf IELTS.'} />
 
       <div className="min-h-screen bg-[#F4F7FB]">
 
@@ -306,7 +300,7 @@ export default function FeaturesPage() {
 
                     {/* Mascot with subtle ambient lighting */}
                     <img
-                      src="/images/feedback/writing-feedback-overall-mascot-natural.png"
+                      src="/images/feedback/writing-feedback-overall-mascot-900.webp" width="900" height="814"
                       alt="Jawaaf IELTS Mascot"
                       className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
                       decoding="async"
@@ -554,7 +548,7 @@ export default function FeaturesPage() {
                 Unlimited Mock Tests, Recorded Video Classes &amp; Individual Feedback
               </h2>
               <p className="mt-2 text-sm text-slate-600 max-w-3xl leading-relaxed">
-                Prepare on our authentic Computer-Based IELTS (computer base mock test) simulator with unlimited mock tests, unlimited practice tests, recently asked exam questions, Band 8+ recorded video classes, and individual feedback on Speaking and Writing — online or at our IELTS classes in Putalisadak near New Plaza.
+                Prepare on our authentic <Link className="jca-context-link" to="/computer-based-ielts-mock-test">Computer-Based IELTS Mock Test</Link> simulator with unlimited mock tests, unlimited practice tests, recently asked exam questions, Band 8+ recorded video classes, and individual feedback on Speaking and Writing — online or at our IELTS classes in Putalisadak near New Plaza.
               </p>
             </div>
 
@@ -645,32 +639,7 @@ export default function FeaturesPage() {
         </section>
 
         {/* ── FOOTER ── */}
-        <footer className="bg-[#05162E] py-10">
-          <div className="max-w-6xl mx-auto px-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div>
-                <p className="text-white font-bold text-base">Jawaaf Consulting Academy</p>
-                <p className="text-blue-300 text-sm mt-0.5">New Plaza, Putalisadak, Kathmandu, Nepal | 01-4547115</p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-5 text-sm text-blue-300">
-                <Link to="/" className="hover:text-white transition-colors">Home</Link>
-                <Link to="/features" className="hover:text-white transition-colors">Features</Link>
-                <Link to="/pricing" className="hover:text-white transition-colors">Pricing</Link>
-                <Link to="/tests" className="hover:text-white transition-colors">Mock Tests</Link>
-                <Link to="/courses" className="hover:text-white transition-colors">Video Classes</Link>
-                <Link to="/register" className="hover:text-white transition-colors">Register Free</Link>
-              </div>
-            </div>
-            <div className="mt-6 pt-6 border-t border-white/10 text-center">
-              <p className="text-blue-400/70 text-xs leading-relaxed">
-                Jawaaf IELTS Lab — Nepal's leading online IELTS preparation platform for Listening, Reading, Writing &amp;
-                Speaking | IELTS mock test in Nepal | Best IELTS coaching online Nepal | Computer based IELTS mock test
-                Nepal | Serving students in Kathmandu, Butwal, Pokhara, Chitwan, Dharan and across Nepal.
-              </p>
-              <p className="text-blue-400/50 text-xs mt-2">© {new Date().getFullYear()} Jawaaf Consulting Academy. All rights reserved.</p>
-            </div>
-          </div>
-        </footer>
+        <HomepageFooter/>
         <PublicMobileBottomNav />
       </div>
     </>

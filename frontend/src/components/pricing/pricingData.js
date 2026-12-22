@@ -1,3 +1,5 @@
+import { organizationId, breadcrumb } from '../../data/businessSeo.js';
+
 // Package content restored from the pricing page in Git HEAD.
 export const plans = [
   {
@@ -219,15 +221,40 @@ export const formatPrice = value => 'NPR ' + value.toLocaleString('en-US');
 export const pricingSeo = {
   title: 'IELTS Course Fee in Nepal | Online & Physical Classes – Jawaaf',
   canonical: 'https://jawaafielts.com/pricing',
-  description: 'Compare 90-day IELTS courses in Nepal. Online Pro costs NPR 6,500. Premium includes classes in Putalisadak, Kathmandu, for NPR 10,000.',
+  description: 'Compare IELTS course fees in Nepal. Study online for NPR 6,500 or join physical classes in Kathmandu for NPR 10,000 with 90 days of preparation.',
 };
+export const generalTrainingPackage = {
+  name: 'General Training IELTS Preparation',
+  price: 10000,
+  description: 'In-person General Training preparation with unlimited classes and practice tests, speaking practice, personal writing feedback and guidance until exam day.',
+};
+
 export function pricingSchema() {
-  const org = 'https://jawaafielts.com/#organization';
+  const packages = [
+    ...plans.filter(plan => plan.key !== 'demo').map(plan => ({
+      ...plan,
+      name: plan.key === 'standard' ? 'Online IELTS Preparation – Online Pro' : 'Premium IELTS Mentorship',
+      mode: plan.key === 'standard' ? 'Online' : 'Blended',
+      physical: plan.key !== 'standard',
+    })),
+    { ...generalTrainingPackage, key: 'general-training', mode: 'Onsite', physical: true },
+  ];
   return { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'EducationalOrganization', '@id': org, name: 'Jawaaf Consulting Academy', url: 'https://jawaafielts.com/', telephone: '+977-1-4547115', address: { '@type': 'PostalAddress', streetAddress: 'New Plaza, Putalisadak', addressLocality: 'Kathmandu', addressCountry: 'NP' } },
-    { '@type': 'WebPage', '@id': pricingSeo.canonical + '#page', url: pricingSeo.canonical, name: pricingSeo.title, description: pricingSeo.description },
-    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: 'https://jawaafielts.com/' }, { '@type': 'ListItem', position: 2, name: 'Pricing', item: pricingSeo.canonical }] },
-    ...plans.slice(1).map(p => ({ '@type': 'Course', '@id': pricingSeo.canonical + '#' + p.key, name: p.name, description: p.description, provider: { '@id': org }, offers: { '@type': 'Offer', price: p.price, priceCurrency: 'NPR', url: pricingSeo.canonical + '#' + p.key }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: p.key === 'standard' ? 'Online' : ['Online', 'Onsite'], courseWorkload: 'P90D' } })),
-    { '@type': 'FAQPage', mainEntity: pricingFaqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    { '@type': 'WebPage', '@id': pricingSeo.canonical + '#page', url: pricingSeo.canonical,
+      name: pricingSeo.title, description: pricingSeo.description, publisher: { '@id': organizationId } },
+    breadcrumb('/pricing', 'Pricing'),
+    ...packages.map(plan => {
+      const url = pricingSeo.canonical + '#' + plan.key;
+      return { '@type': 'Course', '@id': url, name: plan.name,
+        description: plan.description + (plan.days ? ' ' + plan.days + ' days of access.' : ''),
+        url, provider: { '@id': organizationId },
+        offers: { '@type': 'Offer', url, price: plan.price, priceCurrency: 'NPR' },
+        hasCourseInstance: { '@type': 'CourseInstance', courseMode: plan.mode,
+          ...(plan.physical ? { location: { '@id': organizationId } } : {}) },
+      };
+    }),
+    { '@type': 'FAQPage', mainEntity: pricingFaqs.map(([q, a]) => ({
+      '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a },
+    })) },
   ] };
 }

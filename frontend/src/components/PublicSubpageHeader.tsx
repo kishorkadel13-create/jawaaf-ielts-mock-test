@@ -5,7 +5,7 @@ import JawaafLogo from './JawaafLogo';
 
 const navLinks = [
   { label: 'Features', to: '/features', match: ['/features'] },
-  { label: 'Mock Tests', to: '/tests', match: ['/tests', '/mock-tests'] },
+  { label: 'Mock Tests', to: '/computer-based-ielts-mock-test', match: ['/computer-based-ielts-mock-test'] },
   { label: 'Pricing', to: '/pricing', match: ['/pricing'] },
   { label: 'About Us', to: '/about-us', match: ['/about-us', '/about'] },
   { label: 'Contact', to: '/contact', match: ['/contact', '/contact-us'] },

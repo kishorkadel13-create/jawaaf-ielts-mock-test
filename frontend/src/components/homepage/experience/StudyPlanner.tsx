@@ -63,7 +63,7 @@ export function StudyPlanner() {
         <p className="jca-section-kicker">Your IELTS journey</p>
         <h2 id="jca-planner-title">Where Are You Now?<br/>Where Do You Want to Be?</h2>
         <p>Discover a personalised IELTS study plan based on your current English level, target band score and available preparation time.</p>
-        <div className="jca-planner-mascot" data-generating={generating}><img src="/images/mascot/hooty-chatbot.png" alt="" width="76" height="76"/><span>Hooty’s study planner<br/><small>No account needed</small></span></div>
+        <div className="jca-planner-mascot" data-generating={generating}><img src="/images/mascot/hooty-chatbot-640.webp" alt="" width="76" height="76"/><span>Hooty’s study planner<br/><small>No account needed</small></span></div>
       </div>
       <div className="jca-planner-panel" data-generating={generating} style={generating ? { minHeight: panelHeight || undefined } : undefined}>
         <span className="jca-visually-hidden" aria-live="polite" aria-atomic="true">{status}</span>

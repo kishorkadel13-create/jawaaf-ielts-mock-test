@@ -1,0 +1,936 @@
+{
+  "config": {
+    "mode": "mobile",
+    "repeats": 1,
+    "viewport": "390x844",
+    "cpuRate": 4,
+    "latencyMs": 150,
+    "downloadBytesPerSecond": 200000,
+    "observationAfterLoadMs": 3500,
+    "host": "local Vite production preview"
+  },
+  "results": [
+    {
+      "path": "/",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 11013,
+        "js": 468593,
+        "css": 65953,
+        "video": 0,
+        "font": 68676,
+        "image": 153639,
+        "other": 5389
+      },
+      "requests": 34,
+      "fcp": 2224,
+      "lcp": {
+        "time": 5088,
+        "element": "DIV",
+        "id": "",
+        "url": "http://127.0.0.1:54020/images/home/Jawaaf-IELTS-Hero-poster.webp"
+      },
+      "cls": 0.00451128760037758,
+      "longTaskMs": 103,
+      "tbtDiagnosticMs": 53,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/LandingPage-DvHocufD.css",
+        "http://127.0.0.1:54020/assets/answerComparison-BJt3mJ9y.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/home/Jawaaf-IELTS-Hero-poster.webp",
+          "bytes": 125786
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 24934
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 3900,
+        "css": 1800,
+        "video": 0,
+        "font": 900,
+        "image": 644865,
+        "other": 1661
+      },
+      "requests": 41,
+      "fcp": 584,
+      "lcp": {
+        "time": 1108,
+        "element": "DIV",
+        "id": "",
+        "url": "http://127.0.0.1:54020/images/home/Jawaaf-IELTS-Hero-poster.webp"
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/LandingPage-DvHocufD.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/answerComparison-BJt3mJ9y.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 308218
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/study_plan/hooty-04-ready.png",
+          "bytes": 305084
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 13141,
+        "js": 459862,
+        "css": 68258,
+        "video": 0,
+        "font": 24736,
+        "image": 1650697,
+        "other": 4028
+      },
+      "requests": 40,
+      "fcp": 2076,
+      "lcp": {
+        "time": 7000,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54020/image/pricing/previews/hero-classroom.webp"
+      },
+      "cls": 0.0026015458992378416,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/PricingPage-kYzZp_wb.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/image/pricing/faq-mountain-bg.png",
+          "bytes": 873389
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/pricing/idp-certificate.png",
+          "bytes": 288783
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/image/pricing/previews/hero-classroom.webp",
+          "bytes": 131100
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/image/pricing/previews/writing-review.webp",
+          "bytes": 112862
+        },
+        {
+          "url": "http://127.0.0.1:54020/image/pricing/reading-mock-test-optimized-800.webp",
+          "bytes": 51330
+        },
+        {
+          "url": "http://127.0.0.1:54020/image/pricing/recorded-class-optimized-800.webp",
+          "bytes": 51306
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 3900,
+        "css": 1500,
+        "video": 0,
+        "font": 300,
+        "image": 393781,
+        "other": 300
+      },
+      "requests": 46,
+      "fcp": 576,
+      "lcp": {
+        "time": 1092,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54020/image/pricing/previews/hero-classroom.webp"
+      },
+      "cls": 0,
+      "longTaskMs": 57,
+      "tbtDiagnosticMs": 7,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/PricingPage-kYzZp_wb.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 359218
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/graduation-cap.png",
+          "bytes": 3979
+        }
+      ]
+    },
+    {
+      "path": "/computer-based-ielts-mock-test",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 19801,
+        "js": 501407,
+        "css": 64632,
+        "video": 0,
+        "font": 24736,
+        "image": 1831166,
+        "other": 4028
+      },
+      "requests": 37,
+      "fcp": 3008,
+      "lcp": {
+        "time": 4376,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.07612513124260917,
+      "longTaskMs": 67,
+      "tbtDiagnosticMs": 17,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/ComputerBasedMockPage-HI7bMOaw.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 1799903
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 24934
+        }
+      ]
+    },
+    {
+      "path": "/computer-based-ielts-mock-test",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 5400,
+        "css": 1500,
+        "video": 0,
+        "font": 300,
+        "image": 28453,
+        "other": 300
+      },
+      "requests": 39,
+      "fcp": 564,
+      "lcp": {
+        "time": 1944,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.07223940776435667,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54020/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54020/assets/ComputerBasedMockPage-HI7bMOaw.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/graduation-cap.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "path": "/features",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 15126,
+        "js": 458543,
+        "css": 56536,
+        "video": 0,
+        "font": 24736,
+        "image": 3474667,
+        "other": 4028
+      },
+      "requests": 30,
+      "fcp": 2176,
+      "lcp": {
+        "time": 19300,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54020/images/feedback/writing-feedback-overall-mascot-natural.png"
+      },
+      "cls": 0.015556877819722356,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 1799903
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/feedback/writing-feedback-overall-mascot-natural.png",
+          "bytes": 1643501
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        }
+      ]
+    },
+    {
+      "path": "/features",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 3600,
+        "css": 900,
+        "video": 0,
+        "font": 300,
+        "image": 28753,
+        "other": 300
+      },
+      "requests": 32,
+      "fcp": 556,
+      "lcp": {
+        "time": 956,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54020/images/feedback/writing-feedback-overall-mascot-natural.png"
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/graduation-cap.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "path": "/ielts-classes-in-kathmandu",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 9076,
+        "js": 472788,
+        "css": 56536,
+        "video": 0,
+        "font": 24736,
+        "image": 31263,
+        "other": 4028
+      },
+      "requests": 29,
+      "fcp": 1928,
+      "lcp": {
+        "time": 4144,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.021591323368574552,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 24934
+        },
+        {
+          "url": "http://127.0.0.1:54020/fonts/manrope-latin-variable.woff2",
+          "bytes": 24736
+        }
+      ]
+    },
+    {
+      "path": "/ielts-classes-in-kathmandu",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 3900,
+        "css": 900,
+        "video": 0,
+        "font": 300,
+        "image": 1213871,
+        "other": 300
+      },
+      "requests": 33,
+      "fcp": 552,
+      "lcp": {
+        "time": 924,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 1185718
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/graduation-cap.png",
+          "bytes": 3979
+        }
+      ]
+    },
+    {
+      "path": "/best-online-ielts-classes-nepal",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 9018,
+        "js": 472788,
+        "css": 56536,
+        "video": 0,
+        "font": 24736,
+        "image": 31221,
+        "other": 4028
+      },
+      "requests": 29,
+      "fcp": 1916,
+      "lcp": {
+        "time": 4168,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.07146258658403208,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 24934
+        },
+        {
+          "url": "http://127.0.0.1:54020/fonts/manrope-latin-variable.woff2",
+          "bytes": 24736
+        }
+      ]
+    },
+    {
+      "path": "/best-online-ielts-classes-nepal",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 3900,
+        "css": 900,
+        "video": 0,
+        "font": 300,
+        "image": 1213871,
+        "other": 300
+      },
+      "requests": 33,
+      "fcp": 548,
+      "lcp": {
+        "time": 944,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "http://127.0.0.1:54020/assets/experience-B5te0zv2.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty-chatbot.png",
+          "bytes": 1185718
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/body.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/head.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/left-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/right-wing.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/feet.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/glasses.png",
+          "bytes": 3979
+        },
+        {
+          "url": "http://127.0.0.1:54020/images/mascot/hooty/graduation-cap.png",
+          "bytes": 3979
+        }
+      ]
+    },
+    {
+      "path": "/demo-exam",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 1154,
+        "js": 494150,
+        "css": 48949,
+        "video": 0,
+        "font": 0,
+        "image": 3410,
+        "other": 138322
+      },
+      "requests": 22,
+      "fcp": 2876,
+      "lcp": {
+        "time": 5564,
+        "element": "SPAN",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 148508
+        },
+        {
+          "url": "http://127.0.0.1:54020/api/tests/public/demo",
+          "bytes": 134294
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 126086
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-CRgxx_9W.js",
+          "bytes": 51036
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+          "bytes": 44938
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 40788
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/ExamInterface.tsx-ntOXNL7y.js",
+          "bytes": 28696
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 28388
+        }
+      ]
+    },
+    {
+      "path": "/demo-exam",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 4200,
+        "css": 600,
+        "video": 0,
+        "font": 0,
+        "image": 300,
+        "other": 134594
+      },
+      "requests": 24,
+      "fcp": 568,
+      "lcp": {
+        "time": 2320,
+        "element": "SPAN",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+        "http://127.0.0.1:54020/assets/index-BnrkzH5I.css",
+        "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;850&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=League+Spartan:wght@700&family=Lora:ital,wght@0,500;0,600;1,500&display=swap"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54020/api/tests/public/demo",
+          "bytes": 134294
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/index-BvUIqVr4.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-BNv3lrIs.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-B6a9fczG.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-DZBhNMWH.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D9bUUvN6.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/chunk-D0u_5DHe.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54020/assets/vendor-DVB7LGv8.css",
+          "bytes": 300
+        }
+      ]
+    }
+  ]
+}

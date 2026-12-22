@@ -1,11 +1,13 @@
+import { generalTrainingPackage } from './pricingData.js';
 import { ArrowUpRight, BookOpen, CalendarCheck, ClipboardCheck, FilePenLine, GraduationCap, MessagesSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Reveal } from '../homepage/ScrollReveal';
 import './generalTrainingSection.css';
+import { ContextText, publicRoutes } from '../PublicContextLinks';
 
 const features = [
   { icon: GraduationCap, title: 'Unlimited classes', description: 'Attend as many in-person General IELTS classes as you need.' },
-  { icon: ClipboardCheck, title: 'Unlimited mock & practice tests', description: 'Practise individual skills and take full-length mock tests without limits.' },
+  { icon: ClipboardCheck, title: 'Unlimited mock & practice tests', description: 'Practise individual skills and take full-length computer-based IELTS mock tests without limits.' },
   { icon: BookOpen, title: 'General Reading & Writing', description: 'Work on everyday texts, letters and essays for General Training.' },
   { icon: MessagesSquare, title: 'One-to-one speaking practice', description: 'Practise speaking with an instructor and get feedback on your fluency.' },
   { icon: FilePenLine, title: 'Personal writing feedback', description: 'Get detailed corrections on your letters and essays from your instructor.' },
@@ -28,7 +30,7 @@ export default function GeneralTrainingSection() {
             <img src="/image/pricing/general-ielts-ticket.png" alt="" aria-hidden="true" width="2041" height="771" loading="lazy" decoding="async"/>
             <div className="gt-ticket-content">
               <p className="gt-ticket-label">General Training <span aria-hidden="true">/</span> Course Fee</p>
-              <p className="gt-price">NPR 10,000</p>
+              <p className="gt-price">NPR {generalTrainingPackage.price.toLocaleString('en-US')}</p>
               <Link className="gt-enquire" to="/contact">Enquire about classes <ArrowUpRight size={17} aria-hidden="true"/></Link>
             </div>
           </div>
@@ -39,7 +41,7 @@ export default function GeneralTrainingSection() {
           <article>
             <Icon className="gt-icon" strokeWidth={1.6} aria-hidden="true"/>
             <h3>{title}</h3>
-            <p>{description}</p>
+            <p>{index === 1 ? <ContextText links={[{ text: 'computer-based IELTS mock tests', to: publicRoutes.mock }]}>{description}</ContextText> : description}</p>
           </article>
         </Reveal>)}
       </div>

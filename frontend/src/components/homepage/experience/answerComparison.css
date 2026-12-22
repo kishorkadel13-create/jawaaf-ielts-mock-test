@@ -615,3 +615,5 @@
 }
 .jca-comparison .jca-reading-video-link:hover { color: #b53e35; }
 .jca-comparison .jca-reading-video-link:focus-visible { outline: 2px solid #193966; outline-offset: 3px; }
+
+.jca-comparison-practice-link { margin: 12px 0; color: var(--jca-primary); font-size: 14px; font-weight: 700; }
