@@ -56,15 +56,15 @@ const findRoot = (surface: HTMLElement|null, id: string) =>
 const getPanel = (el: HTMLElement) => el.closest<HTMLElement>('[data-demo-panel]');
 const uid = () => Math.random().toString(36).slice(2);
 
-export function ExamDemonstration({ feature='highlight', module='reading', hero=false, activation=0 }: { feature?: Feature; module?: DemoModule; hero?: boolean; activation?: number }) {
+export function ExamDemonstration({ feature='highlight', module='reading', hero=false, activation=0, experience=false }: { feature?: Feature; module?: DemoModule; hero?: boolean; activation?: number; experience?: boolean }) {
   const [factory,setFactory] = useState<typeof import('./demoData') | null>(null);
   useEffect(()=>{let live=true; import('./demoData').then(m=>{if(live)setFactory(m);}); return()=>{live=false;};},[]);
   const id=useId().replace(/[^a-zA-Z0-9_-]/g,'');
   if(!factory)return <div className="demo-placeholder" aria-label="Loading interface demonstration"/>;
-  return <DemoFrame key={module} parts={factory.makeDemoParts(module,'demo-'+id)} prefix={'demo-'+id} module={module} feature={feature} hero={hero} activation={activation}/>;
+  return <DemoFrame key={module} parts={factory.makeDemoParts(module,'demo-'+id)} prefix={'demo-'+id} module={module} feature={feature} hero={hero} activation={activation} experience={experience}/>;
 }
 
-function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}: {parts:DemoPart[];prefix:string;module:DemoModule;feature:Feature;hero:boolean;activation:number}) {
+function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation,experience}: {parts:DemoPart[];prefix:string;module:DemoModule;feature:Feature;hero:boolean;activation:number;experience:boolean}) {
   // The data and passage markup stay stable across selection and note edits.
   const parts=useMemo(()=>incomingParts,[module,prefix]); // eslint-disable-line react-hooks/exhaustive-deps
   const audio=module==='listening';
@@ -78,7 +78,8 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
   const [activeNote,setActiveNote]=useState<string|null>(null);
   const [pending,setPending]=useState<MatchingHeadingDragPayload|null>(null);
   const [split,setSplit]=useState(50), [width,setWidth]=useState(0);
-  const [playing,setPlaying]=useState(true), [run,setRun]=useState(0);
+  const [mobilePanel,setMobilePanel]=useState<'passage'|'questions'>('passage');
+  const [playing,setPlaying]=useState(!experience), [run,setRun]=useState(0);
   const [full,setFull]=useState(false);
   const manualAnswers=useRef(new Set<string>()), automated=useRef(false);
   const [visible,setVisible]=useState(false), [pageVisible,setPageVisible]=useState(true);
@@ -269,6 +270,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
     if(control){automated.current=true;control.click();automated.current=false;const r=control.getBoundingClientRect(),b=frame.getBoundingClientRect(),f=currentScale();setCursor({x:(r.left-b.left)/f,y:(r.top-b.top)/f});}
   };
   useEffect(()=>{
+    if(experience)return;
     const scene=hero?heroSteps:full
       ? (audio ? [
         ...listeningScenes.type,...listeningScenes.single,{n:15,op:'answer',value:'A'} as Step,
@@ -283,7 +285,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[feature,hero,audio,activation]);
   useEffect(()=>{
-    if(!playing||!visible||!pageVisible||expanded||!width||reduced.current)return;
+    if(experience||!playing||!visible||!pageVisible||expanded||!width||reduced.current)return;
     const scene=hero?heroSteps:full
       ? (audio ? [
         ...listeningScenes.type,...listeningScenes.single,{n:15,op:'answer',value:'A'} as Step,
@@ -348,7 +350,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[playing,visible,pageVisible,expanded,run,feature,hero,audio,full,activation,Boolean(width)]);
   useEffect(()=>{
-    if(!audio||!visible||!pageVisible||expanded)return;
+    if(experience||!audio||!visible||!pageVisible||expanded)return;
     const t=window.setInterval(()=>setAudioTime(v=>Math.min(1800,v+1)),1000);
     return()=>clearInterval(t);
   },[audio,visible,pageVisible,expanded]);
@@ -403,7 +405,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
     </section>;
   };
   const frame=(modal:boolean)=><div className={'exam-surface'+(modal&&mobileModal?' is-mobile-expanded':'')} ref={surface}
-    style={{width:modal&&mobileModal?mobileWidth:1280,height:modal&&mobileModal?mobileHeight:800,transform:'scale('+(modal?(mobileModal?1:modalScale):scale)+')',transformOrigin:'top left'}}
+    style={experience?{width:'100%',height:'100%'}:{width:modal&&mobileModal?mobileWidth:1280,height:modal&&mobileModal?mobileHeight:800,transform:'scale('+(modal?(mobileModal?1:modalScale):scale)+')',transformOrigin:'top left'}}
     onPointerDown={e=>{stop();if(!(e.target as Element).closest('[data-demo-toolbar]'))setMenu(null);}}
     onKeyDown={()=>stop()} onWheel={()=>stop()} onMouseUp={captureSelection} onKeyUp={captureSelection}>
     <div className="flex h-full min-h-0 flex-row bg-white text-[#111827]">
@@ -414,8 +416,8 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
             <span className="text-sm font-semibold text-slate-700">IELTS {audio?'Listening':'Reading'}</span></div>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-600"><Wifi className="h-5 w-5"/> Connected</span>
-            {audio&&<span className="flex items-center gap-1 text-xs text-emerald-700"><Volume2 className="h-4 w-4"/> {audioTime>=1800?'Audio Completed':'Audio is Playing'}</span>}
-            <span className="rounded-md border border-slate-300 px-3 py-1 font-mono text-sm font-bold">{audio?String(Math.floor((1800-audioTime)/60)).padStart(2,'0')+':'+String((1800-audioTime)%60).padStart(2,'0'):'60:00'}</span>
+            {audio&&!experience&&<span className="flex items-center gap-1 text-xs text-emerald-700"><Volume2 className="h-4 w-4"/> {audioTime>=1800?'Audio Completed':'Audio is Playing'}</span>}
+            <span className="rounded-md border border-slate-300 px-3 py-1 font-mono text-sm font-bold">{audio&&experience?'30:00':audio?String(Math.floor((1800-audioTime)/60)).padStart(2,'0')+':'+String((1800-audioTime)%60).padStart(2,'0'):'60:00'}</span>
             <button aria-label="Toggle private notes" onClick={()=>setNotes(v=>!v)} className="flex h-9 w-9 items-center justify-center rounded text-slate-600 hover:bg-slate-100"><StickyNote className="h-5 w-5"/></button>
             <div className="relative"><button aria-label="Examination menu" onClick={()=>setOptions(v=>!v)}><Menu className="h-5 w-5"/></button>
               {options&&<div className="absolute right-0 top-9 z-50 w-44 border bg-white p-3 shadow"><p className="text-xs text-slate-600">Use the part and question controls to navigate. Your answers stay in this preview.</p></div>}</div>
@@ -425,6 +427,10 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
           <h2 className="text-base font-bold text-black">Part {part+1}</h2>
           <p className="text-[15px] leading-5 text-black">{audio?'Listen and answer':'Read the text and answer'} questions {parts[part].questions[0].question_number}–{parts[part].questions.at(-1)?.question_number}.</p>
         </section>
+        {experience&&audio&&<p className="shrink-0 bg-slate-50 px-4 py-2 text-sm text-slate-600">Question preview · Audio is unavailable for this sample.</p>}
+        {experience&&mobileModal&&!audio&&<div className="flex shrink-0 border-b border-slate-200" role="group" aria-label="Preview panels">
+          {(['passage','questions'] as const).map(p=><button key={p} type="button" aria-pressed={mobilePanel===p} onClick={()=>setMobilePanel(p)} className={'flex-1 px-3 py-3 text-sm font-semibold '+(mobilePanel===p?'bg-[#e5eef9] text-[#193966]':'bg-white text-slate-600')}>{p==='passage'?'Passage':'Questions'}</button>)}
+        </div>}
         {audio?<div className="flex min-h-0 flex-1">
           <div data-demo-panel className="min-h-0 min-w-0 flex-1 overflow-y-auto px-7 py-5">
             <h3 className="mb-5 border-b border-slate-200 pb-3 text-xl font-bold text-black">{parts[part].title}</h3>
@@ -434,8 +440,8 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
             <button aria-label="Previous question" onClick={()=>navigate(-1)} className="bg-[#4b4b4b] p-3 text-white"><ArrowLeft/></button>
             <button aria-label="Next question" onClick={()=>navigate(1)} className="bg-black p-3 text-white"><ArrowRight/></button>
           </nav>
-        </div>:<div className="grid min-h-0 flex-1 overflow-hidden" style={modal&&mobileModal?{gridTemplateRows:'minmax(0,'+split+'fr) 12px minmax(0,'+(100-split)+'fr)'}:{gridTemplateColumns:'minmax(0,'+split+'fr) 12px minmax(0,'+(100-split)+'fr)'}}>
-          <article className="min-h-0 min-w-0 overflow-hidden border-r border-slate-200">
+        </div>:<div className="grid min-h-0 flex-1 overflow-hidden" style={experience&&mobileModal?{gridTemplateColumns:'minmax(0,1fr)',gridTemplateRows:'minmax(0,1fr)'}:modal&&mobileModal?{gridTemplateRows:'minmax(0,'+split+'fr) 12px minmax(0,'+(100-split)+'fr)'}:{gridTemplateColumns:'minmax(0,'+split+'fr) 12px minmax(0,'+(100-split)+'fr)'}}>
+          <article className={"min-h-0 min-w-0 overflow-hidden border-r border-slate-200"+(experience&&mobileModal&&mobilePanel!=='passage'?' hidden':'')}>
             <div ref={passagePanel} data-demo-panel data-demo-passage-panel className="h-full overflow-y-auto px-7 py-6">
               <h3 className="mb-5 border-b border-slate-200 pb-3 text-xl font-bold text-black">{parts[part].title}</h3>
               <ReadingPassageText passage={(parts[part].passage||[]).map((p,i)=>'<p><strong>('+String.fromCharCode(65+i)+')</strong> '+p+'</p>').join('')}
@@ -444,13 +450,13 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
                 onZoneDrop={dropHeading} onHeadingDragStart={()=>setPending(null)}/>
             </div>
           </article>
-          <button aria-label="Resize passage and question panels" className={'relative flex cursor-col-resize touch-none items-center justify-center bg-[#eee] '+(modal&&mobileModal?'h-3 w-full cursor-row-resize':'h-full w-3')}
+          {!(experience&&mobileModal)&&<button aria-label="Resize passage and question panels" className={'relative flex cursor-col-resize touch-none items-center justify-center bg-[#eee] '+(modal&&mobileModal?'h-3 w-full cursor-row-resize':'h-full w-3')}
             onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
             onPointerMove={e=>{if(e.buttons===1){const r=e.currentTarget.parentElement!.getBoundingClientRect();setSplit(Math.max(30,Math.min(70,modal&&mobileModal?(e.clientY-r.top)/r.height*100:(e.clientX-r.left)/r.width*100)));}}}
             onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setSplit(s=>Math.max(30,Math.min(70,s+(e.key==='ArrowLeft'?-2:2))));}}}>
             <span className={modal&&mobileModal?"h-2 w-10 rounded-full bg-slate-400":"h-10 w-2 rounded-full bg-slate-400"}/>
-          </button>
-          <section className="flex min-h-0 min-w-0 flex-col">
+          </button>}
+          <section className={"min-h-0 min-w-0 flex-col "+(experience&&mobileModal&&mobilePanel!=='questions'?'hidden':'flex')}>
             <div data-demo-panel className="min-h-0 flex-1 overflow-y-auto px-7 py-6">{parts[part].groups.map(renderGroup)}</div>
             <div className="flex h-12 shrink-0 items-center justify-end gap-2 border-t border-slate-100 px-3">
               <button aria-label="Previous question" onClick={()=>navigate(-1)} className="bg-[#4b4b4b] p-2 text-white"><ArrowLeft/></button>
@@ -494,6 +500,7 @@ function DemoFrame({parts: incomingParts,prefix,module,feature,hero,activation}:
   },[expanded]);
   const rememberScroll=()=>{savedScroll.current=Array.from(surface.current?.querySelectorAll<HTMLElement>('[data-demo-panel]')||[]).map(p=>p.scrollTop);};
   const open=()=>{track('mock_preview_expand',{module_name:module,cta_location:hero?'hero':'interface'});stop();setMenu(null);rememberScroll();setExpanded(true);dialog.current?.showModal();};
+  if(experience) return <div ref={outer} className="features-exam-surface">{frame(false)}</div>;
   return <div className="demo-preview">
     <div ref={outer} className="demo-viewport" style={{height:800*scale}}>{width>0&&!expanded&&frame(false)}</div>
     <div className="demo-tools">

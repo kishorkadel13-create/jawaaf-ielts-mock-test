@@ -1,3 +1,4 @@
+import FeaturesExamExperience from '../components/features/FeaturesExamExperience';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -405,6 +406,8 @@ export default function FeaturesPage() {
             </div>
           </div>
         </section>
+
+        <FeaturesExamExperience />
 
         {/* ── FEATURES GRID ── */}
         <section className="max-w-6xl mx-auto px-6 py-16 md:py-20" aria-label="IELTS Preparation Features">

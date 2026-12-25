@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import type { DemoFeature } from './ExamDemonstration';
 import type { DemoModule } from './demoData';
 
-type Props = { feature?: DemoFeature; module?: DemoModule; hero?: boolean; activation?: number };
+type Props = { feature?: DemoFeature; module?: DemoModule; hero?: boolean; activation?: number; experience?: boolean };
 
 // Keep examination renderers out of the landing page's initial JavaScript.
 export function DemoPreview(props: Props) {
