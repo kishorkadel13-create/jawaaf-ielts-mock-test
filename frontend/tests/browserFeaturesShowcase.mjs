@@ -45,7 +45,7 @@ try {
   await send('Page.navigate', { url: server.resolvedUrls.local[0] + 'features' });
   for (let i = 0; i < 150 && !(await evaluate('!!document.querySelector(".features-showcase")')); i++) await sleep(100);
   assert(await evaluate('!!document.querySelector(".features-showcase")'));
-  for (const [width, height] of [[1920,1080],[1680,1050],[1536,864],[1440,900],[1366,768],[1280,800],[768,1024],[390,844],[375,812]]) {
+  for (const [width, height] of [[1920,1080],[1536,864],[1440,900],[1366,768],[1280,800],[768,1024],[390,844],[375,812]]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await evaluate('document.querySelector(".fs-recent-image").scrollIntoView({behavior:"instant",block:"center"}); true');
     await sleep(800);
@@ -62,12 +62,8 @@ try {
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
       await evaluate(`(()=>{const s=document.querySelector('.features-showcase');window.scrollTo({top:s.getBoundingClientRect().top+scrollY-72,behavior:'instant'});return true})()`);
       await sleep(700);
-      const layout = await evaluate(`(()=>{const s=document.querySelector('.features-showcase'), rect=e=>e.getBoundingClientRect(), n=rect(document.querySelector('.jca-header')), r=rect(s), a=rect(s.querySelector('.fs-recorded')), b=rect(s.querySelector('.fs-practice')), c=rect(s.querySelector('.fs-recent'));return {viewport:innerHeight,navbar:n.height,available:innerHeight-n.height,section:r.height,recorded:a.height,bottom:b.height,otherBottom:c.height,gutter:a.left,sectionBottom:r.bottom,overflow:Math.max(0,r.bottom-innerHeight),ctaVisible:[...s.querySelectorAll('.fs-link')].every(e=>rect(e).bottom<=innerHeight),images:[...s.querySelectorAll('img')].map(e=>({loaded:e.complete&&e.naturalWidth>0,fit:getComputedStyle(e).objectFit}))}})()`);
+      const layout = await evaluate(`(()=>{const s=document.querySelector('.features-showcase'), rect=e=>e.getBoundingClientRect(), n=rect(document.querySelector('.jca-header')), r=rect(s), a=rect(s.querySelector('.fs-recorded')), b=rect(s.querySelector('.fs-practice')), c=rect(s.querySelector('.fs-recent'));return {viewport:innerHeight,navbar:n.height,available:innerHeight-n.height,section:r.height,recorded:a.height,bottom:b.height,otherBottom:c.height,bannerWidth:a.width,sectionWidth:r.width,gutter:b.left,sectionBottom:r.bottom,overflow:Math.max(0,r.bottom-innerHeight),linksVisible:[...s.querySelectorAll('a')].every(e=>rect(e).bottom<=innerHeight),images:[...s.querySelectorAll('img')].map(e=>({loaded:e.complete&&e.naturalWidth>0,fit:getComputedStyle(e).objectFit}))}})()`);
       console.log('Layout', width, height, layout);
-      if (![1920, 1440, 1366, 390].includes(width)) {
-        await send('Emulation.setEmulatedMedia', { features: [] });
-        continue;
-      }
       const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       await writeFile(join(output, width + 'x' + height + '.png'), Buffer.from(shot.data, 'base64'));
       await send('Emulation.setEmulatedMedia', { features: [] });

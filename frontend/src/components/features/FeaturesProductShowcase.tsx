@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, ChevronRight, Headphones, Mic2, PenLine } from 'lucide-react';
+import { BookOpen, ChevronRight, Headphones, Mic2, PenLine } from 'lucide-react';
 import './featuresProductShowcase.css';
 
 const modules = [
@@ -68,39 +68,36 @@ export default function FeaturesProductShowcase() {
   return <section ref={section} className="features-showcase" aria-label="Jawaaf IELTS learning tools">
     <div className="fs-inner">
       <article className="fs-recorded" data-showcase-reveal>
-        <div className="fs-recorded-image" data-showcase-reveal>
+        <Link className="fs-recorded-image" data-showcase-reveal to="/courses" aria-label="Explore recorded courses">
           <img src="/images/features/recorded-lessons-laptop.png" width="1619" height="972"
             loading="lazy" decoding="async" alt="Jawaaf IELTS recorded Writing Task 2 lessons displayed on a laptop." />
-        </div>
+        </Link>
         <div className="fs-recorded-content">
           <h2 data-showcase-reveal>Missed a class?<br />Replay <em>the lesson.</em></h2>
-          <p data-showcase-reveal>Learn from expert-led recorded IELTS lessons, anytime, at your own pace.</p>
-          <Link className="fs-link" data-showcase-reveal to="/courses">Explore Recorded Courses <ArrowRight size={18} aria-hidden /></Link>
+          <p data-showcase-reveal>Watch expert-led IELTS lessons anytime, as many times as you need. Learn at your own pace, without missing a thing.</p>
         </div>
       </article>
       <div className="fs-cards">
         <article className="fs-practice" data-showcase-reveal style={{ '--fs-delay': '80ms' } as React.CSSProperties}>
           <div data-showcase-reveal>
             <h2>Focus on <em>one skill.</em></h2>
-            <p>Unlimited practice for each IELTS module. Work on what needs improvement.</p>
+            <p>Build your confidence with unlimited targeted practice for each IELTS module.</p>
           </div>
           <div className="fs-modules">
-            {modules.map(({ name, icon: Icon, to }, index) => <div key={name} data-showcase-reveal style={{ '--fs-delay': `${index * 80}ms` } as React.CSSProperties}>
-              <Link className="fs-module" to={to}><Icon size={22} aria-hidden /><span>{name}</span><ChevronRight className="fs-chevron" size={18} aria-hidden /></Link>
+            {modules.map(({ name, icon: Icon, to }, index) => <div key={name} data-showcase-reveal style={{ '--fs-delay': `${index * 60}ms` } as React.CSSProperties}>
+              <Link className="fs-module" to={to}><Icon size={28} aria-hidden /><span>{name}</span><ChevronRight className="fs-chevron" size={20} aria-hidden /></Link>
             </div>)}
           </div>
-          <Link className="fs-link fs-card-link" to="/tests?mode=practice">Explore Practice Tests <ArrowRight size={18} aria-hidden /></Link>
         </article>
         <article className="fs-recent" data-showcase-reveal style={{ '--fs-delay': '160ms' } as React.CSSProperties}>
           <div data-showcase-reveal>
             <h2>Recently asked <em>questions.</em></h2>
-            <p>Explore IELTS Reading passages based on recent test taker reports.</p>
+            <p>Practise IELTS Reading passages based on recent test taker reports.</p>
           </div>
           <Link className="fs-recent-image" data-showcase-reveal to="/tests?mode=recent" aria-label="Explore recently asked questions">
             <img src="/images/features/recently-asked-questions-laptop.png" width="1536" height="1024"
               loading="lazy" decoding="async" alt="Jawaaf IELTS Recently Asked Reading Questions dashboard displayed on a laptop." />
           </Link>
-          <Link className="fs-link fs-card-link" to="/tests?mode=recent">Explore Recent Questions <ArrowRight size={18} aria-hidden /></Link>
         </article>
       </div>
     </div>
