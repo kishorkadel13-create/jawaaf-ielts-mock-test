@@ -1,3 +1,4 @@
+import { useEmailWait } from '../utils/authEmail';
 import React, { useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -36,10 +37,17 @@ export default function VerifyEmailPage() {
     return state?.email || pendingVerificationEmail || user?.email || '';
   }, [location.state, pendingVerificationEmail, user?.email]);
 
+  const seconds = useEmailWait(email);
+  const [action, setAction] = useState<'verify' | 'resend' | 'done' | null>(null);
+  const busy = isLoading || action !== null;
+  const redirect = useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(redirect.current), []);
+
   const normalizedCode = code.replace(/\D/g, '').slice(0, 8);
   const codeDigits = Array.from({ length: 8 }, (_, index) => normalizedCode[index] || '');
 
   const handleResend = async () => {
+    if (busy || seconds) return;
     setStatusMessage(null);
     setErrorMessage(null);
 
@@ -48,9 +56,13 @@ export default function VerifyEmailPage() {
       return;
     }
 
+    setAction('resend');
     const result = await resendVerificationEmail(email);
+    setAction(null);
     if (result.success) {
-      setStatusMessage('Verification code sent again. Please check your inbox and spam folder.');
+      setCode('');
+      setStatusMessage('New code requested. Use the latest email and check Spam or Promotions.');
+      codeInputRef.current?.focus();
     } else {
       setErrorMessage(result.error || 'Could not resend verification code. Please try again shortly.');
     }
@@ -58,6 +70,7 @@ export default function VerifyEmailPage() {
 
   const handleVerifyCode = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
     setStatusMessage(null);
     setErrorMessage(null);
 
@@ -72,11 +85,14 @@ export default function VerifyEmailPage() {
       return;
     }
 
+    setAction('verify');
     const result = await verifySignupOtp(email, cleanCode);
+    setAction(result.success ? 'done' : null);
     if (result.success) {
       setStatusMessage('Email verified successfully. Redirecting you to login...');
-      window.setTimeout(() => navigate(authDemoPath('/login?verified=1', demoIntent), { replace: true }), 900);
+      redirect.current = window.setTimeout(() => navigate(authDemoPath('/login?verified=1', demoIntent), { replace: true }), 900);
     } else {
+      codeInputRef.current?.select();
       setErrorMessage(result.error || 'Invalid or expired verification code.');
     }
   };
@@ -88,7 +104,7 @@ export default function VerifyEmailPage() {
 
   return (
     <div
-      className="relative min-h-[100svh] overflow-y-auto overflow-x-hidden bg-[#EEF5FF] font-sans text-[#061832] lg:h-[100svh] lg:overflow-hidden"
+      className="relative min-h-[100svh] overflow-y-auto overflow-x-hidden bg-[#EEF5FF] font-sans text-[#061832] "
       style={{
         backgroundImage: `linear-gradient(115deg, rgba(255,255,255,0.9) 0%, rgba(239,246,255,0.78) 48%, rgba(218,232,255,0.88) 100%), url('${assets.readingPractice.background}')`,
         backgroundPosition: 'center',
@@ -120,7 +136,7 @@ export default function VerifyEmailPage() {
         <JawaafLogo className="h-[84px] w-auto" />
       </Link>
 
-      <main className="relative z-10 mx-auto grid min-h-[100svh] w-full max-w-[1440px] items-center gap-8 px-4 py-5 md:px-8 lg:h-[100svh] lg:grid-cols-[1fr_minmax(460px,540px)_1fr] xl:grid-cols-[330px_540px_430px]">
+      <main className="relative z-10 mx-auto grid min-h-[100svh] w-full max-w-[1440px] items-center gap-8 px-4 py-5 md:px-8 lg:grid-cols-[1fr_minmax(460px,540px)_1fr] xl:grid-cols-[330px_540px_430px]">
         <div className="hidden lg:block" />
 
         <section className="mx-auto w-full max-w-[540px] rounded-[34px] border border-white/85 bg-white/96 px-8 py-7 shadow-[0_24px_70px_rgba(34,70,130,0.16)] backdrop-blur-xl sm:px-10 lg:px-12">
@@ -139,14 +155,15 @@ export default function VerifyEmailPage() {
               Check Your <span className="text-[#326bff]">Email</span>
             </h1>
             <p className="mx-auto mt-3 max-w-[400px] text-center text-[14px] font-semibold leading-6 text-slate-500">
-              We sent a verification code to activate your <span className="font-black text-[#326bff]">Jawaaf IELTS Lab</span> account.
+              Use your latest verification code to activate your <span className="font-black text-[#326bff]">Jawaaf IELTS Lab</span> account.
             </p>
           </div>
 
+          {!email && <p role="alert">Use Change email address below to restart signup.</p>}
           {email && (
             <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-[#dce7fb] bg-[#f8fbff] px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
               <div className="min-w-0">
-                <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">Verification sent to</p>
+                <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">Verification email</p>
                 <p className="mt-1 break-all text-[14px] font-black text-[#061832]">{email}</p>
               </div>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shadow-[0_8px_18px_rgba(16,185,129,0.15)]">
@@ -156,7 +173,7 @@ export default function VerifyEmailPage() {
           )}
 
           <p className="mt-5 text-[14px] font-semibold leading-6 text-slate-500">
-            Enter the code from your email. After verification, you can sign in normally with your email and password.
+            Already have an account? <Link className="font-bold text-[#1E3A6E] underline" to={authDemoPath('/login', demoIntent)}>Sign in</Link> or <Link className="underline" to="/forgot-password">reset your password</Link>. For a new account, enter the latest code below.
           </p>
 
           <div className="mt-5 rounded-2xl border border-amber-200 bg-[#fff8e7] px-4 py-3 text-amber-950 shadow-[0_12px_24px_rgba(245,158,36,0.09)]">
@@ -174,14 +191,14 @@ export default function VerifyEmailPage() {
           </div>
 
           {statusMessage && (
-            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-green-100 bg-green-50 p-3 text-[13px] text-green-700">
+            <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl border border-green-100 bg-green-50 p-3 text-[13px] text-green-700">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
               <span className="font-semibold leading-relaxed">{statusMessage}</span>
             </div>
           )}
 
           {errorMessage && (
-            <div className="mt-4 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-3 text-[13px] text-red-600">
+            <div role="alert" className="mt-4 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-3 text-[13px] text-red-600">
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
               <span className="font-semibold leading-relaxed">{errorMessage}</span>
             </div>
@@ -189,19 +206,10 @@ export default function VerifyEmailPage() {
 
           <form onSubmit={handleVerifyCode} className="mt-5 space-y-3">
             <div>
-              <label className="mb-2 block text-[13px] font-black text-[#061832]">
+              <label htmlFor="signup-otp" className="mb-2 block text-[13px] font-black text-[#061832]">
                 Verification Code
               </label>
               <div
-                role="button"
-                tabIndex={0}
-                onClick={() => codeInputRef.current?.focus()}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    codeInputRef.current?.focus();
-                  }
-                }}
                 className="relative grid grid-cols-8 gap-1 rounded-2xl border border-[#dce7fb] bg-white p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] transition-all duration-200 focus-within:border-[#326bff] focus-within:ring-4 focus-within:ring-[#326bff]/10 sm:gap-2"
               >
                 <input
@@ -209,18 +217,34 @@ export default function VerifyEmailPage() {
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={8}
+                  id="signup-otp"
+                  name="otp"
+                  readOnly={busy}
+                  onPaste={event => {
+                    event.preventDefault();
+                    if (busy) return;
+                    const digits = event.clipboardData.getData('text').replace(/\D/g, '');
+                    if (digits.length > 8) {
+                      setErrorMessage('Paste only the verification code.');
+                      return;
+                    }
+                    setErrorMessage(null);
+                    setCode(digits);
+                  }}
                   value={normalizedCode}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                  onChange={(event) => {
+                    setErrorMessage(null);
+                    setCode(event.target.value.replace(/\D/g, '').slice(0, 8));
+                  }}
                   aria-label="Verification code"
-                  className="absolute inset-0 h-full w-full cursor-text opacity-0"
+                  className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
                 />
                 {codeDigits.map((digit, index) => (
                   <div
-                    key={`otp-${index}`}
+                    aria-hidden="true" key={`otp-${index}`}
                     className="flex aspect-square min-h-9 items-center justify-center rounded-xl border border-[#dce7fb] bg-[#fbfdff] text-[20px] font-black text-[#1f55ff] shadow-[0_8px_18px_rgba(43,83,150,0.08)] sm:min-h-10 sm:text-[23px]"
                   >
-                    {digit || <span className="text-slate-300">{index + 1}</span>}
+                    {digit || <span className="text-slate-300">·</span>}
                   </div>
                 ))}
               </div>
@@ -228,10 +252,10 @@ export default function VerifyEmailPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={busy || !email}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2451ff] py-3.5 text-[14px] font-black text-white shadow-[0_14px_30px_rgba(36,81,255,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#173ed4] disabled:translate-y-0 disabled:bg-slate-300 disabled:text-slate-500"
             >
-              {isLoading ? (
+              {action === 'verify' ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-white" />
                   Verifying...
@@ -249,10 +273,10 @@ export default function VerifyEmailPage() {
             <button
               type="button"
               onClick={handleResend}
-              disabled={isLoading}
+              disabled={busy || !email || seconds > 0}
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#dce7fb] bg-white py-3.5 text-[14px] font-black text-[#21457b] shadow-[0_10px_24px_rgba(43,83,150,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f8fbff] disabled:translate-y-0 disabled:bg-slate-100 disabled:text-slate-400"
             >
-              {isLoading ? (
+              {action === 'resend' ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-[#1E3A6E]" />
                   Sending...
@@ -260,7 +284,7 @@ export default function VerifyEmailPage() {
               ) : (
                 <>
                   <RefreshCw className="h-4 w-4" />
-                  Resend Code
+                  {seconds ? `Resend in ${seconds}s` : 'Resend Code'}
                 </>
               )}
             </button>
@@ -274,6 +298,7 @@ export default function VerifyEmailPage() {
 
             <button
               type="button"
+              disabled={busy}
               onClick={handleChangeEmail}
               className="text-[13px] font-black text-[#326bff] transition-colors hover:text-[#EE6055]"
             >
@@ -284,7 +309,7 @@ export default function VerifyEmailPage() {
 
         <aside className="relative hidden h-[min(720px,calc(100svh-44px))] xl:block">
           <div className="absolute -right-1 top-[7%] z-20 h-[214px] w-[360px]">
-            <img src={assets.otpVerification.messageBubble} alt="" className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_24px_45px_rgba(43,83,150,0.14)]" />
+            <img src={assets.otpVerification.messageBubble} alt="" className="absolute inset-0 z-10 h-full w-full object-contain drop-shadow-[0_24px_45px_rgba(43,83,150,0.14)]" />
             <div className="relative z-10 px-16 pt-11 text-[#0b2450]">
               <p className="text-[19px] font-black text-[#2451ff]">Just one more step!</p>
               <p className="mt-3 text-[16px] font-bold leading-7">

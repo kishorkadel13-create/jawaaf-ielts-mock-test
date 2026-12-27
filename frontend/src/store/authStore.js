@@ -1,3 +1,4 @@
+import { authEmailFailure, startEmailWait, clearEmailWait, emailWait } from '../utils/authEmail.ts';
 import { create } from 'zustand';
 import { supabase } from '../services/supabase.js';
 import { authDemoPath, storedDemoIntent } from '../utils/demoIntent.ts';
@@ -285,6 +286,8 @@ export const useAuthStore = create((set, get) => ({
 
   // Register a new Student Account
   register: async (email, password, fullName, phone, interestedCountry, targetScore) => {
+    const wait = emailWait(email, 'signup');
+    if (wait) return { success: false, error: `Please wait ${wait} seconds before requesting another email.` };
     try {
       set({ isLoading: true, error: null });
 
@@ -305,26 +308,24 @@ export const useAuthStore = create((set, get) => ({
 
       if (error) throw error;
 
-      set({ pendingVerificationEmail: email });
-
-      // Students should verify email first even if a local Supabase project
-      // accidentally allows an immediate signup session.
+      // Keep the existing verification requirement even if auto-confirm is enabled.
       if (data.session) {
         await supabase.auth.signOut({ scope: 'local' });
-      } else {
-        set({ pendingVerificationEmail: email });
       }
-
+      startEmailWait(email);
       set({ ...clearAuthState(), pendingVerificationEmail: email });
       return { success: true, emailConfirmed: false, email };
     } catch (err) {
-      console.error('Register Store Error:', err);
-      set({ error: err.message, isLoading: false });
-      return { success: false, error: err.message };
+      const message = authEmailFailure('signup', err);
+      if (err.status === 429) startEmailWait(email);
+      set({ error: message, isLoading: false });
+      return { success: false, error: message };
     }
   },
 
   resendVerificationEmail: async (email) => {
+    const wait = emailWait(email, 'signup');
+    if (wait) return { success: false, error: `Please wait ${wait} seconds before requesting another email.` };
     try {
       set({ isLoading: true, error: null });
       const { error } = await supabase.auth.resend({
@@ -337,12 +338,14 @@ export const useAuthStore = create((set, get) => ({
 
       if (error) throw error;
 
+      startEmailWait(email, 'signup');
       set({ isLoading: false, pendingVerificationEmail: email });
       return { success: true };
     } catch (err) {
-      console.error('Resend Verification Error:', err);
-      set({ error: err.message, isLoading: false });
-      return { success: false, error: err.message };
+      if (err.status === 429) startEmailWait(email, 'signup');
+      const message = authEmailFailure('resend', err);
+      set({ error: message, isLoading: false });
+      return { success: false, error: message };
     }
   },
 
@@ -361,20 +364,22 @@ export const useAuthStore = create((set, get) => ({
         await supabase.auth.signOut({ scope: 'local' });
       }
 
+      clearEmailWait(email);
       set({
         ...clearAuthState(),
         pendingVerificationEmail: null
       });
       return { success: true };
     } catch (err) {
-      console.error('Verify Signup OTP Error:', err);
-      const message = err.message || 'Invalid or expired verification code.';
+      const message = authEmailFailure('verify', err);
       set({ error: message, isLoading: false });
       return { success: false, error: message };
     }
   },
 
   sendPasswordResetEmail: async (email) => {
+    const wait = emailWait(email, 'reset');
+    if (wait) return { success: false, error: `Please wait ${wait} seconds before requesting another email.` };
     try {
       set({ isLoading: true, error: null });
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -383,12 +388,14 @@ export const useAuthStore = create((set, get) => ({
 
       if (error) throw error;
 
+      startEmailWait(email, 'reset');
       set({ isLoading: false });
       return { success: true };
     } catch (err) {
-      console.error('Password Reset Email Error:', err);
-      set({ error: err.message, isLoading: false });
-      return { success: false, error: err.message };
+      if (err.status === 429) startEmailWait(email, 'reset');
+      const message = authEmailFailure('reset', err);
+      set({ error: message, isLoading: false });
+      return { success: false, error: message };
     }
   },
 

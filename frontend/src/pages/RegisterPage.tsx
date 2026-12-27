@@ -1,3 +1,4 @@
+import { useEmailWait } from '../utils/authEmail';
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,7 +12,7 @@ import { authDemoPath, clearDemoIntent, demoCinemaPath } from '../utils/demoInte
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters long'),
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().trim().email('Please enter a valid email address'),
   phone: z.string().regex(/^\d{10}$/, 'Phone number must be exactly 10 digits'),
   interestedCountry: z.string().min(1, 'Please select a country'),
   targetScore: z.string().min(1, 'Please select a target score'),
@@ -33,6 +34,7 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -58,8 +60,16 @@ export default function RegisterPage() {
     }
   }, [isAuthenticated, profile, user, navigate, demoIntent]);
 
+  const email = watch('email')?.trim() || '';
+  const seconds = useEmailWait(email, 'signup');
+  const sending = React.useRef(false);
+
   const onSubmit = async (data: RegisterFormValues) => {
+    if (sending.current) return;
     setSubmitError(null);
+    const openVerification = () => navigate(authDemoPath('/verify-email', demoIntent), { state: { email: data.email } });
+    if (seconds) return openVerification();
+    sending.current = true;
     const result = await registerUser(
       data.email,
       data.password,
@@ -68,11 +78,12 @@ export default function RegisterPage() {
       data.interestedCountry,
       data.targetScore
     );
+    sending.current = false;
     if (result.success) {
       if (result.emailConfirmed) {
         navigate(demoIntent ? authDemoPath('/login?verified=1', demoIntent) : '/dashboard');
       } else {
-        navigate(authDemoPath('/verify-email', demoIntent), { state: { email: result.email || data.email } });
+        openVerification();
       }
     } else {
       setSubmitError(result.error || 'Failed to register');
@@ -344,9 +355,15 @@ export default function RegisterPage() {
               )}
             </div>
 
+            {seconds > 0 && (
+              <div role="status" className="rounded-xl bg-blue-50 p-3 text-sm text-[#1E3A6E]">
+                Already requested a code? You can request another in {seconds}s.
+                <Link className="ml-1 font-bold underline" to={authDemoPath('/verify-email', demoIntent)} state={{ email }}>Enter code</Link>
+              </div>
+            )}
             <button
               type="submit"
-              disabled={isSubmitting || authLoading}
+              disabled={isSubmitting || authLoading || seconds > 0}
               className="w-full mt-4 py-3.5 bg-[#1E3A6E] hover:bg-[#162d57] disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-[14px] rounded-xl transition-all duration-200 shadow-[0_8px_24px_rgba(30,58,110,0.25)] flex items-center justify-center gap-2 group"
             >
               {(isSubmitting || authLoading) ? (

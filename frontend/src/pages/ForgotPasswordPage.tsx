@@ -1,3 +1,4 @@
+import { useEmailWait } from '../utils/authEmail';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,7 +9,7 @@ import JawaafLogo from '../components/JawaafLogo';
 import { useAuthStore } from '../store/authStore';
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().trim().email('Please enter a valid email address'),
 });
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
@@ -23,16 +24,25 @@ export default function ForgotPasswordPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
   });
 
+  const email = watch('email')?.trim() || '';
+  const seconds = useEmailWait(email, 'reset');
+  const sending = React.useRef(false);
+
   const onSubmit = async (data: ForgotPasswordFormValues) => {
+    if (sending.current) return;
     setSubmitError(null);
     setSuccessMessage(null);
 
+    if (seconds) return;
+    sending.current = true;
     const result = await sendPasswordResetEmail(data.email);
+    sending.current = false;
     if (result.success) {
       setSuccessMessage(genericSuccessMessage);
       return;
@@ -95,10 +105,10 @@ export default function ForgotPasswordPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting || isLoading}
+            disabled={isSubmitting || isLoading || seconds > 0}
             className="w-full py-3.5 bg-[#1E3A6E] hover:bg-[#162d57] disabled:bg-slate-300 disabled:text-slate-500 text-white font-bold text-[14px] rounded-xl transition-all duration-200 shadow-[0_8px_24px_rgba(30,58,110,0.25)] flex items-center justify-center gap-2"
           >
-            {(isSubmitting || isLoading) ? (
+            {seconds ? `Request again in ${seconds}s` : (isSubmitting || isLoading) ? (
               <>
                 <div className="w-4 h-4 border-2 border-slate-300 border-t-white rounded-full animate-spin" />
                 Sending...
