@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 const links = [
   { label: 'Home', to: '/' },
   { label: 'Features', to: '/features' },
-  { label: 'Mock Tests', to: '/tests?mode=mock' },
+  { label: 'Mock Tests', to: '/computer-based-ielts-mock-test' },
   { label: 'Pricing', to: '/pricing' },
   { label: 'About Us', to: '/about-us' },
   { label: 'Contact', to: '/contact' },

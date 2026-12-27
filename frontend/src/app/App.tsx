@@ -2,7 +2,9 @@ import React, { useEffect } from 'react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
-import AppRoutes, { prefetchAdminRoutes, prefetchStudentRoutes } from '../routes/AppRoutes';
+import AppRoutes from '../routes/AppRoutes';
+import AppEntryMetadata from '../components/AppEntryMetadata';
+import SiteStructuredData from '../components/SiteStructuredData';
 import { useAuthStore } from '../store/authStore';
 import { api } from '../services/api';
 import { touchStoredStreakData } from '../utils/streak';
@@ -36,27 +38,6 @@ export default function App() {
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
-
-  useEffect(() => {
-    if (!isAuthenticated || !profile?.role) return;
-
-    const prefetch = () => {
-      if (profile.role === 'admin' || profile.role === 'super_admin') {
-        prefetchAdminRoutes();
-        return;
-      }
-
-      if (profile.role === 'student') {
-        prefetchStudentRoutes();
-      }
-    };
-
-    const idleRequest = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 800));
-    const idleCancel = window.cancelIdleCallback || window.clearTimeout;
-    const handle = idleRequest(prefetch, { timeout: 2000 });
-
-    return () => idleCancel(handle);
-  }, [isAuthenticated, profile?.role]);
 
   useEffect(() => {
     if (!isAuthenticated || profile?.role !== 'student') return;
@@ -94,6 +75,8 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <Router>
           <div className="min-h-screen bg-white text-slate-800 flex flex-col font-sans">
+            <SiteStructuredData />
+            <AppEntryMetadata />
             <AppRoutes />
             <HootyAssistant />
           </div>

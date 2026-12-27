@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { BookOpen, Headphones, PenLine } from 'lucide-react';
+import { ArrowRight, BookOpen, Headphones, Info, PenLine } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { DemoPreview } from '../mockLanding/DemoPreview';
 import './featuresExamExperience.css';
 
@@ -83,6 +84,16 @@ export default function FeaturesExamExperience() {
             : <DemoPreview module={id} experience />)}
         </div>)}
       </div>
+      <aside className="fe-notice" aria-label="Free mock test">
+        <Info className="fe-notice-icon" size={22} aria-hidden />
+        <div className="fe-notice-copy">
+          <h3>This is just a preview of the real exam experience.</h3>
+          <p>Ready to put your skills to the test? Take a full-length computer-based IELTS mock test under real exam conditions.</p>
+        </div>
+        <Link className="fe-notice-cta" to="/demo-exam">
+          Take a Free Mock Test <ArrowRight size={18} aria-hidden />
+        </Link>
+      </aside>
     </div>
   </section>;
 }

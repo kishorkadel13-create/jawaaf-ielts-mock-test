@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './app/App'
 
+// The initial document is replaced by React's route tree. Remove its managed
+// metadata first so React can own navigation and back/forward updates.
+document.head.querySelectorAll('[data-page-seo]').forEach((element) => element.remove());
+
 function dedupeHeadCollection(elements: Element[]) {
   if (elements.length <= 1) return;
   const nonStatic = elements.filter((el) => !el.hasAttribute('data-static-seo'));

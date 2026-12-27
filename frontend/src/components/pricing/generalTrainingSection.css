@@ -1,0 +1,214 @@
+.pricing-page .gt-section {
+  --gt-navy: #0d2343;
+  --gt-coral: var(--jca-coral, #f16055);
+  --gt-text: #34465f;
+  --gt-rule: #d5dfe9;
+  background: #fff;
+  color: var(--gt-navy);
+  padding-block: clamp(48px, 5.2vw, 80px);
+  scroll-margin-top: var(--pricing-nav-height);
+}
+
+.pricing-page .gt-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  align-items: center;
+  gap: clamp(32px, 4vw, 64px);
+}
+.pricing-page .gt-copy, .pricing-page .gt-ticket-reveal { min-width: 0; }
+.pricing-page .gt-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  color: var(--gt-navy);
+  font-size: clamp(12px, .9vw, 14px);
+  font-weight: 800;
+  letter-spacing: .15em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.pricing-page .gt-eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  flex: none;
+  background: var(--gt-coral);
+  transform-origin: left;
+  transition: transform 550ms var(--jca-ease);
+}
+.pricing-page .gt-eyebrow-reveal[data-pending] .gt-eyebrow::before { transform: scaleX(0); }
+.pricing-page .gt-copy h2 {
+  margin: 0;
+  color: var(--gt-navy);
+  font-size: clamp(38px, 3.5vw, 54px);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+.pricing-page .gt-copy h2 > span { display: block; overflow: clip; padding-bottom: .06em; margin-bottom: -.06em; }
+.pricing-page .gt-copy h2 > span > span {
+  display: block;
+  transition: transform 800ms var(--jca-ease) 80ms;
+}
+.pricing-page .gt-copy h2 > span + span { color: var(--gt-coral); }
+.pricing-page .gt-copy h2 > span + span > span { transition-delay: 200ms; }
+.pricing-page .gt-heading-reveal[data-pending] h2 > span > span { transform: translateY(105%); transition: none; }
+.pricing-page .gt-heading-reveal > .jca-reveal-content { opacity: 1; transform: none; }
+.pricing-page .gt-description {
+  max-width: 540px;
+  margin: 18px 0 0;
+  color: var(--gt-text);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.5;
+  font-weight: 500;
+}
+.pricing-page .gt-ticket-reveal > .jca-reveal-content {
+  transform: translateX(0) scale(1);
+  transition: opacity 650ms var(--jca-ease) var(--reveal-delay), transform 650ms var(--jca-ease) var(--reveal-delay);
+}
+.pricing-page .gt-ticket-reveal[data-pending] > .jca-reveal-content { transform: translateX(30px) scale(.98); transition: none; }
+.pricing-page .gt-ticket {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2041 / 771;
+  container-type: inline-size;
+  transition: transform 250ms var(--jca-ease);
+}
+.pricing-page .gt-ticket > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(15, 35, 65, .10));
+  transition: filter 250ms var(--jca-ease);
+}
+.pricing-page .gt-ticket-content {
+  position: absolute;
+  left: 8%;
+  top: 50%;
+  width: 66%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(6px, 1.5cqw, 14px);
+}
+.pricing-page .gt-ticket-label {
+  margin: 0;
+  font-size: clamp(9px, 2.25cqw, 16px);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.pricing-page .gt-ticket-label span { padding-inline: .3em; }
+.pricing-page .gt-price {
+  margin: 0;
+  color: var(--gt-navy);
+  font-size: clamp(24px, 8cqw, 58px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.pricing-page .gt-enquire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 clamp(10px, 2.8cqw, 20px);
+  border-radius: 8px;
+  background: #102747;
+  color: #fff;
+  font-size: clamp(11px, 2.4cqw, 16px);
+  line-height: 1.2;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 220ms ease;
+}
+.pricing-page .gt-enquire svg { flex: none; transition: transform 220ms var(--jca-ease); }
+
+.pricing-page .gt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(36px, 3.4vw, 52px);
+  padding-top: clamp(28px, 2.8vw, 40px);
+  border-top: 1px solid var(--gt-rule);
+}
+.pricing-page .gt-feature {
+  min-width: 0;
+  padding: 0 clamp(22px, 2.6vw, 40px) 26px;
+  border-right: 1px solid var(--gt-rule);
+}
+.pricing-page .gt-feature:nth-child(3n + 1) { padding-left: 0; }
+.pricing-page .gt-feature:nth-child(3n) { padding-right: 0; border-right: 0; }
+.pricing-page .gt-feature:nth-child(n + 4) { padding-top: 26px; padding-bottom: 0; }
+.pricing-page .gt-feature:nth-child(-n + 3) { border-bottom: 1px solid var(--gt-rule); }
+.pricing-page .gt-feature > .jca-reveal-content {
+  transition: opacity 550ms var(--jca-ease) var(--reveal-delay), transform 550ms var(--jca-ease) var(--reveal-delay);
+}
+.pricing-page .gt-feature[data-pending] > .jca-reveal-content { transform: translateY(16px); transition: none; }
+.pricing-page .gt-icon {
+  display: block;
+  width: clamp(38px, 3.2vw, 48px);
+  height: clamp(38px, 3.2vw, 48px);
+  margin-bottom: 15px;
+  color: var(--gt-coral);
+  transition: transform 250ms var(--jca-ease);
+}
+.pricing-page .gt-feature h3 {
+  margin: 0 0 8px;
+  color: var(--gt-navy);
+  font-size: clamp(19px, 1.6vw, 23px);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+.pricing-page .gt-feature p { margin: 0; color: var(--gt-text); font-size: clamp(16px, 1.25vw, 18px); line-height: 1.5; }
+
+@media (hover: hover) and (pointer: fine) {
+  .pricing-page .gt-ticket:hover { transform: translateY(-3px); }
+  .pricing-page .gt-ticket:hover > img { filter: drop-shadow(0 13px 19px rgba(15, 35, 65, .16)); }
+  .pricing-page .gt-enquire:hover { background: #294b77; }
+  .pricing-page .gt-enquire:hover svg { transform: translate(3px, -3px); }
+  .pricing-page .gt-feature:hover .gt-icon { transform: translateY(-2px); }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .pricing-page .gt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pricing-page .gt-feature:nth-child(n) { padding: 0 24px 24px; border: 0; }
+  .pricing-page .gt-feature:nth-child(odd) { padding-left: 0; border-right: 1px solid var(--gt-rule); }
+  .pricing-page .gt-feature:nth-child(even) { padding-right: 0; }
+  .pricing-page .gt-feature:nth-child(n + 3) { padding-top: 24px; }
+  .pricing-page .gt-feature:nth-child(-n + 4) { border-bottom: 1px solid var(--gt-rule); }
+  .pricing-page .gt-feature:nth-child(n + 5) { padding-bottom: 0; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .pricing-page .gt-intro { grid-template-columns: 1fr; gap: 24px; }
+  .pricing-page .gt-ticket-reveal { max-width: 650px; }
+}
+@media (max-width: 767px) {
+  .pricing-page .gt-section { padding-block: 40px; }
+  .pricing-page .gt-intro { grid-template-columns: 1fr; gap: 24px; }
+  .pricing-page .gt-copy h2 { font-size: clamp(32px, 9vw, 38px); }
+  .pricing-page .gt-description { font-size: 16px; margin-top: 14px; }
+  .pricing-page .gt-ticket-content { gap: 4px; }
+  .pricing-page .gt-ticket-reveal[data-pending] > .jca-reveal-content { transform: translateX(8px) scale(.98); }
+  .pricing-page .gt-enquire { min-height: 44px; gap: 5px; }
+  .pricing-page .gt-enquire svg { width: 14px; height: 14px; }
+  .pricing-page .gt-grid { grid-template-columns: 1fr; margin-top: 28px; padding-top: 0; }
+  .pricing-page .gt-feature:nth-child(n) { padding: 20px 0; border: 0; border-bottom: 1px solid var(--gt-rule); }
+  .pricing-page .gt-feature:last-child { border-bottom: 0; padding-bottom: 0; }
+  .pricing-page .gt-icon { width: 36px; height: 36px; margin-bottom: 12px; }
+  .pricing-page .gt-feature h3 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pricing-page .gt-section *, .pricing-page .gt-section *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

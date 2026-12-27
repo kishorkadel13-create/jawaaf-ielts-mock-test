@@ -44,14 +44,16 @@ const readStoredStreakState = (userId) => {
     lastSeenDate = Array.isArray(parsedData) ? '' : parsedData?.lastSeenDate || '';
     lastOpenedAt = Array.isArray(parsedData) ? '' : parsedData?.lastOpenedAt || parsedData?.updatedAt || '';
   } catch {
-    activeDates = [];
+    // Keep the empty default when stored data cannot be read.
   }
 
   try {
     const legacyLastSeenDate = window.localStorage.getItem(lastSeenKey) || '';
     if (isDateKey(legacyLastSeenDate)) activeDates.push(legacyLastSeenDate);
     if (!lastSeenDate && isDateKey(legacyLastSeenDate)) lastSeenDate = legacyLastSeenDate;
-  } catch {}
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
 
   if (isDateKey(lastSeenDate)) activeDates.push(lastSeenDate);
 
@@ -173,7 +175,9 @@ export const touchStoredStreakData = (userId) => {
 
   try {
     saveStoredStreakState(userId, activeDates, todayStr, openedAtIso);
-  } catch {}
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
 
   if (!alreadyTouchedToday) {
     window.dispatchEvent(new CustomEvent(STREAK_UPDATED_EVENT, { detail: { userId } }));

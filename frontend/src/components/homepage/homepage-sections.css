@@ -178,3 +178,4 @@
   .jca-icon-disc { margin-bottom: 14px; }
   .jca-skill-card p { margin: 8px 0 10px; line-height: 1.55; }
 }
+.jca-practice-cta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 20px; }

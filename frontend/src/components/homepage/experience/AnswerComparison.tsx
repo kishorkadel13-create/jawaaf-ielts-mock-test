@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { demoCinemaPath, rememberDemoIntent, type DemoIntent } from '../../../utils/demoIntent';
 import { useInstructorPresentation } from './useInstructorPresentation';
 import './answerComparison.css';
+import '../../publicContextLinks.css';
 
 function publicAsset(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
@@ -378,6 +379,11 @@ export function AnswerComparison({ lessons = instructorLessons }: { lessons?: re
                 <AnswerComparisonCard lesson={writingLesson} demoSeen={demoSeen} suspended={switching === 'leaving'}/>}
             </div>
           </div>
+          <p className="jca-comparison-practice-link">
+            <Link className="jca-context-link" to={reading ? '/ielts-reading-practice-test' : '/ielts-writing-practice-evaluation'}>
+              {reading ? 'Explore IELTS Reading Practice' : 'Explore IELTS Writing Practice'}
+            </Link>
+          </p>
           <nav className="jca-module-nav" aria-label="Instructor sections">
             <span>{reading ? '02' : '01'} / 02</span>
             <span className="jca-module-dots" aria-hidden="true"><i data-active={!reading}/><i data-active={reading}/></span>

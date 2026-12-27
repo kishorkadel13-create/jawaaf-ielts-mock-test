@@ -42,8 +42,8 @@ export const assets = {
     fullTest: imagePath('Writing Practice', 'full test-cutout.png'),
   },
   recordedCourses: {
-    background: imagePath('Recorded Courses', 'background.png'),
-    header: imagePath('Recorded Courses', 'header.png'),
+    background: imagePath('Recorded Courses', 'background.webp'),
+    header: imagePath('Recorded Courses', 'header.webp'),
     reading: imagePath('Recorded Courses', 'Reading.png'),
     listening: imagePath('Recorded Courses', 'listening.png'),
     speaking: imagePath('Recorded Courses', 'speaking.png'),
@@ -51,14 +51,14 @@ export const assets = {
     writingTask2: imagePath('Recorded Courses', 'writing task 2.png'),
   },
   transition: {
-    jawaafIeltsCutout: imagePath('transition', 'jawaafielts-cutout.png'),
+    jawaafIeltsCutout: imagePath('transition', 'jawaafielts-cutout.webp'),
   },
   videoCourse: {
-    popcorn: imagePath('video course', 'popcorn-cutout.png', '?v=2'),
-    notes: imagePath('video course', 'notes-cutout.png', '?v=2'),
-    watchStamp: imagePath('video course', 'watch-transparent.png'),
-    nowShowingStamp: imagePath('video course', 'now-showing-transparent.png'),
-    reelRing: imagePath('video course', 'ring-transparent.png'),
+    popcorn: imagePath('video course', 'popcorn-cutout.webp', '?v=2'),
+    notes: imagePath('video course', 'notes-cutout.webp', '?v=2'),
+    watchStamp: imagePath('video course', 'watch-transparent.webp'),
+    nowShowingStamp: imagePath('video course', 'now-showing-transparent.webp'),
+    reelRing: imagePath('video course', 'ring-transparent.webp'),
   },
   premiumAccess: {
     background: imagePath('premium access', 'background.png'),

@@ -39,6 +39,8 @@ interface Props {
   onStartTest: (testId: string) => void;
   onBack: () => void;
   onCategoryChange: (category: 'complete' | 'passage-1' | 'passage-2' | 'passage-3') => void;
+  /** Local product demonstrations omit account progress and ratings. */
+  preview?: boolean;
 }
 
 // 14 distinct question types from Question Builder (exact 1:1 mapping)
@@ -84,7 +86,8 @@ export default function ReadingPracticeList({
   startingTestId,
   onStartTest,
   onBack,
-  onCategoryChange
+  onCategoryChange,
+  preview = false
 }: Props) {
   const [activeQuestionType, setActiveQuestionType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -425,9 +428,9 @@ export default function ReadingPracticeList({
                   <span className={`text-[11px] font-extrabold uppercase tracking-[0.1em] ${theme.main}`}>
                     TEST {(idx + 1).toString().padStart(2, '0')}
                   </span>
-                  <button className={`${theme.main} opacity-80 hover:opacity-100 transition-opacity`}>
+                  {!preview && <button className={`${theme.main} opacity-80 hover:opacity-100 transition-opacity`}>
                     <Bookmark className="h-[18px] w-[18px] stroke-[2]" />
-                  </button>
+                  </button>}
                 </div>
 
                 {/* Title & Image Area */}
@@ -445,9 +448,9 @@ export default function ReadingPracticeList({
                 </div>
 
                 {/* Rating */}
-                <div className="mb-[18px] flex items-center gap-1">
+                {!preview && <div className="mb-[18px] flex items-center gap-1">
                   {renderStars(card.star_rating || 4)}
-                </div>
+                </div>}
 
                 {/* Information */}
                 <div className="mb-[20px] flex items-center justify-between">
@@ -526,7 +529,7 @@ export default function ReadingPracticeList({
       <aside className="hidden xl:flex w-[320px] shrink-0 flex-col gap-6">
         
         {/* Your Progress */}
-        <div className="rounded-[24px] border border-slate-100 bg-white p-[24px] shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+        {!preview && <div className="rounded-[24px] border border-slate-100 bg-white p-[24px] shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
           <div className="mb-6 flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-[#2259D8]" />
             <h3 className="text-[17px] font-extrabold text-[#05162E]">Your Progress</h3>
@@ -552,7 +555,7 @@ export default function ReadingPracticeList({
               </button>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Continue Learning */}
         <div className="rounded-[22px] border border-slate-100 bg-white p-6 shadow-[0_8px_24px_rgba(26,38,88,0.04)]">

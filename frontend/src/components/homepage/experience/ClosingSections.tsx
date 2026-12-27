@@ -6,8 +6,8 @@ export { FinalConversion } from './FinalConversion';
 
 const footerGroups = [
   { title: 'Company', links: [['Home', '/'], ['About Us', '/about-us'], ['Contact', '/contact']] },
-  { title: 'Platform', links: [['Features', '/features'], ['Mock Tests', '/tests?mode=mock'], ['Free Demo Mock', '/demo-exam'], ['Pricing', '/pricing']] },
-  { title: 'IELTS Preparation', links: [['Listening', '/ielts-listening-practice-test'], ['Reading', '/ielts-reading-practice-test'], ['Writing', '/ielts-writing-practice-evaluation'], ['Speaking', '/ielts-speaking-practice-mock-test']] },
+  { title: 'Platform', links: [['Features', '/features'], ['Computer-Based IELTS Mock Test', '/computer-based-ielts-mock-test'], ['Free Demo Mock Test', '/demo-exam'], ['IELTS Course Fees', '/pricing'], ['Online IELTS Classes', '/best-online-ielts-classes-nepal'], ['Recorded Video Courses', '/ielts-recorded-video-courses']] },
+  { title: 'IELTS Preparation', links: [['Listening', '/ielts-listening-practice-test'], ['Reading', '/ielts-reading-practice-test'], ['Writing', '/ielts-writing-practice-evaluation'], ['Speaking', '/ielts-speaking-practice-mock-test'], ['IELTS Classes in Kathmandu', '/ielts-classes-in-kathmandu']] },
   { title: 'Student Access', links: [['Create Account', '/register'], ['Student Login', '/login']] },
 ];
 

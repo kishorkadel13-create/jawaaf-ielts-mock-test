@@ -1,3 +1,8 @@
+import { breadcrumb, organizationId } from '../data/businessSeo.js';
+import SocialMetadata from '../components/SocialMetadata';
+import { HomepageFooter } from '../components/homepage/experience/ClosingSections';
+import '../components/homepage/homepage.css';
+import '../components/homepage/experience/experience.css';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -187,30 +192,13 @@ export default function ContactPage() {
     '@graph': [
       {
         '@type': 'ContactPage',
+        mainEntity: { '@id': organizationId },
         name: "Contact Jawaaf IELTS – We're Here to Help",
         url: 'https://jawaafielts.com/contact',
         description:
           'Get in touch with Jawaaf IELTS for IELTS mock tests, preparation support, account assistance, or technical support.',
       },
-      {
-        '@type': 'EducationalOrganization',
-        name: 'Jawaaf Consulting Academy Pvt. Ltd.',
-        url: 'https://jawaafielts.com',
-        email: 'myjawaafofficial@gmail.com',
-        telephone: '01-4547115',
-        sameAs: [
-          'https://www.youtube.com/@JAWAAF',
-          'https://www.facebook.com/myjawaaf',
-          'https://www.tiktok.com/@jawaaf.edu',
-        ],
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'New Plaza, Putalisadak',
-          addressLocality: 'Kathmandu',
-          addressRegion: 'Bagmati',
-          addressCountry: 'NP',
-        },
-      },
+      breadcrumb('/contact', 'Contact'),
       {
         '@type': 'FAQPage',
         mainEntity: faqs.map((item) => ({
@@ -239,15 +227,9 @@ export default function ContactPage() {
         />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href="https://jawaafielts.com/contact" />
-        <meta property="og:title" content="Contact Jawaaf IELTS – We're Here to Help" />
-        <meta
-          property="og:description"
-          content="Have questions about IELTS mock tests, online IELTS preparation, or accessing your practice tests? Reach out to Jawaaf IELTS in Putalisadak, Kathmandu."
-        />
-        <meta property="og:url" content="https://jawaafielts.com/contact" />
-        <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
       </Helmet>
+      <SocialMetadata path={'/contact'} title={'Contact Jawaaf IELTS | Putalisadak, Kathmandu (01-4547115)'} description={'Contact Jawaaf Consulting Academy at New Plaza, Putalisadak, Kathmandu. Call 01-4547115 or email myjawaafofficial@gmail.com.'} />
 
       <div className="min-h-screen bg-[#F4F7FB]" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
         {/* ═══════════════════════════════════════════════════
@@ -327,7 +309,7 @@ export default function ContactPage() {
                   <div className="relative flex flex-col items-center">
                     <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-52 h-52 rounded-full bg-gradient-to-b from-[#EE6055]/30 via-sky-300/25 to-transparent blur-3xl" />
                     <img
-                      src="/images/feedback/writing-feedback-overall-mascot-natural.png"
+                      src="/images/feedback/writing-feedback-overall-mascot-900.webp" width="900" height="814"
                       alt="Jawaaf IELTS Support Mascot"
                       className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
                       loading="lazy"
@@ -917,88 +899,7 @@ export default function ContactPage() {
         {/* ═══════════════════════════════════════════════════
             SECTION 6: FOOTER
         ═══════════════════════════════════════════════════ */}
-        <footer className="bg-[#05162E] py-12 text-slate-400 text-sm border-t border-white/10">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-              <div className="md:col-span-2 space-y-3">
-                <JawaafLogo isWhite={true} className="h-10 w-auto" />
-                <p className="text-xs sm:text-sm text-slate-300 max-w-md leading-relaxed mt-2">
-                  Jawaaf IELTS is powered by Jawaaf Consulting Academy Pvt. Ltd., located at New Plaza, Putalisadak,
-                  Kathmandu, Nepal.
-                </p>
-                <p className="text-xs text-slate-400">
-                  New Plaza, Putalisadak, Kathmandu, Nepal | 01-4547115 | myjawaafofficial@gmail.com
-                </p>
-              </div>
-
-              <div>
-                <h5 className="font-extrabold text-white text-xs uppercase tracking-wider mb-3">Platform Links</h5>
-                <ul className="space-y-2 text-xs sm:text-sm">
-                  <li>
-                    <Link to="/" className="hover:text-white transition-colors">
-                      Home
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/features" className="hover:text-white transition-colors">
-                      Platform Features
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/pricing" className="hover:text-white transition-colors">
-                      Pricing &amp; Packages
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/about-us" className="hover:text-white transition-colors">
-                      About Us
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/contact" className="text-[#EE6055] font-bold">
-                      Contact
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h5 className="font-extrabold text-white text-xs uppercase tracking-wider mb-3">Student Portal</h5>
-                <ul className="space-y-2 text-xs sm:text-sm">
-                  <li>
-                    <Link to="/demo-exam" className="hover:text-white transition-colors">
-                      Take Free Demo Mock
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/register" className="hover:text-white transition-colors">
-                      Create Free Account
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/login" className="hover:text-white transition-colors">
-                      Student Login
-                    </Link>
-                  </li>
-                  <li>
-                    <a href="tel:014547115" className="hover:text-white transition-colors">
-                      Call Support: 01-4547115
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-              <p>&copy; {new Date().getFullYear()} Jawaaf Consulting Academy Pvt. Ltd. All rights reserved.</p>
-              <div className="flex gap-4">
-                <span>Kathmandu, Nepal</span>
-                <span>•</span>
-                <span>CD-IELTS Preparation</span>
-              </div>
-            </div>
-          </div>
-        </footer>
+        <HomepageFooter/>
         <PublicMobileBottomNav />
       </div>
     </>

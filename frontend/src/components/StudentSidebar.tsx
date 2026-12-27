@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import JawaafLogo from './JawaafLogo';
+import { loadCoursesPage } from '../routes/routePrefetch';
 
 const navItems = [
   { label: 'Dashboard', to: '/dashboard', icon: Monitor, match: (path: string) => path === '/dashboard' },
@@ -92,6 +93,8 @@ export default function StudentSidebar({ variant = 'default', isOpen = false, on
             <Link
               key={item.label}
               to={item.to}
+              onPointerEnter={item.to === '/courses' && !active ? () => { void loadCoursesPage().catch(() => undefined); } : undefined}
+              onFocus={item.to === '/courses' && !active ? () => { void loadCoursesPage().catch(() => undefined); } : undefined}
               onClick={onClose}
               className={`mx-2 flex min-h-11 items-center gap-3 rounded-[14px] px-4 py-3 transition-all ${
                 active

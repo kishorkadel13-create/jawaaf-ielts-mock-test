@@ -1,9 +1,14 @@
+import { breadcrumb, organizationId, guideArticle, articleSlugs } from '../data/businessSeo.js';
+import SocialMetadata from '../components/SocialMetadata';
+import { HomepageFooter } from '../components/homepage/experience/ClosingSections';
+import '../components/homepage/homepage.css';
+import '../components/homepage/experience/experience.css';
 import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { GuideContextText } from '../components/GuideContextLinks';
 import { Helmet } from 'react-helmet-async';
 import PublicSubpageHeader from '../components/PublicSubpageHeader';
 import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
-import JawaafLogo from '../components/JawaafLogo';
 import { seoGuides } from '../data/seoGuides';
 import { guideStudyNotes } from '../data/guideStudyNotes.js';
 
@@ -45,29 +50,14 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
     '@graph': [
       {
         '@type': 'WebPage',
+        '@id': canonicalUrl + '#page',
+        publisher: { '@id': organizationId },
         name: guide.metaTitle,
         url: canonicalUrl,
         description: guide.metaDescription,
       },
-      {
-        '@type': 'EducationalOrganization',
-        name: 'Jawaaf Consulting Academy Pvt. Ltd.',
-        url: 'https://jawaafielts.com',
-        telephone: '01-4547115',
-        email: 'myjawaafofficial@gmail.com',
-        sameAs: [
-          'https://www.youtube.com/@JAWAAF',
-          'https://www.facebook.com/myjawaaf',
-          'https://www.tiktok.com/@jawaaf.edu',
-        ],
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'New Plaza, Putalisadak',
-          addressLocality: 'Kathmandu',
-          addressRegion: 'Bagmati',
-          addressCountry: 'NP',
-        },
-      },
+      breadcrumb('/' + slug, guide.h1Prefix + guide.h1Highlight + guide.h1Suffix),
+      ...(articleSlugs.has(slug) ? [guideArticle(guide)] : []),
       {
         '@type': 'FAQPage',
         mainEntity: guide.faqs.map((f) => ({
@@ -90,13 +80,9 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
         <meta name="keywords" content={guide.metaKeywords} />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:title" content={guide.metaTitle} />
-        <meta property="og:description" content={guide.metaDescription} />
-        <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg" />
-        <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
       </Helmet>
+      <SocialMetadata path={'/' + slug} title={guide.metaTitle} description={guide.metaDescription} />
 
       <div className="min-h-screen bg-[#F4F7FB]" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
         {/* ── HERO CANVAS ── */}
@@ -124,7 +110,10 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
                 </h1>
 
                 <p className="mt-4 text-blue-50 text-sm sm:text-base md:text-lg leading-relaxed max-w-3xl">
-                  {guide.intro}
+                  <GuideContextText slug={slug} field="intro">{guide.intro}</GuideContextText>
+                  {(slug === 'ielts-writing-practice-evaluation' || slug === 'ielts-speaking-practice-mock-test') && <>
+                    {' '}Explore the other modules in our <Link className="jca-context-link" to="/computer-based-ielts-mock-test">computer-based IELTS mock test</Link>.
+                  </>}
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -172,7 +161,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
                   0{idx + 1} • Feature
                 </p>
                 <h3 className="text-lg font-extrabold text-[#05162E] mb-2">{item.title}</h3>
-                <p className="text-slate-600 text-sm leading-relaxed">{item.desc}</p>
+                <p className="text-slate-600 text-sm leading-relaxed"><GuideContextText slug={slug} field="highlight" index={idx}>{item.desc}</GuideContextText></p>
               </div>
             ))}
           </div>
@@ -189,13 +178,15 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#05162E]">{guide.checklistHeading}</h2>
               </div>
               <ul className="space-y-3">
-                {guide.checklist.map((pt) => (
+                {guide.checklist.map((pt, idx) => (
                   <li key={pt} className="flex items-start gap-2.5 text-sm sm:text-base text-slate-700 font-medium">
                     <CheckCircle className="h-5 w-5 text-[#1E3A6E] shrink-0 mt-0.5" />
-                    <span>{pt}</span>
+                    <span><GuideContextText slug={slug} field="checklist" index={idx}>{pt}</GuideContextText></span>
                   </li>
                 ))}
               </ul>
+            {slug === 'how-to-prepare-for-ielts-in-nepal' && <p className="mt-3">For preparation costs, see <Link className="jca-context-link" to="/pricing">IELTS course fees</Link>.</p>}
+            {slug === 'ielts-classes-in-kathmandu' && <p className="mt-3"><Link className="jca-context-link" to="/pricing">Compare IELTS course fees</Link></p>}
             </div>
 
             <div className="lg:col-span-5 bg-gradient-to-br from-[#0B2558] to-[#1E3A6E] rounded-2xl p-6 sm:p-7 text-white space-y-4">
@@ -300,21 +291,7 @@ export default function SeoGuidePage({ slug }: SeoGuidePageProps) {
         </section>
 
         {/* ── FOOTER ── */}
-        <footer className="bg-[#05162E] py-10 text-slate-400 text-sm border-t border-white/10">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <JawaafLogo isWhite={true} className="h-9 w-auto" />
-              <span className="text-xs text-slate-400">New Plaza, Putalisadak, Kathmandu • 01-4547115</span>
-            </div>
-            <div className="flex flex-wrap gap-4 text-xs">
-              <Link to="/" className="hover:text-white">Home</Link>
-              <Link to="/features" className="hover:text-white">Features</Link>
-              <Link to="/pricing" className="hover:text-white">Pricing</Link>
-              <Link to="/about-us" className="hover:text-white">About Us</Link>
-              <Link to="/contact" className="hover:text-white">Contact</Link>
-            </div>
-          </div>
-        </footer>
+        <HomepageFooter/>
         <PublicMobileBottomNav />
       </div>
     </>

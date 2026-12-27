@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import './finalConversion.css';
+import '../../publicContextLinks.css';
 
 // Replace with /images/homepage/hooty-final-cta.png when the dedicated art is supplied.
-const hootySrc = '/images/study_plan/hooty-04-ready.png';
+const hootySrc = '/images/study_plan/hooty-04-ready-800.webp';
 
 function HootyIllustration() {
   return <div className="jca-invite-art" aria-hidden="true">
@@ -16,7 +17,7 @@ function HootyIllustration() {
       <path d="M77 427C146 331 226 282 336 249S459 218 485 194" />
     </svg>
     <div className="jca-invite-mascot">
-      <img src={hootySrc} alt="" width="1254" height="1254" decoding="async" />
+      <img src={hootySrc} alt="" width="800" height="800" decoding="async" />
     </div>
     <svg className="jca-invite-correction" viewBox="0 0 64 64" fill="none">
       <g className="jca-invite-cross">
@@ -85,7 +86,7 @@ export function FinalConversion() {
             </span> Here.</span></span>
             <span className="jca-invite-title-serif"><span>Not on Exam Day.</span></span>
           </h2>
-          <p className="jca-invite-description">Take a free computer-based IELTS mock test in Nepal. Discover where you're losing marks, learn from your mistakes and prepare with personalised expert guidance.</p>
+          <p className="jca-invite-description">Take a free <Link className="jca-context-link" to="/computer-based-ielts-mock-test">computer-based IELTS mock test in Nepal</Link>. Discover where you're losing marks, learn from your mistakes and prepare with personalised expert guidance.</p>
         </div>
         <HootyIllustration />
         <div className="jca-invite-actions">

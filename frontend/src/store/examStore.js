@@ -177,7 +177,7 @@ export const useExamStore = create((set, get) => ({
 
   // Auto-saves answers to database REST api
   autosave: async () => {
-    const { attemptId, answers, autosaveStatus, isFinished } = get();
+    const { attemptId, answers, isFinished } = get();
     if (!attemptId || isFinished) return;
 
     if (isDemoAttempt(attemptId)) {
@@ -188,7 +188,7 @@ export const useExamStore = create((set, get) => ({
           activeSectionIndex: get().activeSectionIndex
         }));
         set({ autosaveStatus: 'saved' });
-      } catch (err) {
+      } catch {
         set({ autosaveStatus: 'error' });
       }
       return;
@@ -214,11 +214,11 @@ export const useExamStore = create((set, get) => ({
   // Auto-submit triggers when timer expires
   autoSubmit: async () => {
     console.log('⏰ Timer expired! Triggering auto-submit...');
-    await get().submitExam(true);
+    await get().submitExam();
   },
 
   // Core submit exam method
-  submitExam: async (isAutomatic = false) => {
+  submitExam: async () => {
     const { attemptId, answers, isSubmitting, isFinished } = get();
     if (!attemptId || isSubmitting || isFinished) return null;
 
@@ -265,8 +265,8 @@ export const useExamStore = create((set, get) => ({
       // 3. Clear Local cache to prevent reload loop
       try {
         localStorage.removeItem(`jawaaf_exam_state_${attemptId}`);
-      } catch (e) {
-        // ignore
+      } catch {
+        // Local storage may be unavailable.
       }
 
       return data;

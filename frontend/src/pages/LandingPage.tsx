@@ -1,3 +1,4 @@
+import SocialMetadata from '../components/SocialMetadata';
 import { Helmet } from 'react-helmet-async';
 import HomepageNavigation from '../components/homepage/HomepageNavigation';
 import CinematicHero from '../components/homepage/CinematicHero';
@@ -12,20 +13,14 @@ export default function LandingPage() {
   return (
     <>
       <Helmet>
-        <title>Free Computer-Based IELTS Mock Test in Nepal | Jawaaf IELTS</title>
+        <title>IELTS Preparation in Nepal | Online & Physical Classes – Jawaaf</title>
         <meta
           name="description"
-          content="Take a free computer-based IELTS mock test in Nepal. Explore practice for all four skills, recorded lessons and instructor feedback at Jawaaf IELTS."
+          content="Prepare for IELTS in Nepal with recorded courses, computer-based mock tests, personal feedback and physical classes in Putalisadak, Kathmandu."
         />
         <link rel="canonical" href="https://jawaafielts.com/" />
-        <meta property="og:title" content="Free Computer-Based IELTS Mock Test in Nepal | Jawaaf IELTS" />
-        <meta
-          property="og:description"
-          content="Experience the real computer-based IELTS CBT interface with timed mock tests, instant band scoring, writing feedback, and 1-on-1 speaking practice."
-        />
-        <meta property="og:url" content="https://jawaafielts.com/" />
-        <meta property="og:image" content="https://jawaafielts.com/images/jawaaf-social.jpg" />
-      </Helmet>
+        </Helmet>
+      <SocialMetadata path={'/'} title={'IELTS Preparation in Nepal | Online & Physical Classes – Jawaaf'} description={'Prepare for IELTS in Nepal with recorded courses, computer-based mock tests, personal feedback and physical classes in Putalisadak, Kathmandu.'} />
       <div className="jca-home" id="homepage-top" tabIndex={-1}>
       <HomepageNavigation />
       <main>

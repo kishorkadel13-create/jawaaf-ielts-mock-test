@@ -1,4 +1,5 @@
-import React, { lazy, Suspense } from 'react';
+import { loadAdminCoursesPage, loadAdminDashboardPage, loadAdminRegisteredStudentsPage, loadAdminStudentResultsPage, loadAdminStudentsPage, loadAdminSubmissionsPage, loadAdminTestsPage, loadAdminTodayGoalsPage, loadAdminVisaPromotionsPage, loadCoursesPage, loadDashboardPage, loadHistoryPage, loadMockTestsPage, loadProfilePage, loadSettingsPage, loadTFNGMasteryPage } from './routePrefetch';
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -16,36 +17,20 @@ const loadVerifyEmailPage = () => import('../pages/VerifyEmailPage');
 const loadForgotPasswordPage = () => import('../pages/ForgotPasswordPage');
 const loadResetPasswordPage = () => import('../pages/ResetPasswordPage');
 
-const loadDashboardPage = () => import('../pages/DashboardPage');
-const loadMockTestsPage = () => import('../pages/MockTestsPage');
 const loadBookSpeakingPage = () => import('../pages/BookSpeakingPage');
-const loadCoursesPage = () => import('../pages/CoursesPage');
-const loadHistoryPage = () => import('../pages/HistoryPage');
-const loadProfilePage = () => import('../pages/ProfilePage');
-const loadSettingsPage = () => import('../pages/SettingsPage');
 const loadAccessRequestPage = () => import('../pages/AccessRequestPage');
 const loadExamInterface = () => import('../pages/ExamInterface');
 const loadResultPage = () => import('../pages/ResultPage');
 const loadDemoResultPage = () => import('../pages/DemoResultPage');
 const loadWritingTask1FeedbackPage = () => import('../pages/feedback/writing-task-1');
 const loadWritingTask2FeedbackPage = () => import('../pages/feedback/writing-task-2');
-const loadTFNGMasteryPage = () => import('../pages/mastery/TFNGMasteryPage');
 import RecordedCoursesTransition from '../components/RecordedCoursesTransition';
 
-const loadAdminDashboardPage = () => import('../pages/admin/AdminDashboardPage');
-const loadAdminTestsPage = () => import('../pages/admin/AdminTestsPage');
-const loadAdminCoursesPage = () => import('../pages/admin/AdminCoursesPage');
 const loadAdminSessionMonitorPage = () => import('../pages/admin/AdminSessionMonitorPage');
 const loadAdminRegistrationAnalyticsPage = () => import('../pages/admin/AdminRegistrationAnalyticsPage');
-const loadAdminTodayGoalsPage = () => import('../pages/admin/AdminTodayGoalsPage');
-const loadAdminVisaPromotionsPage = () => import('../pages/admin/AdminVisaPromotionsPage');
-const loadAdminStudentResultsPage = () => import('../pages/admin/AdminStudentResultsPage');
 const loadAdminReadingMasteryPage = () => import('../pages/admin/AdminReadingMasteryPage');
 const loadAdminTestDetailsPage = () => import('../pages/admin/AdminTestDetailsPage');
 const loadAdminAccessPage = () => import('../pages/admin/AdminAccessPage');
-const loadAdminSubmissionsPage = () => import('../pages/admin/AdminSubmissionsPage');
-const loadAdminStudentsPage = () => import('../pages/admin/AdminStudentsPage');
-const loadAdminRegisteredStudentsPage = () => import('../pages/admin/AdminRegisteredStudentsPage');
 const loadTeacherDashboardPage = () => import('../pages/admin/TeacherDashboardPage');
 const loadTeacherMessagesPage = () => import('../pages/admin/TeacherMessagesPage');
 const loadAdminGoodAnswersVideosPage = () => import('../pages/admin/AdminGoodAnswersVideosPage');
@@ -94,28 +79,6 @@ const TeacherDashboardPage = lazy(loadTeacherDashboardPage);
 const TeacherMessagesPage = lazy(loadTeacherMessagesPage);
 const AdminGoodAnswersVideosPage = lazy(loadAdminGoodAnswersVideosPage);
 const AdminHootyPage = lazy(loadAdminHootyPage);
-
-export const prefetchStudentRoutes = () => {
-  loadDashboardPage();
-  loadCoursesPage();
-  loadMockTestsPage();
-  loadHistoryPage();
-  loadProfilePage();
-  loadSettingsPage();
-  loadTFNGMasteryPage();
-};
-
-export const prefetchAdminRoutes = () => {
-  loadAdminDashboardPage();
-  loadAdminTestsPage();
-  loadAdminCoursesPage();
-  loadAdminTodayGoalsPage();
-  loadAdminVisaPromotionsPage();
-  loadAdminStudentResultsPage();
-  loadAdminSubmissionsPage();
-  loadAdminStudentsPage();
-  loadAdminRegisteredStudentsPage();
-};
 
 export default function AppRoutes() {
   return (

@@ -3,14 +3,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { faqCategories, faqEntries } from '../src/components/mockLanding/faqData.js';
+import { pricingSeo, pricingSchema, plans, pricingFaqs } from '../src/components/pricing/pricingData.js';
 import { mockSchema } from '../src/components/mockLanding/schema.js';
 import { mockSeo, faqs } from '../src/components/mockLanding/content.js';
 import { guideStudyNotes } from '../src/data/guideStudyNotes.js';
+import { publicSeoRoutes, canonicalUrl } from './public-seo-routes.mjs';
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(frontend, 'dist');
 const config = JSON.parse(fs.readFileSync(path.join(frontend, '../vercel.json'), 'utf8'));
 const read = (name) => fs.readFileSync(path.join(dist, name), 'utf8');
+const escapeHtml = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+const routerSource = fs.readFileSync(path.join(frontend, 'src/routes/AppRoutes.jsx'), 'utf8');
+for (const route of publicSeoRoutes) {
+  const html = read(route.path === '/' ? 'index.html' : route.path.slice(1) + '.html');
+  const head = html.split('</head>')[0];
+  assert.ok(routerSource.includes('path="' + route.path + '"'), 'Unregistered public route: ' + route.path);
+  assert.equal((head.match(/<title\b/g) || []).length, 1, 'Title count: ' + route.path);
+  assert.equal((head.match(/name="description"/g) || []).length, 1, 'Description count: ' + route.path);
+  assert.equal((head.match(/rel="canonical"/g) || []).length, 1, 'Canonical count: ' + route.path);
+  assert.ok(head.includes('href="' + canonicalUrl(route.path) + '"'), 'Canonical mismatch: ' + route.path);
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, 'Heading count: ' + route.path);
+  assert.match(html, /<html lang="en"/);
+  assert.match(html, /<a\b[^>]*href="\//, 'Missing internal links: ' + route.path);
+  assert.doesNotMatch(head, /noindex|localhost|vercel\.app/, 'Indexability: ' + route.path);
+  assert.doesNotMatch(html, /Nepal.s #1 Computer-Based IELTS Mock Test &amp; Preparation Platform/, 'Legacy fallback: ' + route.path);
+}
+const shell = read('app-shell.html');
+assert.doesNotMatch(shell, /<h1\b|rel="canonical"|IELTS Course Fees/, 'Private shell contains public page content');
+assert.equal((shell.match(/<div id="root"><\/div>/g) || []).length, 1);
 const mock = read('computer-based-ielts-mock-test.html');
 assert.equal((mock.match(/<h1\b/g) || []).length, 1, 'Mock landing must have one H1');
 assert.equal((mock.match(/rel="canonical"/g) || []).length, 1, 'Mock landing must have one canonical');
@@ -18,7 +40,7 @@ assert.match(mock, /https:\/\/jawaafielts\.com\/computer-based-ielts-mock-test/)
 assert.match(mock, /ComputerBasedMockPage-.*\.css/);
 assert.match(mock, /Frequently Asked Questions/);
 assert.match(mock, /BreadcrumbList/);
-assert.ok(mock.includes('<title data-static-seo="true">' + mockSeo.title + '</title>'));
+assert.ok(mock.includes('<title data-page-seo="true">' + mockSeo.title + '</title>'));
 assert.equal((mock.match(/name="description"/g) || []).length, 1);
 assert.equal((mock.match(/name="robots"/g) || []).length, 1);
 assert.doesNotMatch(mock, /<div id="root">[^<]*<\/title>/, 'Malformed prerendered title');
@@ -44,11 +66,24 @@ assert.ok(schemas.some(s => JSON.stringify(s) === JSON.stringify(mockSchema())),
 for (const href of ['/ielts-listening-practice-test', '/ielts-reading-practice-test', '/pricing', '/ielts-classes-in-putalisadak']) {
   assert.ok(mock.includes('href="' + href + '"'), 'Missing contextual link: ' + href);
 }
+const pricing = read('pricing.html');
+assert.equal((pricing.match(/<h1\b/g) || []).length, 1, 'Pricing must have one H1');
+assert.equal((pricing.match(/rel="canonical"/g) || []).length, 1, 'Pricing must have one canonical');
+assert.ok(pricing.includes('href="' + pricingSeo.canonical + '"'));
+const pricingHeading = pricing.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || '';
+assert.match(pricingHeading.replace(/<[^>]+>/g, ''), /IELTS Course Fees/);
+for (const plan of plans) {
+  assert.ok(pricing.includes('id="' + plan.key + '"'), 'Missing plan: ' + plan.key);
+  if (plan.days) assert.ok(pricing.includes(plan.price.toLocaleString('en-US')), 'Missing price: ' + plan.key);
+}
+const pricingSchemas = [...pricing.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+assert.ok(pricingSchemas.some(s => JSON.stringify(s) === JSON.stringify(pricingSchema())), 'Pricing schema mismatch');
+for (const [question] of pricingFaqs) assert.ok(pricing.includes(question), 'Missing pricing FAQ: ' + question);
 const home = read('index.html');
 assert.equal((home.match(/<h1\b/g) || []).length, 1, 'Homepage must have one H1');
 assert.match(home, /rel="canonical" href="https:\/\/jawaafielts\.com\/"/);
-assert.match(home, /jawaaf-social\.jpg/);
-assert.ok(fs.statSync(path.join(dist, 'images/jawaaf-social.jpg')).size < 300_000);
+assert.match(home, /jawaaf-ielts-home\.jpg/);
+assert.ok(fs.statSync(path.join(dist, 'images/social/jawaaf-ielts-home.jpg')).size < 300_000);
 for (const name of ['login.html', 'register.html', '404.html']) {
   assert.match(read(name), /noindex/, name + ' must be noindex');
 }
@@ -56,12 +91,13 @@ const sitemap = read('sitemap.xml');
 assert.doesNotMatch(sitemap, /<lastmod>|\/login<|\/register<|\/admin[<\/]|\/dashboard</);
 const locations = [...sitemap.matchAll(/<loc>https:\/\/jawaafielts\.com\/([^<]*)<\/loc>/g)].map((m) => m[1]);
 assert.equal(locations.filter(x => x === 'computer-based-ielts-mock-test').length, 1);
+assert.equal(locations.filter(x => x === 'pricing').length, 1);
 for (const slug of locations) {
   assert.ok(fs.existsSync(path.join(dist, slug ? slug + '.html' : 'index.html')), 'Missing static page: ' + slug);
 }
 for (const [slug, notes] of Object.entries(guideStudyNotes)) {
   const html = read(slug + '.html');
-  if (slug !== 'computer-based-ielts-mock-test') assert.ok(html.includes(notes.title), 'Missing static study notes: ' + slug);
+  if (slug !== 'computer-based-ielts-mock-test') assert.ok(html.includes(escapeHtml(notes.title)), 'Missing static study notes: ' + slug);
   for (const link of notes.links) {
     assert.ok(locations.includes(link.href.slice(1)), 'Study link missing from sitemap: ' + link.href);
   }

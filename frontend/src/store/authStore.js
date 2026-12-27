@@ -4,6 +4,7 @@ import { authDemoPath, storedDemoIntent } from '../utils/demoIntent.ts';
 
 let authSubscription = null;
 let pendingLoginClaim = false;
+let sessionRefreshPromise = null;
 
 const requestLoginSessionApi = async (path, token, method = 'GET') => {
   const baseUrl = String(import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
@@ -98,6 +99,9 @@ export const useAuthStore = create((set, get) => ({
           hasInitialized: true,
           error: null
         });
+        if (event === 'TOKEN_REFRESHED' && typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('course-auth-refreshed'));
+        }
       }
 
       if (event === 'SIGNED_OUT') {
@@ -190,9 +194,15 @@ export const useAuthStore = create((set, get) => ({
 
       const expiresAtMs = Number(session.expires_at || 0) * 1000;
       const shouldRefresh = !expiresAtMs || expiresAtMs - Date.now() < minValiditySeconds * 1000;
-      const activeSession = shouldRefresh
-        ? (await supabase.auth.refreshSession()).data.session
-        : session;
+      if (shouldRefresh && !sessionRefreshPromise) {
+        sessionRefreshPromise = supabase.auth.refreshSession()
+          .then(({ data, error }) => {
+            if (error) throw error;
+            return data.session;
+          })
+          .finally(() => { sessionRefreshPromise = null; });
+      }
+      const activeSession = shouldRefresh ? await sessionRefreshPromise : session;
 
       if (!activeSession?.access_token) return null;
 

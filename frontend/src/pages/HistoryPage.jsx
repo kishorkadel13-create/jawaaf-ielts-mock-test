@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuthStore } from '../store/authStore.js';
@@ -269,7 +269,6 @@ export default function HistoryPage() {
       return sortOrder === 'newest' ? secondTime - firstTime : firstTime - secondTime;
     }), [activeFilter, activeWritingTaskFilter, attempts, sortOrder]);
 
-  const reviewedCount = attempts.filter(attempt => attempt.review_status !== 'teacher_review_pending').length;
   const pendingCount = attempts.filter(attempt => attempt.review_status === 'teacher_review_pending').length;
   const scoreAttempts = attempts.filter(attempt => attempt.review_status !== 'teacher_review_pending');
   const bestScore = scoreAttempts.length

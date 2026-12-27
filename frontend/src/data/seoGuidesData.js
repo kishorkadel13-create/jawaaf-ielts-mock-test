@@ -63,9 +63,9 @@ export const seoGuidesData = {
     h1Prefix: 'Best ',
     h1Highlight: 'IELTS Classes in Kathmandu',
     h1Suffix: ' — Putalisadak',
-    metaTitle: 'Best IELTS Classes in Kathmandu & Putalisadak | Jawaaf IELTS',
+    metaTitle: 'IELTS Classes in Kathmandu | Fees & Free Trial – Jawaaf',
     metaDescription:
-      'Join the best IELTS institute in Kathmandu at New Plaza, Putalisadak. Morning & evening IELTS classes, expert teachers & computer lab coaching.',
+      'Join IELTS classes in Putalisadak, Kathmandu for NPR 10,000 with computer lab access, unlimited mock tests, personal feedback and two free trial classes.',
     metaKeywords:
       'best IELTS in Kathmandu, IELTS classes in Kathmandu, IELTS preparation Kathmandu, IELTS coaching in Kathmandu, IELTS institute Kathmandu, best IELTS classes in Kathmandu, IELTS classes in Putalisadak, IELTS institute in Putalisadak, IELTS classes near New Plaza, IELTS preparation in Putalisadak, best IELTS teacher in Kathmandu, IELTS morning classes Kathmandu, IELTS evening classes Kathmandu, best IELTS institute in Nepal',
     intro:

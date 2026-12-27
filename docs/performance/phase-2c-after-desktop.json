@@ -1,0 +1,406 @@
+{
+  "config": {
+    "mode": "desktop",
+    "repeats": 1,
+    "viewport": "1440x900",
+    "cpuRate": 1,
+    "latencyMs": 0,
+    "downloadBytesPerSecond": -1,
+    "observationAfterLoadMs": 3500,
+    "host": "local Vite production preview"
+  },
+  "results": [
+    {
+      "path": "/",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 11083,
+        "js": 211872,
+        "css": 61778,
+        "video": 0,
+        "font": 68676,
+        "image": 514612,
+        "other": 5389
+      },
+      "requests": 39,
+      "fcp": 640,
+      "lcp": {
+        "time": 1600,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.0013210710495927093,
+      "longTaskMs": 98,
+      "tbtDiagnosticMs": 48,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54402/assets/LandingPage-DvHocufD.css",
+        "http://127.0.0.1:54402/assets/answerComparison-BJt3mJ9y.css",
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 174777
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/study_plan/hooty-04-ready-800.webp",
+          "bytes": 149440
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/why-jawaaf/ielts-exam-interface.webp",
+          "bytes": 141388
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/home/Jawaaf-IELTS-Hero-poster.webp",
+          "bytes": 125786
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/mascot/hooty-chatbot-640.webp",
+          "bytes": 94588
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 44774
+        },
+        {
+          "url": "http://127.0.0.1:54402/fonts/manrope-latin-variable.woff2",
+          "bytes": 24736
+        },
+        {
+          "url": "http://127.0.0.1:54402/fonts/playfair-display-italic-600.woff2",
+          "bytes": 23528
+        }
+      ]
+    },
+    {
+      "path": "/",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 6300,
+        "css": 1500,
+        "video": 3778263,
+        "font": 900,
+        "image": 1500,
+        "other": 1661
+      },
+      "requests": 41,
+      "fcp": 48,
+      "lcp": {
+        "time": 1200,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.0011856911197112032,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54402/assets/LandingPage-DvHocufD.css",
+        "http://127.0.0.1:54402/assets/answerComparison-BJt3mJ9y.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/images/home/Jawaaf-IELTS-Hero.mp4",
+          "bytes": 3778263
+        },
+        {
+          "url": "http://127.0.0.1:54402/api/homepage/good-answers-videos",
+          "bytes": 1361
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/home/Jawaaf-IELTS-Hero-poster.webp",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/study_plan/hooty-04-ready-800.webp",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/mascot/hooty-chatbot-640.webp",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 13207,
+        "js": 202602,
+        "css": 64080,
+        "video": 0,
+        "font": 24736,
+        "image": 878523,
+        "other": 4028
+      },
+      "requests": 41,
+      "fcp": 672,
+      "lcp": {
+        "time": 816,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54402/image/pricing/previews/hero-classroom.webp"
+      },
+      "cls": 0,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54402/assets/PricingPage-BIvtcBB7.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/images/pricing/idp-certificate.png",
+          "bytes": 288783
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 174777
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/previews/hero-classroom.webp",
+          "bytes": 131100
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/previews/writing-review.webp",
+          "bytes": 112862
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/mascot/hooty-chatbot-640.webp",
+          "bytes": 94588
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/reading-mock-test-optimized-800.webp",
+          "bytes": 51330
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/recorded-class-optimized-800.webp",
+          "bytes": 51306
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 44774
+        }
+      ]
+    },
+    {
+      "path": "/pricing",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 5700,
+        "css": 1200,
+        "video": 0,
+        "font": 300,
+        "image": 3900,
+        "other": 300
+      },
+      "requests": 42,
+      "fcp": 48,
+      "lcp": {
+        "time": 376,
+        "element": "IMG",
+        "id": "",
+        "url": "http://127.0.0.1:54402/image/pricing/previews/hero-classroom.webp"
+      },
+      "cls": 1.2441292384687926e-05,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+        "http://127.0.0.1:54402/assets/PricingPage-BIvtcBB7.css",
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/PricingPage-BIvtcBB7.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/previews/hero-classroom.webp",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/reading-mock-test-optimized-800.webp",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/image/pricing/idp-logo.png",
+          "bytes": 300
+        }
+      ]
+    },
+    {
+      "path": "/computer-based-ielts-mock-test",
+      "run": 1,
+      "cache": "cold",
+      "bytes": {
+        "html": 19878,
+        "js": 244901,
+        "css": 60457,
+        "video": 0,
+        "font": 24736,
+        "image": 97998,
+        "other": 4028
+      },
+      "requests": 37,
+      "fcp": 48,
+      "lcp": {
+        "time": 1264,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.06612833888691635,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/ComputerBasedMockPage-HI7bMOaw.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 174777
+        },
+        {
+          "url": "http://127.0.0.1:54402/images/mascot/hooty-chatbot-640.webp",
+          "bytes": 94588
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 44774
+        },
+        {
+          "url": "http://127.0.0.1:54402/fonts/manrope-latin-variable.woff2",
+          "bytes": 24736
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/chunk-DbOYZHAp2.js",
+          "bytes": 13118
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/ComputerBasedMockPage.tsx-DKRuF7TC.js",
+          "bytes": 12803
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/chunk-DkFRDeIM.js",
+          "bytes": 9287
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/ExamDemonstration.tsx-K9j3ZuQU.js",
+          "bytes": 9099
+        }
+      ]
+    },
+    {
+      "path": "/computer-based-ielts-mock-test",
+      "run": 1,
+      "cache": "warm",
+      "bytes": {
+        "html": 300,
+        "js": 7800,
+        "css": 1200,
+        "video": 0,
+        "font": 300,
+        "image": 600,
+        "other": 300
+      },
+      "requests": 40,
+      "fcp": 36,
+      "lcp": {
+        "time": 1188,
+        "element": "P",
+        "id": "",
+        "url": ""
+      },
+      "cls": 0.0661156423876613,
+      "longTaskMs": 0,
+      "tbtDiagnosticMs": 0,
+      "blocking": [
+        "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+        "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+        "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+        "http://127.0.0.1:54402/assets/ComputerBasedMockPage-HI7bMOaw.css"
+      ],
+      "largest": [
+        {
+          "url": "http://127.0.0.1:54402/assets/index-2NKfUnlm.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/index-CrRj1VcJ.js",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/experience-B5te0zv2.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/HomepageNavigation-DbJoq9wA.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/ComputerBasedMockPage-HI7bMOaw.css",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/site.webmanifest",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/fonts/manrope-latin-variable.woff2",
+          "bytes": 300
+        },
+        {
+          "url": "http://127.0.0.1:54402/assets/ComputerBasedMockPage.tsx-DKRuF7TC.js",
+          "bytes": 300
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,8 @@
     "build": "vite build && node scripts/prerender-seo.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:seo": "node scripts/verify-seo.mjs"
+    "test:seo": "node scripts/verify-seo.mjs && node scripts/verify-social-seo.mjs",
+    "assets:social": "node scripts/generate-social-images.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
