@@ -17,6 +17,8 @@
 .course-touch-surface {
   position: absolute; inset: 0; z-index: 10; background: transparent;
   border: 0; touch-action: manipulation;
+  background: transparent !important; box-shadow: none !important;
+  opacity: 1; -webkit-tap-highlight-color: transparent;
 }
 .course-controls, .course-iframe-fullscreen {
   position: relative; z-index: 30; background: #101010; color: white;
@@ -109,6 +111,19 @@
 .course-player-dialog:modal .course-iframe-fullscreen,
 .course-player-stage:fullscreen .course-iframe-fullscreen {
   padding: 0 max(10px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+/* Rotate the complete player together when a mobile viewport is in portrait.
+   The video surface remains unobscured and the controls share its coordinates. */
+@media (orientation: portrait) {
+  .course-player-dialog:modal .course-player-stage.is-mobile-viewport {
+    position: absolute; top: 50%; left: 50%;
+    width: 100vh; width: 100dvh; height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg); transform-origin: center;
+  }
+  .course-player-dialog:modal .is-mobile-viewport .course-controls,
+  .course-player-dialog:modal .is-mobile-viewport .course-iframe-fullscreen {
+    padding: 0 max(10px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-top));
+  }
 }
 body:has(.course-player-dialog:modal) .hooty-launcher,
 body:has(.course-player-stage:fullscreen) .hooty-launcher,

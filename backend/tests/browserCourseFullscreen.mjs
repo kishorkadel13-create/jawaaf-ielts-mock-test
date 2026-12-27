@@ -49,8 +49,8 @@ try {
     && r.stage.bottom <= r.viewport[1]+1 && r.media.x >= -1 && r.media.y >= -1
     && r.media.right <= r.viewport[0]+1 && r.media.bottom <= r.viewport[1]+1;
   const portrait = await evaluate(measure);
-  if (!portrait?.modal || portrait.transform !== 'none' || !fits(portrait))
-    throw new Error('Portrait fullscreen layout failed: ' + JSON.stringify(portrait));
+  if (!portrait?.modal || portrait.transform === 'none' || !fits(portrait))
+    throw new Error('Portrait landscape fullscreen failed: ' + JSON.stringify(portrait));
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
   await sleep(200);
   const landscape = await evaluate(measure);
@@ -103,7 +103,7 @@ try {
   }
   const range = await evaluate(`(()=>{const r=document.querySelector('input[type=range]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   for (const fraction of [0, .25, .5, .75, 1]) {
-    const point = await evaluate(`(()=>{const r=document.querySelector('input[type=range]').getBoundingClientRect();return {x:r.x+4+(r.width-8)*${fraction},y:r.y+r.height/2}})()`);
+    const point = await evaluate(`(()=>{const r=document.querySelector('input[type=range]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+4+(r.height-8)*${fraction}}})()`);
     await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
     await sleep(100);

@@ -30,6 +30,7 @@ export function useCourseFullscreen() {
   const modeRef = useRef<Mode>('inline');
   const mounted = useRef(false);
   const checkTimer = useRef<number | undefined>(undefined);
+  const mobile = useRef(false);
   const [mode, setMode] = useState<Mode>('inline');
   const [error, setError] = useState('');
   const updateMode = (next: Mode) => {
@@ -60,11 +61,10 @@ export function useCourseFullscreen() {
   const enter = () => {
     const stage = stageRef.current as WebkitElement | null;
     if (!stage) return;
-    // iOS browsers may expose wrapper fullscreen without expanding it.
-    // Use the existing top-layer viewport mode directly on these devices.
-    const iOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    // Keep mobile fullscreen in the top layer so custom controls remain available.
+    mobile.current = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (iOS) { enterViewport(); return; }
+    if (mobile.current) { enterViewport(); return; }
     const request = stage.requestFullscreen || stage.webkitRequestFullscreen;
     if (!request || document.fullscreenEnabled === false && !stage.webkitRequestFullscreen) {
       enterViewport();
@@ -175,5 +175,5 @@ export function useCourseFullscreen() {
     };
   }, [mode]);
 
-  return { stageRef, dialogRef, mode, error, enter, exit };
+  return { stageRef, dialogRef, mode, error, enter, exit, mobileViewport: mode === 'viewport' && mobile.current };
 }
