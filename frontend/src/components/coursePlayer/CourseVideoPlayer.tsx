@@ -30,7 +30,7 @@ const timeLabel = (value: number) => {
 };
 
 export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, title, poster, onTimeUpdate, onPause, notice, onRetry, onEnded, onMetadata, onMediaError, onPlayFailure, children }: Props) {
-  const { stageRef, dialogRef, mode, error, enter, exit, mobileViewport } = useCourseFullscreen();
+  const { stageRef, dialogRef, mode, error, enter, exit } = useCourseFullscreen();
   const [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -142,9 +142,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   };
   const surfaceTap = (event: React.PointerEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const rotated = mobileViewport && window.matchMedia('(orientation: portrait)').matches;
-    const side = (rotated ? event.clientY < rect.top + rect.height / 2
-      : event.clientX < rect.left + rect.width / 2) ? -1 : 1;
+    const side = event.clientX < rect.left + rect.width / 2 ? -1 : 1;
     const now = Date.now();
     if (tap.current && now - tap.current.time < 280 && tap.current.side === side) {
       window.clearTimeout(tapTimer.current);
@@ -163,7 +161,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
   </button>;
 
   return <dialog ref={dialogRef} open aria-label={title + ' video player'} className="course-player-dialog" onCancel={event => { event.preventDefault(); exit(); }}>
-    <div ref={stageRef} className={'course-player-stage' + (expanded ? ' is-expanded' : '') + (mobileViewport ? ' is-mobile-viewport' : '') + (isIframe ? ' is-embedded' : '')}
+    <div ref={stageRef} className={'course-player-stage' + (expanded ? ' is-expanded' : '') + (isIframe ? ' is-embedded' : '')}
       style={{ '--video-ratio': ratio } as CSSProperties}>
       <div className="course-video-area"><div className="course-media-surface">
         {isIframe ? <iframe src={iframeSource} title={title}
