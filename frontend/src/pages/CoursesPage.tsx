@@ -425,7 +425,7 @@ const NotesPdfReader = ({ title, resourceId, token }: { title: string; resourceI
         </div>
 
         {/* Right: Controls (Zoom, Page Navigation, Fullscreen) - NO Download button */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           {/* Zoom Controls */}
           <div className={`flex items-center rounded-lg border px-1 py-0.5 shadow-2xs ${inFullscreen ? 'border-white/20 bg-white/10 text-white' : 'border-[#DEC59C] bg-white/95 text-[#5F4630]'}`}>
             <button
@@ -654,6 +654,8 @@ export default function CoursesPage() {
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [playbackMediaError, setPlaybackMediaError] = useState('');
+  const lessonColumn = useRef<HTMLElement>(null);
+  const lessonTabs = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressRef = useRef<{ lessonId: string; seconds: number; savedAt: number; lastSaved: number | null } | null>(null);
   const progressQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -806,6 +808,7 @@ export default function CoursesPage() {
   }, [activeLesson?.id, isCourseOpen]);
 
   useEffect(() => {
+    lessonColumn.current?.scrollTo({ top: 0, behavior: 'instant' });
     restoredLesson.current = '';
     setPlaybackMediaError('');
   }, [activeLesson?.id, isCourseOpen]);
@@ -960,7 +963,7 @@ export default function CoursesPage() {
 
     return (
       <div
-        className="cinema-shell min-h-screen overflow-y-auto overflow-x-hidden bg-[#F6E7CF] bg-cover bg-center font-sans text-[#2D1A10] xl:h-screen xl:max-h-screen xl:overflow-hidden"
+        className="cinema-shell [overflow-anchor:none] min-h-screen overflow-y-auto overflow-x-hidden bg-[#F6E7CF] bg-cover bg-center font-sans text-[#2D1A10] xl:h-screen xl:max-h-screen xl:overflow-hidden"
         style={{
           fontFamily: "'Inter', 'Segoe UI', sans-serif",
           backgroundImage: `url('${assets.recordedCourses.background}')`
@@ -1029,12 +1032,12 @@ export default function CoursesPage() {
               </section>
             </aside>
 
-            <section className="order-1 flex min-w-0 flex-col px-3 py-3 sm:px-4 sm:py-4 lg:px-6 xl:order-none xl:h-screen xl:min-h-0 xl:overflow-hidden">
-              <header className="mb-3 grid shrink-0 gap-3 border-b border-[#D4B27E] pb-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-center">
+            <section ref={lessonColumn} className="order-1 flex min-w-0 flex-col px-3 py-3 sm:px-4 sm:py-4 lg:px-6 xl:order-none xl:h-screen xl:min-h-0 xl:overflow-y-auto xl:py-2 custom-scrollbar">
+              <header className="mb-3 grid shrink-0 gap-3 border-b border-[#D4B27E] pb-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-center xl:mb-2 xl:grid-cols-[minmax(0,1fr)_40%] xl:pb-2">
                 <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                   <img src={cinemaReelRing} alt="" className="cinema-ring-icon h-[42px] w-[42px] shrink-0 object-contain sm:h-[52px] sm:w-[52px]" draggable={false} />
                   <div>
-                    <h1 className="cinema-serif break-words text-[clamp(22px,7vw,34px)] font-black uppercase leading-none tracking-[0.02em] text-[#2D1A10] xl:text-[clamp(26px,2.45vw,36px)]">
+                    <h1 className="cinema-serif break-words text-[clamp(22px,7vw,34px)] font-black uppercase leading-none tracking-[0.02em] text-[#2D1A10] xl:text-[clamp(22px,1.8vw,32px)]">
                       {cinemaTitle}
                     </h1>
                     <p className="mt-0.5 text-[13px] font-semibold text-[#674A32]">{activeSectionTotal} Premium Lessons</p>
@@ -1058,7 +1061,7 @@ export default function CoursesPage() {
                 </div>
               </header>
 
-              <div className="cinema-paper-panel min-h-0 flex-1 overflow-visible rounded-[20px] p-2.5 sm:rounded-[24px] sm:p-3.5 xl:overflow-hidden 2xl:p-4">
+              <div className="cinema-paper-panel min-h-0 flex-1 overflow-visible rounded-[20px] p-2.5 sm:rounded-[24px] sm:p-3.5 xl:flex-[1_0_auto] xl:p-3 2xl:p-4">
                 {loading ? (
                   <div className="grid min-h-[520px] place-items-center text-[14px] font-bold text-[#8B6A47]">Loading courses...</div>
                 ) : activeLesson && !activeLessonUnlocked ? (
@@ -1078,18 +1081,18 @@ export default function CoursesPage() {
                     </div>
                   </div>
                 ) : activeLesson ? (
-                  <div className="flex h-full min-h-0 flex-col gap-3 sm:gap-2.5">
-                    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+                  <div className="flex min-h-full flex-col gap-3 sm:gap-2.5 xl:gap-2">
+                    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4 xl:flex-nowrap xl:items-center xl:gap-2">
                       <div className="min-w-0">
                         <p className="mb-1 flex flex-wrap items-center gap-2 text-[12px] font-black uppercase tracking-[0.12em] text-[#A23A24] sm:text-[13px]">
                           <span>★</span> Now Showing <span>★</span>
                         </p>
-                        <h2 className="cinema-serif break-words text-[clamp(23px,8vw,34px)] font-black leading-tight text-[#2D1A10] xl:text-[clamp(24px,2.6vw,36px)]">
+                        <h2 className="cinema-serif break-words text-[clamp(23px,8vw,34px)] font-black leading-tight text-[#2D1A10] xl:text-[clamp(22px,1.7vw,32px)]">
                           {activeLesson.title}
                         </h2>
                         <p className="mt-0.5 break-words text-[15px] font-black text-[#A23A24] sm:text-[16px]">{activeSection?.title || 'IELTS'}</p>
                       </div>
-                      <div className="flex items-center justify-between gap-3 sm:justify-start">
+                      <div className="flex items-center justify-between gap-3 sm:justify-start xl:shrink-0 xl:flex-col xl:gap-1">
                         <p className="flex items-center gap-2 text-[13px] font-semibold text-[#54351F]">
                           <Clock className="h-4 w-4" /> {getLessonDurationLabel(activeLesson)}
                         </p>
@@ -1106,12 +1109,12 @@ export default function CoursesPage() {
                       </div>
                     </div>
 
-                    {coursePlayer}
+                    <div className="mx-auto w-full lg:max-w-[max(480px,78dvh)]">{coursePlayer}</div>
                     {videoSource && <p className="px-1 text-[10px] leading-4 text-slate-500">This video is protected educational content belonging to Jawaaf IELTS. Unauthorized downloading, screen recording, copying or redistribution is prohibited. Playback includes a personalized security watermark.</p>}
 
-                    <div className="min-h-[220px] flex-1">
+                    <div className="min-h-[220px] flex-auto [overflow-wrap:anywhere]">
                       <section className="cinema-paper-panel flex h-full min-h-0 flex-col rounded-[22px] shadow-sm">
-                        <div className="cinema-tabs relative z-10 grid w-full shrink-0 grid-cols-3 gap-0 px-0 pt-0 text-[13px] font-black text-[#2D1A10] sm:max-w-[680px] sm:text-[14px]">
+                        <div ref={lessonTabs} className="cinema-tabs scroll-mb-[min(38dvh,300px)] xl:scroll-mb-[min(30dvh,300px)] relative z-10 grid w-full shrink-0 grid-cols-3 gap-0 px-0 pt-0 text-[13px] font-black text-[#2D1A10] sm:max-w-[680px] sm:text-[14px]">
                           {[
                             ['overview', 'Overview', BookOpen],
                             ['notes', 'Notes', PenLine],
@@ -1123,6 +1126,7 @@ export default function CoursesPage() {
                                 key={key as string}
                                 onClick={() => {
                                   setActiveTab(key as 'overview' | 'notes' | 'qa');
+                                  requestAnimationFrame(() => lessonTabs.current?.scrollIntoView({ block: 'nearest' }));
                                   window.history.replaceState(null, '', key === 'overview' ? window.location.pathname + window.location.search : `#${key}`);
                                 }}
                                 className={`flex min-h-[46px] items-center justify-center gap-1.5 border border-b-0 px-2 py-2.5 transition-colors sm:gap-3 sm:px-5 ${activeTab === key
@@ -1159,13 +1163,13 @@ export default function CoursesPage() {
                           )}
 
                           {activeTab === 'notes' && (
-                            <div id="notes" className="grid gap-3">
+                            <div id="notes" className="grid min-w-0 grid-cols-1 gap-3">
                               {activeLesson.notes && (
                                 <div className="rounded-[14px] border border-[#E1C79A] bg-[#FFF4DF] p-5 whitespace-pre-wrap text-[14px] font-semibold leading-7 text-[#5F4630]">{activeLesson.notes}</div>
                               )}
 
                               {activeLesson.resources?.length ? (
-                                <div className="grid gap-3">
+                                <div className="grid min-w-0 grid-cols-1 gap-3">
                                   {activeLesson.resources.length > 1 && (
                                     <div className="flex flex-wrap gap-2">
                                       {activeLesson.resources.map(resource => (
@@ -1254,7 +1258,7 @@ export default function CoursesPage() {
               </div>
             </section>
 
-            <aside className="order-3 hidden min-w-0 overflow-hidden border-l border-[#D2AE75] bg-[#F8EBD6]/70 px-3 py-4 xl:flex xl:h-screen xl:min-h-0 xl:flex-col xl:gap-3 2xl:px-4 2xl:py-5">
+            <aside className="custom-scrollbar order-3 hidden min-w-0 overflow-x-hidden overflow-y-auto border-l border-[#D2AE75] bg-[#F8EBD6]/70 px-3 py-4 xl:flex xl:h-screen xl:min-h-0 xl:flex-col xl:gap-3 2xl:px-4 2xl:pt-5">
               <div className="relative min-h-[168px] shrink-0 2xl:min-h-[188px]">
                 <div className="cinema-speech-card absolute left-0 -top-1 w-[116px] rounded-[12px] p-3 2xl:w-[128px] 2xl:p-3">
                   <p className="relative z-10 text-[12px] font-semibold leading-5 text-[#54351F] 2xl:text-[12px] 2xl:leading-5">Enjoy the show!<br />Take notes as you watch.</p>
@@ -1275,15 +1279,15 @@ export default function CoursesPage() {
                 />
               </div>
 
-              <section className="cinema-paper-panel flex min-h-0 flex-1 flex-col overflow-hidden rounded-[22px] p-3.5 2xl:p-4">
+              <section className="cinema-paper-panel flex flex-auto flex-col rounded-[22px] p-3.5 2xl:p-4">
                 <div className="relative z-10 pb-2 text-center">
                   <h3 className="cinema-serif text-[18px] font-black uppercase tracking-[0.08em] text-[#3D2414] 2xl:text-[20px]">★ Hooty's Tip ★</h3>
                 </div>
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between">
+                <div className="relative z-10 flex flex-auto flex-col justify-between">
                   <img
                     src={cinemaNotesMascot}
                     alt=""
-                    className="cinema-mascot-cutout mx-auto h-[180px] w-auto object-contain 3xl:h-[150px]"
+                    className="cinema-mascot-cutout mx-auto h-[clamp(72px,calc(100dvh-700px),180px)] w-auto object-contain"
                     draggable={false}
                     onError={event => {
                       event.currentTarget.src = cinemaPopcornMascot;
@@ -1346,7 +1350,7 @@ export default function CoursesPage() {
                             onClick={() => {
                               setActiveResourceId(resource.id);
                               setActiveTab('notes');
-                              document.getElementById('notes')?.scrollIntoView({ behavior: 'smooth' });
+                              lessonTabs.current?.scrollIntoView({ block: 'start' });
                             }}
                             className={`cinema-button-paper flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[11px] font-black leading-tight transition-colors ${isSelected ? 'border-[#A23A24] bg-[#FFF0E0] text-[#A23A24]' : 'text-[#5F3B20] hover:border-[#A23A24]'}`}
                           >
@@ -1365,7 +1369,7 @@ export default function CoursesPage() {
               </section>
             </aside>
           </main>
-          <div data-course-navigation className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-3 gap-2 border-t border-[#D2AE75] bg-[#FFF7E7]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_28px_rgba(89,52,23,0.16)] backdrop-blur xl:hidden">
+          <div data-course-navigation className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-3 gap-2 border-t border-[#D2AE75] bg-[#FFF7E7]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 max-sm:gap-1 max-sm:px-1 max-sm:[&>button]:px-0 shadow-[0_-10px_28px_rgba(89,52,23,0.16)] backdrop-blur xl:hidden">
             <button
               type="button"
               disabled={!cinemaPrevLesson}

@@ -242,7 +242,7 @@ export default function AdminAccessPage() {
                 <p className="text-[12px] font-semibold text-slate-500">Teachers can review mock writing submissions and release feedback.</p>
               </div>
             </div>
-            <div className="grid md:grid-cols-[1fr_1fr_220px_auto] gap-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px_auto] [&>input]:min-w-0">
               <input
                 required
                 type="text"

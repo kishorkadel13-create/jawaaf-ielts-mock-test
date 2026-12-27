@@ -383,3 +383,8 @@ body:has(.mock-page) .hooty-launcher.is-near-final {
   bottom:calc(16px + env(safe-area-inset-bottom, 0px));
 }
 .hooty-section-launcher { white-space:nowrap; }
+
+/* Preserve the launcher footprint so hiding it cannot trigger a show/hide loop. */
+.hooty-launcher[data-control-overlap] {
+  visibility: hidden;
+}

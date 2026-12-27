@@ -5,6 +5,7 @@ import { useExamStore } from '../../store/examStore';
 import { api } from '../../services/api';
 import { supabase } from '../../services/supabase';
 import { getSupportNotificationSoundEnabled, playInstructorMessageNotificationOnce, playStudentMessageNotificationOnce, setSupportNotificationSoundEnabled, unlockSupportNotificationAudio } from '../../utils/supportNotificationSound';
+import { useHootyClearance } from './useHootyClearance';
 import './HootyAssistant.css';
 
 const HootyPanel = lazy(() => import('./HootyPanel'));
@@ -438,12 +439,13 @@ export default function HootyAssistant() {
     closePanel();
   }, [unavailable, panelMounted, closePanel]);
 
+  const launcherRef = useHootyClearance(!unavailable && !panelMounted, pathname);
   if (unavailable) return null;
   const imageAnimation = animation === 'idle' && panelVisible ? 'chat-open' : animation;
 
   return <>
     {panelMounted && <Suspense fallback={null}><HootyPanel visible={panelVisible} onClose={closePanel} movementPaused={movementPaused} onToggleMovement={() => setMovementPaused(value => !value)} initialConversationId={notificationConversationId} unreadCount={unreadCount} preferInstructorTab={!panelVisible&&unreadCount>0} onUnreadChange={refreshStudentUnread} soundEnabled={soundEnabled} onToggleSound={()=>{const next=!soundEnabled;setSupportNotificationSoundEnabled(next);setSoundEnabled(next);if(next)void unlockSupportNotificationAudio();}} /></Suspense>}
-    <div className={`hooty-launcher fixed z-[90] ${nearFinalMascot ? 'is-near-final' : ''} ${compactMockInvitation ? 'is-mock-compact' : ''}`}>
+    <div ref={launcherRef} className={`hooty-launcher fixed z-[90] ${nearFinalMascot ? 'is-near-final' : ''} ${compactMockInvitation ? 'is-mock-compact' : ''}`}>
       {nearFinalMascot && <button type="button" className="hooty-section-launcher"
         aria-label={panelVisible ? 'Close Ask Hooty' : 'Open Ask Hooty'} aria-haspopup="dialog"
         aria-expanded={panelVisible} onClick={() => togglePanel()}>
