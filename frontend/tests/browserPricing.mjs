@@ -4,7 +4,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
-import { isolatedViteCache } from '../scripts/isolated-vite-cache.mjs';
 
 process.chdir(resolve(dirname(fileURLToPath(import.meta.url)), '../..'));
 const out = resolve(process.env.SCREENSHOT_DIR || 'artifacts/pricing-concept');
@@ -13,7 +12,7 @@ const { createServer } = await import(resolve('frontend/node_modules/vite/dist/n
 const { default: react } = await import('@vitejs/plugin-react');
 const frontendRoot = resolve('frontend');
 process.chdir(frontendRoot);
-const server = await createServer({ configFile: false, cacheDir: isolatedViteCache(frontendRoot), plugins: [react()], root: frontendRoot, server: { host: '127.0.0.1', port: 0 } });
+const server = await createServer({ configFile: false, plugins: [react()], root: frontendRoot, server: { host: '127.0.0.1', port: 0 } });
 await server.listen();
 const profile = await mkdtemp(join(tmpdir(), 'jawaaf-concept-chrome-'));
 const chrome = spawn(process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

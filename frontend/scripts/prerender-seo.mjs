@@ -10,7 +10,6 @@ import react from '@vitejs/plugin-react';
 import { publicSeoRoutes, canonicalUrl, generateSitemap } from './public-seo-routes.mjs';
 import { appEntrySeo } from '../src/data/appEntrySeo.js';
 import { siteSchema } from '../src/data/businessSeo.js';
-import { isolatedViteCache } from './isolated-vite-cache.mjs';
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(frontend, 'dist');
@@ -64,7 +63,7 @@ async function main() {
   const template = baseTemplate(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8'));
   const vite = await createServer({
-    configFile: false, root: frontend, cacheDir: isolatedViteCache(frontend), plugins: [react()],
+    configFile: false, root: frontend, plugins: [react()],
     server: { middlewareMode: true, hmr: false, ws: false },
     optimizeDeps: { noDiscovery: true }, appType: 'custom',
   });

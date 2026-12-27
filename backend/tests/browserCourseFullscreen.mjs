@@ -50,7 +50,7 @@ try {
     && r.media.right <= r.viewport[0]+1 && r.media.bottom <= r.viewport[1]+1;
   const portrait = await evaluate(measure);
   if (!portrait?.modal || portrait.transform === 'none' || !fits(portrait))
-    throw new Error('Portrait viewport fallback failed: ' + JSON.stringify(portrait));
+    throw new Error('Portrait landscape fallback failed: ' + JSON.stringify(portrait));
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
   await sleep(200);
   const landscape = await evaluate(measure);
@@ -103,13 +103,13 @@ try {
   }
   const range = await evaluate(`(()=>{const r=document.querySelector('input[type=range]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
   for (const fraction of [0, .25, .5, .75, 1]) {
-    // Portrait fallback rotates the range clockwise with the stage.
+    // In the rotated viewport the range's horizontal axis runs down the screen.
     const point = await evaluate(`(()=>{const r=document.querySelector('input[type=range]').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+4+(r.height-8)*${fraction}}})()`);
     await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});
     await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
     await sleep(100);
     const actual = await evaluate('window.originalVideo.currentTime / window.originalVideo.duration');
-    if (Math.abs(actual-fraction) > .07) throw new Error('Portrait seek failed: '+fraction+' got '+actual);
+    if (Math.abs(actual-fraction) > .07) throw new Error('Rotated seek failed: '+fraction+' got '+actual);
   }
   await evaluate('document.querySelector(\'button[aria-label="Exit fullscreen"]\').click()');
   console.log(JSON.stringify({portrait,landscape,appearance,continuity,seek:'passed',cycles:10}));

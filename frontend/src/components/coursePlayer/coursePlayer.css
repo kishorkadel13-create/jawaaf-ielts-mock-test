@@ -17,8 +17,6 @@
 .course-touch-surface {
   position: absolute; inset: 0; z-index: 10; background: transparent;
   border: 0; touch-action: manipulation;
-  background: transparent !important; box-shadow: none !important; opacity: 1;
-  -webkit-tap-highlight-color: transparent;
 }
 .course-controls, .course-iframe-fullscreen {
   position: relative; z-index: 30; background: #101010; color: white;
@@ -113,12 +111,13 @@
   padding: 0 max(10px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 @media (orientation: portrait) {
-  /* Browsers without orientation lock can still present a landscape player.
-     Rotate the complete stage so the video and controls share one coordinate system. */
   .course-player-dialog:modal .course-player-stage.is-mobile-viewport {
     position: absolute; top: 50%; left: 50%;
     width: 100vh; width: 100dvh; height: 100vw;
     transform: translate(-50%, -50%) rotate(90deg); transform-origin: center;
+  }
+  .course-player-dialog:modal .is-mobile-viewport .course-embedded-video {
+    width: min(100%, calc((100vw - 56px) * var(--video-ratio)));
   }
   .course-player-dialog:modal .is-mobile-viewport .course-controls,
   .course-player-dialog:modal .is-mobile-viewport .course-iframe-fullscreen {

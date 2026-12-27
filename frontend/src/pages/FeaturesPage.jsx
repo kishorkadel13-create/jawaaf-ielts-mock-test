@@ -3,17 +3,15 @@ import SocialMetadata from '../components/SocialMetadata';
 import { HomepageFooter } from '../components/homepage/experience/ClosingSections';
 import '../components/homepage/homepage.css';
 import '../components/homepage/experience/experience.css';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import FeaturesHero from '../components/features/FeaturesHero';
-import FeaturesExamExperience from '../components/features/FeaturesExamExperience';
-const FeaturesProductShowcase = lazy(() => import('../components/features/FeaturesProductShowcase'));
+import PublicSubpageHeader from '../components/PublicSubpageHeader';
 import PublicMobileBottomNav from '../components/PublicMobileBottomNav';
 import {
   Headphones, BookOpen, PenLine, Mic2, Video, MessageSquareText,
   CheckCircle, ChevronDown, ChevronUp, Star, Award, Clock, BarChart3,
-  Zap, Users, Globe, ShieldCheck, ArrowRight, Sparkles
+  Zap, Users, Globe, ShieldCheck, ArrowRight, Play, Sparkles
 } from 'lucide-react';
 
 /* ─────────────────────────── DATA ─────────────────────────── */
@@ -218,7 +216,7 @@ export default function FeaturesPage() {
         <title>IELTS Preparation Platform in Nepal | Jawaaf IELTS Features</title>
         <meta
           name="description"
-          content="Explore Jawaaf IELTS with recorded video lessons, practice tests, computer-based mock exams and one-to-one instructor feedback for IELTS preparation in Nepal."
+          content="Explore Jawaaf IELTS Lab: computer-based IELTS mock tests, listening audio practice, academic reading, writing evaluation & recorded video classes."
         />
         <meta
           name="keywords"
@@ -228,17 +226,93 @@ export default function FeaturesPage() {
         <link rel="canonical" href="https://jawaafielts.com/features" />
         <script type="application/ld+json">{JSON.stringify({ '@context': 'https://schema.org', ...breadcrumb('/features', 'Features') })}</script>
       </Helmet>
-      <SocialMetadata path={'/features'} title={'IELTS Preparation Platform in Nepal | Jawaaf IELTS Features'} description={'Explore Jawaaf IELTS with recorded video lessons, practice tests, computer-based mock exams and one-to-one instructor feedback for IELTS preparation in Nepal.'} />
+      <SocialMetadata path={'/features'} title={'IELTS Preparation Platform in Nepal | Jawaaf IELTS Features'} description={'Explore computer-based IELTS practice, recorded courses, unlimited mock tests, writing feedback and one-to-one speaking practice with Jawaaf IELTS.'} />
 
       <div className="min-h-screen bg-[#F4F7FB]">
 
-        <FeaturesHero />
-        <FeaturesExamExperience />
-        <Suspense fallback={null}><FeaturesProductShowcase /></Suspense>
-
-        <section id="features-platform" className="relative bg-gradient-to-br from-[#0B2558] via-[#133A7C] to-[#0A1E45] py-8 sm:py-12 md:py-16 overflow-hidden">
+        {/* ── 1ST VIEW: UNIFIED HERO & ONBOARDING CANVAS ── */}
+        <section className="relative bg-gradient-to-br from-[#0B2558] via-[#133A7C] to-[#0A1E45] py-8 sm:py-12 md:py-16 overflow-hidden">
+          {/* Modern subtle dot matrix grid overlay for depth and SaaS elegance */}
           <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.1)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+
+          {/* Luminous atmospheric glowing lights (royal sapphire, warm coral, cyan) */}
+          <div className="absolute -top-24 -right-24 w-[550px] h-[550px] sm:w-[350px] sm:h-[350px] md:w-[500px] md:h-[500px] rounded-full bg-sky-400/20 blur-[130px] pointer-events-none" />
+          <div className="absolute top-1/4 -left-24 w-[480px] h-[480px] sm:w-[300px] sm:h-[300px] md:w-[450px] md:h-[450px] rounded-full bg-[#EE6055]/25 blur-[140px] pointer-events-none" />
+          <div className="absolute bottom-10 right-1/3 w-[450px] h-[350px] sm:w-[250px] sm:h-[200px] md:w-[400px] md:h-[300px] rounded-full bg-blue-300/15 blur-[110px] pointer-events-none" />
+
           <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
+            {/* Top Navigation & Brand Header */}
+            <PublicSubpageHeader />
+
+            {/* ── CARD 1: HERO CONTAINER (Top Card with Mascot) ── */}
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#163D78] via-[#1B4B91] to-[#103063] border border-white/20 p-6 sm:p-8 md:p-10 shadow-[0_25px_60px_-15px_rgba(5,20,50,0.5)]">
+              {/* Natural depth gradients & top border highlight */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+              <div className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl" />
+              <div className="pointer-events-none absolute -left-16 -bottom-16 h-80 w-80 rounded-full bg-[#EE6055]/20 blur-3xl" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0A224D]/80 via-[#103063]/30 to-transparent z-0" />
+
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+                {/* Left Content (7-8 cols on lg) */}
+                <div className="lg:col-span-7 xl:col-span-8 flex flex-col items-start text-left pb-2 sm:pb-4">
+                  {/* Eyebrow Tag */}
+                  <div className="inline-flex items-center gap-2 bg-[#EE6055] text-white rounded-full px-3.5 py-1 mb-4 shadow-md shadow-[#EE6055]/25 border border-white/25">
+                    <Zap className="h-3.5 w-3.5 fill-white text-white" />
+                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest">PLATFORM FEATURES</span>
+                  </div>
+
+                  {/* Main Title with Primary SEO Keywords */}
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[40px] font-black text-white leading-[1.18] tracking-tight drop-shadow-sm">
+                    Nepal's #1 Platform for{' '}
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FF8278] via-[#FFA89F] to-[#FFE2DE]">
+                      Online IELTS Mock Test
+                    </span>{' '}
+                    &amp; Preparation
+                  </h1>
+
+                  {/* Subtext */}
+                  <p className="mt-4 text-blue-50 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl font-normal drop-shadow-sm">
+                    Complete IELTS preparation platform with <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">real CD-IELTS mock tests</strong>, <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">Band 8+ recorded video classes</strong>, and <strong className="text-white font-semibold underline decoration-white/30 underline-offset-2">certified teacher writing &amp; speaking feedback</strong>. Start from <Link to="/pre-ielts-basic-english-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">basic English</Link> or aim for <Link to="/ielts-band-7-plus-nepal" className="text-[#FF8278] font-semibold underline underline-offset-2 hover:text-white">Band 7+</Link> with us.
+                  </p>
+
+                  {/* CTA Actions */}
+                  <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                    <Link
+                      to="/demo-exam"
+                      className="inline-flex items-center gap-2 bg-[#EE6055] hover:bg-[#d94f46] text-white font-extrabold px-6 py-3.5 rounded-xl transition-all shadow-xl shadow-[#EE6055]/40 hover:shadow-[#EE6055]/60 hover:scale-[1.02] active:scale-[0.98] text-xs sm:text-sm tracking-wide uppercase border border-white/20"
+                    >
+                      START YOUR IELTS JOURNEY <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link
+                      to="/login"
+                      className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold px-5 py-3.5 rounded-xl transition-all text-xs sm:text-sm backdrop-blur-md shadow-sm"
+                    >
+                      <Play className="h-4 w-4 fill-white" /> See Platform Demo
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Right Content: Mascot Image Grounded Seamlessly */}
+                <div className="lg:col-span-5 xl:col-span-4 flex flex-col items-center lg:items-end justify-end self-end lg:-mb-10 lg:-mr-6 xl:-mr-8">
+                  <div className="relative flex flex-col items-center">
+                    {/* Soft ambient back glow behind the owl's head */}
+                    <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-52 h-52 rounded-full bg-gradient-to-b from-[#EE6055]/30 via-sky-300/25 to-transparent blur-3xl" />
+
+                    {/* Mascot with subtle ambient lighting */}
+                    <img
+                      src="/images/feedback/writing-feedback-overall-mascot-900.webp" width="900" height="814"
+                      alt="Jawaaf IELTS Mascot"
+                      className="relative z-10 w-56 h-auto sm:w-64 md:w-72 lg:w-80 xl:w-[340px] max-w-full object-contain select-none filter drop-shadow-[0_18px_30px_rgba(4,18,48,0.5)] hover:scale-[1.02] transition-transform duration-500"
+                      decoding="async"
+                    />
+
+                    {/* Natural Grounding Contact Shadow under the wooden desk */}
+                    <div className="w-[88%] h-4 bg-[#051533]/80 blur-md rounded-full -mt-3 relative z-0 pointer-events-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* ── CARD 2: 4 STATS CARDS (Modern Luminous Glass Cards) ── */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-4 sm:mt-6">
               {[

@@ -1,9 +1,8 @@
 import process from 'node:process'
 import { defineConfig } from 'vite'
 import { rm } from 'node:fs/promises'
-import { existsSync, rmSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { createReadingCoverManifest, watchReadingCoverDirectory } from './scripts/generate-reading-cover-manifest.mjs'
 import { idpAssetsPlugin } from './scripts/generate-idp-assets.mjs'
@@ -53,14 +52,8 @@ const publicSitemapPlugin = () => ({
   },
 });
 
-// Each dev server owns its dependency cache. Parallel QA servers must not
-// replace optimized modules that an already open browser is using.
-const devCache = fileURLToPath(new URL('./node_modules/.vite-jawaaf-' + process.pid, import.meta.url))
-process.once('exit', () => rmSync(devCache, { recursive: true, force: true }))
-
 // https://vite.dev/config/
-export default defineConfig(({ command }) => ({
-  ...(command === 'serve' ? { cacheDir: devCache } : {}),
+export default defineConfig({
   define: {
     __HOOTY_ASSEMBLY_AVAILABLE__: JSON.stringify(
       ['body', 'head', 'left-wing', 'right-wing', 'feet', 'glasses', 'graduation-cap']
@@ -96,4 +89,4 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
-}))
+})
