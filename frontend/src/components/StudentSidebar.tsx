@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -17,7 +18,6 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import JawaafLogo from './JawaafLogo';
-import { loadCoursesPage } from '../routes/routePrefetch';
 
 const navItems = [
   { label: 'Dashboard', to: '/dashboard', icon: Monitor, match: (path: string) => path === '/dashboard' },
@@ -37,9 +37,10 @@ interface StudentSidebarProps {
   onClose?: () => void;
 }
 
-export default function StudentSidebar({ variant = 'default', isOpen = false, onClose }: StudentSidebarProps) {
+function StudentSidebar({ variant = 'default', isOpen = false, onClose }: StudentSidebarProps) {
   const location = useLocation();
-  const { profile, logout } = useAuthStore();
+  const profile = useAuthStore(state => state.profile);
+  const logout = useAuthStore(state => state.logout);
   const [now, setNow] = useState(() => Date.now());
   const isCinema = variant === 'cinema';
   const isStaff = profile?.role === 'admin' || profile?.role === 'super_admin' || profile?.role === 'teacher';
@@ -93,8 +94,6 @@ export default function StudentSidebar({ variant = 'default', isOpen = false, on
             <Link
               key={item.label}
               to={item.to}
-              onPointerEnter={item.to === '/courses' && !active ? () => { void loadCoursesPage().catch(() => undefined); } : undefined}
-              onFocus={item.to === '/courses' && !active ? () => { void loadCoursesPage().catch(() => undefined); } : undefined}
               onClick={onClose}
               className={`mx-2 flex min-h-11 items-center gap-3 rounded-[14px] px-4 py-3 transition-all ${
                 active
@@ -238,3 +237,5 @@ export default function StudentSidebar({ variant = 'default', isOpen = false, on
     </>
   );
 }
+
+export default memo(StudentSidebar);

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
@@ -32,9 +33,9 @@ interface AdminSidebarProps {
   onClose?: () => void;
 }
 
-export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = false, onClose }: AdminSidebarProps) {
+function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = false, onClose }: AdminSidebarProps) {
   const [pendingRequests, setPendingRequests] = useState(0);
-  const { logout } = useAuthStore();
+  const logout = useAuthStore(state => state.logout);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -216,3 +217,5 @@ export default function AdminSidebar({ activeTab, onAddTeacherClick, isOpen = fa
     </>
   );
 }
+
+export default memo(AdminSidebar);

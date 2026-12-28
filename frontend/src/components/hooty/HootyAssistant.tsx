@@ -1,4 +1,6 @@
+import { memo } from 'react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useExamStore } from '../../store/examStore';
@@ -31,9 +33,10 @@ const markSessionKey = (key: string) => {
   try { sessionStorage.setItem(key, '1'); } catch { /* Session storage can be disabled. */ }
 };
 
-export default function HootyAssistant() {
+function HootyAssistant() {
   const { pathname, search } = useLocation();
-  const { profile, isAuthenticated } = useAuthStore();
+  const profile = useAuthStore(state => state.profile);
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
   const isExamActive = useExamStore(state => state.isActive && !state.isFinished);
   const [panelMounted, setPanelMounted] = useState(false);
   const [panelVisible, setPanelVisible] = useState(false);
@@ -92,15 +95,24 @@ export default function HootyAssistant() {
   const staffOnly = ['admin', 'super_admin', 'teacher'].includes(profile?.role || '');
   const unavailable = hiddenRoute || activeExam || staffOnly;
 
-  const refreshStudentUnread = useCallback(async () => {
-    if (!isAuthenticated || profile?.role !== 'student') return 0;
+  const queryClient = useQueryClient();
+  const refreshStudentUnread = useCallback(async (fresh = true) => {
+    if (!isAuthenticated || profile?.role !== 'student' || !profile.id) return 0;
     try {
-      const {data}=await api.get('/hooty/unread-count');
-      const count=Number(data?.data?.unread_messages||0);
+      const count = await queryClient.fetchQuery({
+        queryKey: ['hooty-unread', profile.id],
+        staleTime: fresh ? 0 : 5_000,
+        gcTime: 15_000,
+        retry: false,
+        queryFn: async () => {
+          const { data } = await api.get('/hooty/unread-count');
+          return Number(data?.data?.unread_messages || 0);
+        },
+      });
       setUnreadCount(count);
       return count;
     } catch { return 0; }
-  }, [isAuthenticated,profile?.role]);
+  }, [isAuthenticated, profile?.role, profile?.id, queryClient]);
 
   useEffect(() => {
     if (unavailable) {
@@ -288,8 +300,10 @@ export default function HootyAssistant() {
     }
 
     const refreshUnread = () => { void refreshStudentUnread(); };
-    refreshUnread();
-    const refreshTimer = window.setInterval(refreshUnread, 60000);
+    void refreshStudentUnread(false);
+    const refreshTimer = window.setInterval(() => {
+      if (!document.hidden) refreshUnread();
+    }, 60000);
 
     const replyDelay = (messageId:string, conversationId:string) => {
       setNotificationConversationId(null);
@@ -326,7 +340,7 @@ export default function HootyAssistant() {
         event: '*', schema: 'public', table: 'support_conversation_reads', filter: `user_id=eq.${profile.id}`
       }, refreshUnread)
       .on('postgres_changes', {event:'INSERT',schema:'public',table:'notifications',filter:`user_id=eq.${profile.id}`},refreshUnread)
-      .subscribe(status=>{if(status==='SUBSCRIBED')refreshUnread();});
+      .subscribe(status=>{if(status==='SUBSCRIBED')void refreshStudentUnread(false);});
 
     return () => {
       window.clearInterval(refreshTimer);
@@ -483,3 +497,5 @@ export default function HootyAssistant() {
     </div>
   </>;
 }
+
+export default memo(HootyAssistant);

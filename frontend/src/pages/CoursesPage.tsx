@@ -2,20 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BarChart3, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Crown, Download, Eye, FileText, Headphones, History, Loader2, Lock, LogOut, Maximize2, MessageCircle, Minimize2, Minus, Monitor, PenLine, Play, Plus, Search, Send, Settings, Target, User, Video, X } from 'lucide-react';
-import * as pdfjsLib from 'pdfjs-dist';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import StudentSidebar from '../components/StudentSidebar';
 import JawaafLogo from '../components/JawaafLogo';
 import NotificationBell from '../components/NotificationBell';
 import MobileBottomNav from '../components/MobileBottomNav';
+import '../components/coursePlayer/cinema.css';
 import { CourseVideoPlayer } from '../components/coursePlayer/CourseVideoPlayer';
 import { assets } from '../config/assets';
 import { useProtectedCoursePlayback } from '../components/coursePlayer/useProtectedCoursePlayback';
 import { demoDestinations, matchesDemoLesson, parseDemoIntent } from '../utils/demoIntent';
 import { getEmbeddableVideoUrl, getVideoThumbnailUrl, shouldUseVideoIframe } from '../utils/videoEmbed';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
 
 type Lesson = {
   id: string;
@@ -291,6 +291,8 @@ const NotesPdfReader = ({ title, resourceId, token }: { title: string; resourceI
         setPages([]);
         setCurrentPage(1);
 
+        const { pdfjsLib } = await import('../components/coursePlayer/coursePdf');
+        if (cancelled) return;
         const loadingTask = pdfjsLib.getDocument({
           url: documentUrl,
           httpHeaders: token ? { Authorization: `Bearer ${token}` } : undefined
@@ -646,8 +648,7 @@ export default function CoursesPage() {
     window.location.hash === '#notes' ? 'notes' : window.location.hash === '#qa' ? 'qa' : 'overview'
   );
   const [activeResourceId, setActiveResourceId] = useState('');
-  const [lessonQuestions, setLessonQuestions] = useState<LessonQuestion[]>([]);
-  const [todayGoals, setTodayGoals] = useState<TodayGoal[]>([]);
+  const queryClient = useQueryClient();
   const [questionText, setQuestionText] = useState('');
   const [postingQuestion, setPostingQuestion] = useState(false);
   const [detectedDurations, setDetectedDurations] = useState<Record<string, number>>({});
@@ -730,14 +731,19 @@ export default function CoursesPage() {
     }
   };
 
-  const loadTodayGoals = async () => {
-    const { data } = await api.get('/courses/today-goals').catch(() => ({ data: [] }));
-    setTodayGoals(Array.isArray(data) ? data : []);
-  };
+  const { data: todayGoals = [] } = useQuery<TodayGoal[]>({
+    queryKey: ['course-goals', profile?.id],
+    enabled: isCourseOpen && !!profile?.id,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await api.get('/courses/today-goals');
+      return Array.isArray(data) ? data : [];
+    },
+  });
 
   useEffect(() => {
     loadCourses();
-    loadTodayGoals();
   }, []);
 
   useEffect(() => {
@@ -824,15 +830,19 @@ export default function CoursesPage() {
     await saveProgress(true);
   };
 
-  const loadLessonQuestions = async (lessonId: string) => {
-    const targetLesson = allLessons.find(lesson => lesson.id === lessonId) || activeLesson;
-    if (!isLessonUnlocked(targetLesson)) {
-      setLessonQuestions([]);
-      return;
-    }
-    const { data } = await api.get(`/courses/lessons/${lessonId}/questions`).catch(() => ({ data: [] }));
-    setLessonQuestions(data || []);
-  };
+  const activeLessonUnlocked = activeLesson ? isLessonUnlocked(activeLesson) : false;
+  const questionKey = ['lesson-questions', profile?.id, activeLesson?.id];
+  const { data: lessonQuestions = [] } = useQuery<LessonQuestion[]>({
+    queryKey: questionKey,
+    enabled: activeTab === 'qa' && activeLessonUnlocked && !!activeLesson?.id && !!profile?.id,
+    staleTime: 15_000,
+    gcTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await api.get(`/courses/lessons/${activeLesson?.id}/questions`);
+      return data || [];
+    },
+  });
 
   const postLessonQuestion = async () => {
     if (!activeLesson || !questionText.trim()) return;
@@ -842,14 +852,15 @@ export default function CoursesPage() {
       const { data } = await api.post(`/courses/lessons/${activeLesson.id}/questions`, {
         question_text: questionText.trim()
       });
-      setLessonQuestions(previous => [data, ...previous]);
+      await queryClient.cancelQueries({ queryKey: questionKey });
+      queryClient.setQueryData<LessonQuestion[]>(questionKey, (previous = []) =>
+        [data, ...previous.filter(question => question.id !== data.id)]);
       setQuestionText('');
     } finally {
       setPostingQuestion(false);
     }
   };
 
-  const activeLessonUnlocked = activeLesson ? isLessonUnlocked(activeLesson) : false;
   const rawVideoSource = activeLessonUnlocked ? activeLesson?.video_file || activeLesson?.video_url : '';
   const shouldProxyVideo = Boolean(activeLessonUnlocked && activeLesson?.id && (
     ['private-storage', 'legacy-storage', 'google-drive', 'external-stream'].includes(activeLesson.video_source_type || '') || activeLesson.video_file
@@ -879,11 +890,6 @@ export default function CoursesPage() {
   const getLessonDurationLabel = (lesson?: Lesson | null) => formatLessonDuration(getLessonDurationSeconds(lesson));
 
   useEffect(() => {
-    if (!activeLesson?.id) return;
-    loadLessonQuestions(activeLesson.id);
-  }, [activeLesson?.id]);
-
-  useEffect(() => {
     setActiveResourceId(activeLesson?.resources?.[0]?.id || '');
   }, [activeLesson?.id, activeLesson?.resources?.length]);
 
@@ -893,7 +899,7 @@ export default function CoursesPage() {
     <div className="course-video-player w-full">
       {playerSource ? (
         <CourseVideoPlayer
-          videoRef={videoRef} source={videoSource} iframeSource={iframeVideoSource}
+          videoRef={videoRef} source={videoSource} adaptive={playback.hls} iframeSource={iframeVideoSource}
           isIframe={usesIframePlayer} title={activeLesson?.title || 'Recorded lesson'}
           poster={activeLessonPoster || undefined} onTimeUpdate={queueProgressSave}
           onPause={() => queueProgressSave(true)}

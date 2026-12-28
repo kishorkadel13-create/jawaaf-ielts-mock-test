@@ -38,7 +38,12 @@
 </head>
 
 <body>
+  <style>
+    #root:not(:empty) + #startup { display: none }
+    #startup { text-align: center; padding: 35vh 1rem 0; color: #1E3A6E; font-family: sans-serif }
+  </style>
   <div id="root"></div>
+  <p id="startup" role="status">Loading Jawaaf IELTS Lab… <a href="">Reload page</a></p>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

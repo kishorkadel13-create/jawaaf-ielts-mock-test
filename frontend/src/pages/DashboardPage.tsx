@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { api } from '../services/api';
 import StudentSidebar from '../components/StudentSidebar';
@@ -47,22 +48,6 @@ interface TestAttempt {
   };
 }
 
-interface MockTest {
-  id: string;
-  title: string;
-  description: string;
-  duration: number;
-  is_locked: boolean;
-  is_demo: boolean;
-  sections?: Array<{
-    id: string;
-    type: 'reading' | 'listening' | 'writing';
-    title: string;
-    question_count: number;
-    group_count: number;
-  }>;
-}
-
 interface CourseLessonPreview {
   id: string;
   title: string;
@@ -100,15 +85,11 @@ export default function DashboardPage() {
     listeningScore: '0.0',
     writingScore: '0.0'
   });
-  const [history, setHistory] = useState<TestAttempt[]>([]);
-  const [availableTests, setAvailableTests] = useState<MockTest[]>([]);
-  const [courseProgress, setCourseProgress] = useState({ total: 0, completed: 0, percent: 0 });
   const [courseLessons, setCourseLessons] = useState<CourseLessonPreview[]>([]);
   const [courseSections, setCourseSections] = useState<CourseSectionPreview[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [visaGrantNotices, setVisaGrantNotices] = useState<VisaGrantNotice[]>([]);
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [streakData, setStreakData] = useState<{ activeDates: string[], currentStreak: number }>({ activeDates: [], currentStreak: 0 });
   const [currentMonth, setCurrentMonth] = useState(getNepalMonthCursor);
@@ -139,22 +120,25 @@ export default function DashboardPage() {
     return () => window.removeEventListener(STREAK_UPDATED_EVENT, handleStreakUpdate);
   }, [profile?.id]);
 
-  const loadDashboardData = async () => {
-    try {
-      setLoading(true);
+  useEffect(() => {
+    if (!profile?.id) return;
+    let active = true;
+    // Share in-flight reads across StrictMode mounts. Refresh progress on every visit.
+    const read = (path: string, staleTime = 0) => queryClient.fetchQuery({
+      queryKey: ['student-dashboard', profile.id, path],
+      staleTime,
+      gcTime: 60_000,
+      retry: false,
+      queryFn: async () => (await api.get(path, { params: { dashboard: 1 } })).data,
+    }).catch(() => []);
 
-      // Load attempts history
-      const { data: attempts } = await api.get('/attempts/history').catch(() => ({ data: [] }));
-      setHistory(attempts.slice(0, 5)); // show latest 5 attempts
-
-      // Load available tests
-      const { data: tests } = await api.get('/tests').catch(() => ({ data: [] }));
-      setAvailableTests(tests.filter((test: MockTest) => (test.sections?.length || 0) > 1).slice(0, 3));
-
-      const { data: notices } = await api.get('/visa-promotions/notices').catch(() => ({ data: [] }));
+    void Promise.all([
+      read('/attempts/history'), read('/tests', 30_000),
+      read('/visa-promotions/notices', 30_000), read('/courses'),
+    ]).then(([attempts, tests, notices, courses]) => {
+      if (!active) return;
       setVisaGrantNotices(Array.isArray(notices) ? notices : []);
 
-      const { data: courses } = await api.get('/courses').catch(() => ({ data: [] }));
       const rawSections = courses || [];
       const hasSplitWriting = rawSections.some((section: any) => section.slug === 'writing-task-1' || section.slug === 'writing-task-2');
       const visibleSections = hasSplitWriting ? rawSections.filter((section: any) => section.slug !== 'writing') : rawSections;
@@ -162,7 +146,6 @@ export default function DashboardPage() {
         (section.lessons || []).map((lesson: any) => ({
           id: lesson.id,
           title: lesson.title,
-          description: lesson.description,
           duration_minutes: lesson.duration_minutes,
           sectionSlug: section.slug,
           sectionTitle: section.title,
@@ -181,19 +164,13 @@ export default function DashboardPage() {
         lessonCount: section.lessons?.length || 0,
         completedCount: (section.lessons || []).filter((lesson: any) => lesson.progress?.completed).length
       })));
-      setCourseProgress({
-        total: lessons.length,
-        completed: completedLessons,
-        percent: lessons.length ? Math.round((completedLessons / lessons.length) * 100) : 0
-      });
-
       // Calculate dashboard statistics from real submitted attempts.
       const completed = (attempts || []).filter((a: TestAttempt) => a.status === 'completed');
       const mockAttempts = completed.filter((a: TestAttempt) => a.attempt_mode === 'mock');
       const practiceAttempts = completed.filter((a: TestAttempt) => a.attempt_mode === 'practice');
       const readyMockAttempts = mockAttempts.filter((a: TestAttempt) => a.result_status !== 'Pending teacher review');
       
-      const allTestsCount = tests.length || 0;
+      const allTestsCount = Array.isArray(tests) ? tests.length : tests?.count ?? 0;
       
       const mockPercent = allTestsCount ? (mockAttempts.length / allTestsCount) * 100 : 0;
       // We don't have availablePracticeTests from API directly in this slice easily, let's just use mock percent and course percent
@@ -245,8 +222,8 @@ export default function DashboardPage() {
         listeningScore: formatScore(sectionHighest('listening')),
         writingScore: formatScore(sectionHighest('writing'))
       });
-      setLoading(false);
-    } catch (err) {
+    }).catch((err) => {
+      if (!active) return;
       console.warn('Dashboard data fetch warning:', err);
       setStats({
         attempts: 0,
@@ -255,43 +232,9 @@ export default function DashboardPage() {
         listeningScore: '0.0',
         writingScore: '0.0'
       });
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
-
-  const handleStartTest = async (testId: string) => {
-    try {
-      const { data } = await api.post(`/attempts/start`, { mock_test_id: testId });
-      navigate(`/attempts/${data.attempt.id}/exam`);
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to start test');
-    }
-  };
-
-  const getSectionTypes = (test: MockTest) => {
-    const types = new Set((test.sections || []).map(section => section.type));
-    return ['listening', 'reading', 'writing'].filter(type => types.has(type as any));
-  };
-
-  const getQuestionTotal = (test: MockTest) =>
-    (test.sections || []).reduce((total, section) => total + (section.question_count || 0), 0);
-
-  const getMockSummary = (test: MockTest) => {
-    const sectionCount = test.sections?.length || 0;
-    const questionTotal = getQuestionTotal(test);
-    if (!sectionCount) return `${test.duration || 0} min`;
-    return `${test.duration || 0} min • ${sectionCount} sections • ${questionTotal} tasks/Qs`;
-  };
-
-  const sectionBadgeClass = (type: string) => {
-    if (type === 'listening') return 'bg-emerald-50 text-emerald-600';
-    if (type === 'writing') return 'bg-rose-50 text-rose-600';
-    return 'bg-[#EFF4FB] text-[#1E3A6E]';
-  };
+    });
+    return () => { active = false; };
+  }, [profile?.id, queryClient]);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] pb-24 font-sans lg:flex-row lg:pb-0" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
@@ -353,7 +296,12 @@ export default function DashboardPage() {
           <div className="relative mt-2 flex min-h-[250px] flex-col justify-center overflow-hidden rounded-[20px] bg-[#E9F0FA] p-5 sm:min-h-[280px] sm:p-8 md:min-h-[300px] md:rounded-[30px] lg:min-h-[320px] lg:p-10 xl:p-14">
             {/* Background Image (User's Exact Asset) */}
             <div className="absolute inset-0 z-0">
-              <img src={assets.dashboard.cover} alt="Banner Background" className="h-full w-full object-cover object-right sm:scale-[1.02] md:scale-[1.04] md:object-center" />
+              <picture>
+                <source type="image/webp"
+                  srcSet="/images/dashboard-cover-640.webp 640w, /images/dashboard-cover-1024.webp 1024w, /images/dashboard-cover-1440.webp 1440w, /images/dashboard-cover-1774.webp 1774w"
+                  sizes="(min-width: 1536px) 60vw, (min-width: 1024px) calc(100vw - 320px), (min-width: 640px) 100vw, 560px" />
+                <img fetchPriority="high" src={assets.dashboard.cover} alt="Banner Background" className="h-full w-full object-cover object-right sm:scale-[1.02] md:scale-[1.04] md:object-center" />
+              </picture>
             </div>
 
             {/* Text Content */}

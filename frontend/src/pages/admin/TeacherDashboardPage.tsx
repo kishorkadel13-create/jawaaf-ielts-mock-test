@@ -1,3 +1,4 @@
+import { visiblePoll } from '../../utils/visiblePoll';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -246,12 +247,12 @@ const TeacherNav = ({ active, onSelect }: { active: TeacherView; onSelect: (view
       } catch { /* The main dashboard can still be used while support is unavailable. */ }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 60000);
+    const timer = visiblePoll(refresh, 60000);
     const channel = supabase.channel(`teacher-support-badge-${profile.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, () => { void refresh(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_conversation_reads' }, () => { void refresh(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
-    return () => { active = false; window.clearInterval(timer); supabase.removeChannel(channel); };
+    return () => { active = false; timer(); supabase.removeChannel(channel); };
   }, [profile?.id]);
 
   const handleSelect = (view: TeacherView) => {

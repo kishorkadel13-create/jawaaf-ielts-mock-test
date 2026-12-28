@@ -1,3 +1,4 @@
+import { hlsPackage, sendCourseHls } from '../utils/courseHls.js';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { supabaseAdmin } from '../config/supabase.js';
 import { createNotifications, notifyRoles } from '../services/notificationService.js';
@@ -168,10 +169,10 @@ const sanitizeLockedLesson = (lesson) => ({
   is_free_preview: false
 });
 
-const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) => {
+const buildCourseResponse = async ({ includeDrafts = false, user = null, dashboard = false } = {}) => {
   let sectionQuery = supabaseAdmin
     .from('course_sections')
-    .select('*')
+    .select(dashboard ? 'id, title, slug' : '*')
     .order('order_no', { ascending: true });
 
   if (!includeDrafts) sectionQuery = sectionQuery.eq('is_published', true);
@@ -188,7 +189,7 @@ const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) 
   if (sectionIds.length > 0) {
     let lessonQuery = supabaseAdmin
       .from('course_lessons')
-      .select('*')
+      .select(dashboard ? 'id, section_id, title, duration_minutes, thumbnail_url, video_file, video_url' : '*')
       .in('section_id', sectionIds)
       .order('order_no', { ascending: true });
 
@@ -200,19 +201,21 @@ const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) 
 
     const lessonIds = lessons.map(lesson => lesson.id);
     if (lessonIds.length > 0) {
-      const { data: resourceList, error: resourceError } = await supabaseAdmin
-        .from('lesson_resources')
-        .select('*')
-        .in('lesson_id', lessonIds)
-        .order('order_no', { ascending: true });
+      if (!dashboard) {
+        const { data: resourceList, error: resourceError } = await supabaseAdmin
+          .from('lesson_resources')
+          .select('*')
+          .in('lesson_id', lessonIds)
+          .order('order_no', { ascending: true });
 
-      if (resourceError) throw resourceError;
-      resources = resourceList || [];
+        if (resourceError) throw resourceError;
+        resources = resourceList || [];
+      }
 
       if (user?.id) {
         const { data: progressList, error: progressError } = await supabaseAdmin
           .from('student_lesson_progress')
-          .select('*')
+          .select(dashboard ? 'lesson_id, completed' : '*')
           .eq('user_id', user.id)
           .in('lesson_id', lessonIds);
 
@@ -247,7 +250,12 @@ const buildCourseResponse = async ({ includeDrafts = false, user = null } = {}) 
 
     acc[lesson.section_id] = acc[lesson.section_id] || [];
     const visibleLesson = isFreePreview ? lessonPayload : sanitizeLockedLesson(lessonPayload);
-    acc[lesson.section_id].push(user && !isAdminLike(user) && isFreePreview ? sanitizeStudentLesson(visibleLesson) : visibleLesson);
+    const safe = user && !isAdminLike(user) && isFreePreview ? sanitizeStudentLesson(visibleLesson) : visibleLesson;
+    acc[lesson.section_id].push(dashboard ? {
+      id: safe.id, title: safe.title, duration_minutes: safe.duration_minutes,
+      thumbnail_url: safe.thumbnail_url, video_url: safe.video_url, video_file: safe.video_file,
+      progress: safe.progress ? { completed: safe.progress.completed } : null
+    } : safe);
     return acc;
   }, {});
 
@@ -261,7 +269,8 @@ export const getCourseLibrary = async (req, res) => {
   try {
     const sections = await buildCourseResponse({
       includeDrafts: isAdminLike(req.user),
-      user: req.user
+      user: req.user,
+      dashboard: req.query.dashboard === '1'
     });
 
     res.status(200).json(sections);
@@ -556,6 +565,10 @@ export const getLessonVideoContent = async (req, res) => {
       return res.status(404).json({ error: 'VideoNotFound', message: 'This lesson has no video file.' });
     }
 
+    if (req.query.hls !== undefined) {
+      return await sendCourseHls(res, hlsPackage(lessonId), req.query.hls, playbackId);
+    }
+
     let upstream;
     stage = 'upstream_fetch';
     if (lesson.video_file) {
@@ -663,7 +676,7 @@ export const startLessonPlayback = async (req, res) => {
     }).select('id, expires_at').single();
     if (insertError) throw insertError;
     issuePlaybackCookie(res, playback.id);
-    res.status(201).json({ session_id: playback.id, expires_at: playback.expires_at });
+    res.status(201).json({ session_id: playback.id, expires_at: playback.expires_at, hls: !!hlsPackage(lessonId) });
   } catch (err) {
     console.error('startLessonPlayback Error:', err);
     const schemaMissing = err?.code === '42P01' || /course_playback_sessions/i.test(err?.message || '');

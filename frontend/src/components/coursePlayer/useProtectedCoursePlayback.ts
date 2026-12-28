@@ -34,7 +34,7 @@ function diagnostic(event: string, video: HTMLVideoElement | null, attempt = 0, 
 
 export function useProtectedCoursePlayback({ lessonId, userId, enabled, embedded = false, videoRef }: Options) {
   const key = enabled && lessonId && userId ? `${userId}:${lessonId}` : '';
-  const [session, setSession] = useState<{ key: string; id: string } | null>(null);
+  const [session, setSession] = useState<{ key: string; id: string; hls: boolean } | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [attempt, setAttempt] = useState(0);
   const actions = useRef<{ mediaError: (playRequested?: boolean) => void; retry: () => void; playing: () => void } | null>(null);
@@ -289,7 +289,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, embedded
     document.addEventListener('visibilitychange', visible);
     window.addEventListener('course-auth-refreshed', authRefreshed);
     setNotice({ kind: 'connecting', text: 'Loading…' });
-    void lease.session.then((result: { session_id: string }) => {
+    void lease.session.then((result: { session_id: string; hls?: boolean }) => {
       if (!alive) return;
       id = result.session_id;
       playbackMetrics.mark('authorizationEnd');
@@ -299,7 +299,7 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, embedded
       confirmedAt = Date.now();
       blocked.current = false;
       armSafety();
-      setSession({ key, id });
+      setSession({ key, id, hls: result.hls === true });
       diagnostic('source-changed', videoRef.current);
       setNotice(null);
       schedule(25000);
@@ -379,5 +379,5 @@ export function useProtectedCoursePlayback({ lessonId, userId, enabled, embedded
     if (!sessionId) setAttempt(value => value + 1);
     else actions.current?.retry();
   };
-  return { sessionId, notice, retry, mediaError: (playRequested = false) => actions.current?.mediaError(playRequested) };
+  return { sessionId, hls: !!sessionId && !!session?.hls, notice, retry, mediaError: (playRequested = false) => actions.current?.mediaError(playRequested) };
 }

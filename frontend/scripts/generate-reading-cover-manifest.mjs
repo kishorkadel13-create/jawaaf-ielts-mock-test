@@ -1,4 +1,5 @@
 import { readdir, rename, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +53,7 @@ export const createReadingCoverManifest = async () => {
       url: `/images/recently-asked/reading/${encodeURIComponent(filename)}`,
     }));
 
-  const temporaryPath = `${MANIFEST_PATH}.tmp`;
+  const temporaryPath = `${MANIFEST_PATH}.${randomUUID()}.tmp`;
   await writeFile(temporaryPath, `${JSON.stringify(images, null, 2)}\n`, 'utf8');
   await rename(temporaryPath, MANIFEST_PATH);
   return images;

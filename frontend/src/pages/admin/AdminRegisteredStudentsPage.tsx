@@ -1,3 +1,4 @@
+import { useStudentRows } from '../../components/admin/useStudentRows';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -119,7 +120,7 @@ export default function AdminRegisteredStudentsPage() {
     };
   };
 
-  const filteredStudents = students.filter(student => {
+  const filteredStudents = React.useMemo(() => students.filter(student => {
     const term = searchTerm.toLowerCase();
     const requestStatus = student.latest_access_request?.status || 'no request';
     return (
@@ -130,11 +131,12 @@ export default function AdminRegisteredStudentsPage() {
       String(student.target_score || '').toLowerCase().includes(term) ||
       requestStatus.toLowerCase().includes(term)
     );
-  });
+  }), [students, searchTerm]);
+  const table = useStudentRows(filteredStudents);
 
-  const targetScores = students
+  const targetScores = React.useMemo(() => students
     .map(student => Number(student.target_score))
-    .filter(score => Number.isFinite(score) && score > 0);
+    .filter(score => Number.isFinite(score) && score > 0), [students]);
   const averageTargetScore = targetScores.length
     ? `Band ${(targetScores.reduce((sum, score) => sum + score, 0) / targetScores.length).toFixed(1)}`
     : 'N/A';
@@ -223,8 +225,8 @@ export default function AdminRegisteredStudentsPage() {
                 <p className="mt-1 text-sm text-slate-400">Approved students are removed from this list automatically.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
+              <div {...table.container}>
+                <table aria-rowcount={filteredStudents.length + 1} className="w-full border-collapse text-left">
                   <thead>
                     <tr className="border-b border-slate-100 bg-[#F8FAFC]">
                       <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Student Name</th>
@@ -237,12 +239,13 @@ export default function AdminRegisteredStudentsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredStudents.map((student) => {
+                    {table.before > 0 && <tr aria-hidden="true"><td colSpan={7} style={{ height: table.before }} /></tr>}
+                    {table.rows.map(({ student, props }) => {
                       const requestMeta = getRequestStatusMeta(student);
                       const RequestIcon = requestMeta.icon;
 
                       return (
-                        <tr key={student.id} className="transition-colors hover:bg-slate-50/50">
+                        <tr key={student.id} {...props} className="transition-colors hover:bg-slate-50/50">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: '#294b77' }}>
@@ -303,6 +306,7 @@ export default function AdminRegisteredStudentsPage() {
                         </tr>
                       );
                     })}
+                    {table.after > 0 && <tr aria-hidden="true"><td colSpan={7} style={{ height: table.after }} /></tr>}
                   </tbody>
                 </table>
               </div>

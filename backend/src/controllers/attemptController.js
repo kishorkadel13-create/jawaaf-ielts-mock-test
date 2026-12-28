@@ -468,9 +468,10 @@ export const getAttemptHistory = async (req, res) => {
       })));
     }
 
+    const dashboard = req.query.dashboard === '1';
     const { data: attempts, error } = await supabaseAdmin
       .from('user_attempts')
-      .select(`
+      .select(dashboard ? 'id, mock_test_id, status, score' : `
         *,
         mock_tests (
           title,
@@ -488,22 +489,26 @@ export const getAttemptHistory = async (req, res) => {
     const attemptIds = (attempts || []).map(attempt => attempt.id);
     const testIds = [...new Set((attempts || []).map(attempt => attempt.mock_test_id).filter(Boolean))];
 
-    let sections = [];
+    // Independent reads are scoped to the authenticated user's completed attempts.
+    const [sectionResult, answerResult, feedbackResult] = await Promise.all([
+      testIds.length ? supabaseAdmin.from('test_sections')
+        .select(dashboard ? 'id, mock_test_id, type' : 'id, mock_test_id, type, title, duration, order_no')
+        .in('mock_test_id', testIds).order('order_no', { ascending: true }) : { data: [] },
+      attemptIds.length ? supabaseAdmin.from('attempt_answers')
+        .select('attempt_id, question_id, is_correct').in('attempt_id', attemptIds) : { data: [] },
+      attemptIds.length ? supabaseAdmin.from('writing_feedback')
+        .select(dashboard ? 'attempt_id, band_score' : '*').in('attempt_id', attemptIds) : { data: [] }
+    ]);
+    for (const result of [sectionResult, answerResult, feedbackResult]) {
+      if (result.error) throw result.error;
+    }
+    const sections = sectionResult.data || [];
+    const answers = answerResult.data || [];
+    const feedbackList = feedbackResult.data || [];
     let groups = [];
     let questions = [];
-    let answers = [];
-    let feedbackList = [];
 
-    if (testIds.length > 0) {
-      const { data: sectionList, error: sectionError } = await supabaseAdmin
-        .from('test_sections')
-        .select('id, mock_test_id, type, title, duration, order_no')
-        .in('mock_test_id', testIds)
-        .order('order_no', { ascending: true });
-
-      if (sectionError) throw sectionError;
-      sections = sectionList || [];
-
+    if (sections.length) {
       const sectionIds = sections.map(section => section.id);
       if (sectionIds.length > 0) {
         const { data: groupList, error: groupError } = await supabaseAdmin
@@ -525,24 +530,6 @@ export const getAttemptHistory = async (req, res) => {
           questions = questionList || [];
         }
       }
-    }
-
-    if (attemptIds.length > 0) {
-      const { data: answerRows, error: answerError } = await supabaseAdmin
-        .from('attempt_answers')
-        .select('attempt_id, question_id, is_correct')
-        .in('attempt_id', attemptIds);
-
-      if (answerError) throw answerError;
-      answers = answerRows || [];
-
-      const { data: feedbackRows, error: feedbackError } = await supabaseAdmin
-        .from('writing_feedback')
-        .select('*')
-        .in('attempt_id', attemptIds);
-
-      if (feedbackError) throw feedbackError;
-      feedbackList = feedbackRows || [];
     }
 
     const sectionsByTestId = sections.reduce((acc, section) => {
@@ -621,14 +608,25 @@ export const getAttemptHistory = async (req, res) => {
       const feedback = feedbackByAttemptId[attempt.id] || null;
       const writingSection = sectionSummaries.some(section => section.type === 'writing');
 
-      return {
-        ...attempt,
-        sections: sectionSummaries,
+      const scores = {
         attempt_mode: attemptMode,
         reading_score: getSectionBand(attempt.id, 'reading'),
         listening_score: getSectionBand(attempt.id, 'listening'),
         writing_score: feedback?.band_score ?? null,
-        result_status: writingSection && !feedback ? 'Pending teacher review' : 'Ready',
+        result_status: writingSection && !feedback ? 'Pending teacher review' : 'Ready'
+      };
+      if (dashboard) {
+        return {
+          ...scores, status: attempt.status, score: attempt.score,
+          sections: sectionSummaries.map(({ type }) => ({ type })),
+          feedback: feedback ? { band_score: feedback.band_score } : null
+        };
+      }
+
+      return {
+        ...attempt,
+        sections: sectionSummaries,
+        ...scores,
         writing_task_count: writingTaskCount,
         objective_question_count: objectiveQuestionCount,
         review_status: writingTaskCount > 0

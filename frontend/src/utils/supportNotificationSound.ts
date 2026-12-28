@@ -48,7 +48,7 @@ export const unlockSupportNotificationAudio = async (): Promise<boolean> => {
     const context = getContext();
     if (!context) return false;
     if (context.state !== 'running') await context.resume();
-    void loadNotificationBuffer(context);
+    // Unlock on interaction, fetch the bell only when a message arrives.
     return context.state === 'running';
   } catch { return false; }
 };

@@ -15,24 +15,46 @@ export const loadAdminSubmissionsPage = () => import('../pages/admin/AdminSubmis
 export const loadAdminStudentsPage = () => import('../pages/admin/AdminStudentsPage');
 export const loadAdminRegisteredStudentsPage = () => import('../pages/admin/AdminRegisteredStudentsPage');
 
-export const prefetchStudentRoutes = () => {
-  loadDashboardPage();
-  loadCoursesPage();
-  loadMockTestsPage();
-  loadHistoryPage();
-  loadProfilePage();
-  loadSettingsPage();
-  loadTFNGMasteryPage();
-};
+const studentRoutes = new Map([
+  ['/dashboard', loadDashboardPage], ['/courses', loadCoursesPage], ['/tests', loadMockTestsPage],
+  ['/history', loadHistoryPage], ['/profile', loadProfilePage], ['/settings', loadSettingsPage],
+  ['/mastery/tfng', loadTFNGMasteryPage],
+]);
+const adminRoutes = new Map([
+  ['/admin', loadAdminDashboardPage], ['/admin/tests', loadAdminTestsPage],
+  ['/admin/courses', loadAdminCoursesPage], ['/admin/today-goals', loadAdminTodayGoalsPage],
+  ['/admin/visa-promotions', loadAdminVisaPromotionsPage], ['/admin/student-results', loadAdminStudentResultsPage],
+  ['/admin/submissions', loadAdminSubmissionsPage], ['/admin/students', loadAdminStudentsPage],
+  ['/admin/registered-students', loadAdminRegisteredStudentsPage],
+]);
 
-export const prefetchAdminRoutes = () => {
-  loadAdminDashboardPage();
-  loadAdminTestsPage();
-  loadAdminCoursesPage();
-  loadAdminTodayGoalsPage();
-  loadAdminVisaPromotionsPage();
-  loadAdminStudentResultsPage();
-  loadAdminSubmissionsPage();
-  loadAdminStudentsPage();
-  loadAdminRegisteredStudentsPage();
-};
+// Warm a route only on sustained hover or keyboard focus. Navigation itself
+// always works normally, including offline retries and data-saving devices.
+export function installRoutePrefetch(role) {
+  const routes = role === 'student' ? studentRoutes : adminRoutes;
+  if (role !== 'student' && role !== 'admin' && role !== 'super_admin') return;
+  let timer;
+  const intent = event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || link.origin !== location.origin || link.pathname === location.pathname) return;
+    if (event.type === 'pointerover' && event.pointerType !== 'mouse') return;
+    const load = routes.get(link.pathname);
+    if (!load) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const connection = navigator.connection;
+      if (document.hidden || !navigator.onLine || connection?.saveData ||
+          ['slow-2g', '2g', '3g'].includes(connection?.effectiveType)) return;
+      if (link.isConnected && link.pathname !== location.pathname && link.matches(':hover, :focus-visible')) {
+        load().catch(() => {});
+      }
+    }, 120);
+  };
+  document.addEventListener('pointerover', intent);
+  document.addEventListener('focusin', intent);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('pointerover', intent);
+    document.removeEventListener('focusin', intent);
+  };
+}

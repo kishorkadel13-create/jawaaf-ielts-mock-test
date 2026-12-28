@@ -54,13 +54,20 @@ const publicSitemapPlugin = () => ({
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Keep optimized dependencies isolated from config-less SSR and test servers.
+  cacheDir: 'node_modules/.vite-jawaaf',
   define: {
     __HOOTY_ASSEMBLY_AVAILABLE__: JSON.stringify(
       ['body', 'head', 'left-wing', 'right-wing', 'feet', 'glasses', 'graduation-cap']
         .every(name => existsSync(new URL('./public/images/mascot/hooty/' + name + '.png', import.meta.url)))
     ),
   },
-  plugins: [react(), publicSitemapPlugin(), readingCoverManifestPlugin(), idpAssetsPlugin(), excludeLocalGoodAnswersVideos()],
+  plugins: [{
+    name: 'isolate-browser-test-cache',
+    config(config) {
+      if (config.server?.port === 0) return { cacheDir: 'node_modules/.vite-browser-tests' }
+    },
+  }, react(), publicSitemapPlugin(), readingCoverManifestPlugin(), idpAssetsPlugin(), excludeLocalGoodAnswersVideos()],
   server: {
     headers: {
       'Permissions-Policy': 'display-capture=(), picture-in-picture=(self "https://drive.google.com"), fullscreen=(self "https://drive.google.com")',
@@ -80,9 +87,17 @@ export default defineConfig({
     manifest: true,
     cssCodeSplit: true,
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
+        // Keep stable dependencies cacheable between application releases.
+        codeSplitting: {
+          groups: [
+            { name: 'react-runtime', test: /node_modules\/(react|react-dom|scheduler)\// },
+            { name: 'supabase', test: /node_modules\/@supabase\// },
+          ],
+        },
         chunkFileNames: (chunkInfo) => {
+          if (['react-runtime', 'supabase'].includes(chunkInfo.name)) return 'assets/[name]-[hash].js'
           const facadeModuleId = chunkInfo.facadeModuleId?.split('/').pop() || 'chunk'
           return `assets/${facadeModuleId}-[hash].js`
         },

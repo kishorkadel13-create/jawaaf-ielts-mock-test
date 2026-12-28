@@ -1,3 +1,4 @@
+import { sendCourseHls } from '../src/utils/courseHls.js';
 // Run with CHROME_BIN pointing to an installed Chrome executable.
 import { createServer } from '../../frontend/node_modules/vite/dist/node/index.js';
 import { spawn } from 'node:child_process';
@@ -7,7 +8,36 @@ import { join, resolve } from 'node:path';
 
 if (!process.env.CHROME_BIN) throw new Error('Set CHROME_BIN');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const server = await createServer({ configFile: false, root: resolve('frontend'), server: { host: '127.0.0.1', port: 0 } });
+const hlsDir = process.env.HLS_FIXTURE;
+const segments = [];
+function configureServer(server) {
+  if (!hlsDir) return;
+  server.middlewares.use('/video', async (req, res) => {
+    const file = new URL(req.url, 'http://localhost').searchParams.get('hls');
+    if (!file) {
+      res.writeHead(302, { Location: '/images/home/Jawaaf-IELTS-Hero.mp4' });
+      return res.end();
+    }
+    if (process.env.HLS_FAIL) { res.writeHead(404); return res.end(); }
+    const response = {
+      set: (name, value) => res.setHeader(name, value),
+      type(value) { res.setHeader('Content-Type', value); return this; },
+      send: body => res.end(body),
+      sendStatus(code) { res.writeHead(code); res.end(); },
+      redirect(code, url) { res.writeHead(code, { Location: url }); res.end(); },
+    };
+    await sendCourseHls(response, { base: '/cdn/' }, file, 'test', ({url}) => url,
+      async url => new Response(await readFile(join(hlsDir, url.slice(5)))));
+  });
+  server.middlewares.use('/cdn', async (req, res) => {
+    const name = req.url.slice(1);
+    if (!/^(360|480|720)-\d{6}\.ts$/.test(name)) { res.writeHead(404); return res.end(); }
+    segments.push(name);
+    res.setHeader('Content-Type', 'video/mp2t');
+    res.end(await readFile(join(hlsDir, name)));
+  });
+}
+const server = await createServer({ plugins: [{ name: 'test-course-cdn', configureServer }], cacheDir: resolve('frontend/node_modules/.vite-fullscreen'), root: resolve('frontend'), server: { host: '127.0.0.1', port: 0 } });
 await server.listen();
 const profile = await mkdtemp(join(tmpdir(), 'jawaaf-fullscreen-'));
 const chrome = spawn(process.env.CHROME_BIN, ['--headless', '--no-first-run', '--no-default-browser-check',
@@ -33,6 +63,15 @@ try {
     const id = ++nextId; pending.set(id, resolve); socket.send(JSON.stringify({ id, method, params }));
   });
   const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true, userGesture: true })).result?.result?.value;
+  if (process.env.HLS_MSE) {
+    await send('Page.enable');
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      const original = HTMLMediaElement.prototype.canPlayType;
+      HTMLMediaElement.prototype.canPlayType = function(type) {
+        return /mpegurl/i.test(type) ? '' : original.call(this, type);
+      };
+    ` });
+  }
   await send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send('Page.navigate', { url: server.resolvedUrls.local[0] + 'tests/fullscreenHarness.html' });
@@ -59,8 +98,13 @@ try {
   await sleep(150);
   if (await evaluate('!!document.querySelector("dialog:modal")')) throw new Error('Fullscreen did not exit');
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await send('Page.navigate', { url: server.resolvedUrls.local[0] + 'tests/fullscreenHarness.html?native' });
+  await send('Page.navigate', { url: server.resolvedUrls.local[0] + 'tests/fullscreenHarness.html?native' + (hlsDir ? '&hls' : '') });
   for (let i=0;i<100 && !(await evaluate('!!document.querySelector("video") && document.querySelector("video").readyState >= 2'));i++) await sleep(100);
+  if (hlsDir) {
+    const status = await evaluate('({src:document.querySelector("video").currentSrc, ready:document.querySelector("video").readyState})');
+    console.log('HLS', status, segments);
+    if (!status.ready || (process.env.HLS_FAIL ? !status.src.includes('/video?session=test') : (!segments.length || (process.env.HLS_MSE && !status.src.startsWith('blob:'))))) throw Error('Unexpected playback source');
+  }
   const appearance = await evaluate(`(()=>{const v=document.querySelector('video'), c=document.querySelector('.course-controls');
     const r=v.getBoundingClientRect(), b=c.getBoundingClientRect();return {opacity:getComputedStyle(v).opacity,
       filter:getComputedStyle(v).filter, videoBottom:r.bottom, controlsTop:b.top, count:document.querySelectorAll('video').length}})()`);
@@ -111,6 +155,7 @@ try {
     if (Math.abs(actual-fraction) > .07) throw new Error('Fullscreen seek failed: '+fraction+' got '+actual);
   }
   await evaluate('document.querySelector(\'button[aria-label="Exit fullscreen"]\').click()');
+  if (hlsDir) console.log(segments);
   console.log(JSON.stringify({portrait,landscape,appearance,continuity,seek:'passed',cycles:10}));
 } finally {
   socket?.close(); chrome.kill(); await server.close(); await sleep(300);

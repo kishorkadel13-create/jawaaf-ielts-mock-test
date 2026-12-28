@@ -10,8 +10,6 @@ import {
 } from 'lucide-react';
 import PassageEditor from '../../components/admin/exam-builder/PassageEditor';
 import QuestionBuilder, { QuestionData } from '../../components/admin/exam-builder/QuestionBuilder';
-import BulkQuestionBuilder from '../../components/admin/exam-builder/BulkQuestionBuilder';
-import StudentPreviewModal from '../../components/admin/exam-builder/StudentPreviewModal';
 import { normalizeMatchingQuestionType } from '../../utils/matchingHeadings';
 import { getParsedOptionsAndBoxTitle, parseQuestionHeadingAndText } from '../../components/ListeningMatchingTextGroup';
 import { renderFormattedBlockText, renderFormattedText } from '../../utils/renderFormattedText';
@@ -38,6 +36,10 @@ const getQuestionTextForDisplay = (question: any) => {
   const numberedItem = new RegExp(`^\\s*${escapedNumber}[.)]?\\s+(.+?)\\s*$`, 'm').exec(source);
   return numberedItem?.[1]?.trim() || savedText;
 };
+
+const BulkQuestionBuilder = React.lazy(() => import('../../components/admin/exam-builder/BulkQuestionBuilder'));
+
+const StudentPreviewModal = React.lazy(() => import('../../components/admin/exam-builder/StudentPreviewModal'));
 
 export default function AdminTestDetailsPage() {
   const { id } = useParams();
@@ -1413,22 +1415,24 @@ export default function AdminTestDetailsPage() {
                             {isExpanded && (
                               <div className="p-4 bg-[#F8FAFC] border-t border-slate-200 flex flex-col gap-3">
                                 {editingBulkBatch?.key === batch.key ? (
-                                  <BulkQuestionBuilder
-                                    key={`edit-${batch.key}`}
-                                    onSave={handleSaveBulkQuestions}
-                                    onCancel={cancelEditBulkBatch}
-                                    nextOrderNo={Number(firstQuestion.order_no) || 1}
-                                    currentInstruction={getBulkEditInstruction(batch)}
-                                    initialQuestionStatement={getBulkEditInstruction(batch)}
-                                    initialBulkType={getBulkEditType(batch)}
-                                    initialHeadingOptions={getBulkEditHeadingOptions(batch)}
-                                    initialRawText={getBulkEditRawText(batch)}
-                                    passage={activeGroup?.passage || ''}
-                                    initialMatchingMappings={Object.fromEntries(batch.questions.map((q: any) => [Number(q.question_number), q.extra_data_json?.matching_heading_mapping]).filter(([, mapping]: any[]) => Boolean(mapping)))}
-                                    submitLabel={`Update ${batch.questions.length} Questions`}
-                                    sectionType={activeSection?.type}
-                                    existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).filter((q: any) => !batch.questions.some((item: any) => item.id === q.id)).map((q: any) => Number(q.question_number))}
-                                  />
+                                  <React.Suspense fallback={<Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />}>
+                                    <BulkQuestionBuilder
+                                      key={`edit-${batch.key}`}
+                                      onSave={handleSaveBulkQuestions}
+                                      onCancel={cancelEditBulkBatch}
+                                      nextOrderNo={Number(firstQuestion.order_no) || 1}
+                                      currentInstruction={getBulkEditInstruction(batch)}
+                                      initialQuestionStatement={getBulkEditInstruction(batch)}
+                                      initialBulkType={getBulkEditType(batch)}
+                                      initialHeadingOptions={getBulkEditHeadingOptions(batch)}
+                                      initialRawText={getBulkEditRawText(batch)}
+                                      passage={activeGroup?.passage || ''}
+                                      initialMatchingMappings={Object.fromEntries(batch.questions.map((q: any) => [Number(q.question_number), q.extra_data_json?.matching_heading_mapping]).filter(([, mapping]: any[]) => Boolean(mapping)))}
+                                      submitLabel={`Update ${batch.questions.length} Questions`}
+                                      sectionType={activeSection?.type}
+                                      existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).filter((q: any) => !batch.questions.some((item: any) => item.id === q.id)).map((q: any) => Number(q.question_number))}
+                                    />
+                                  </React.Suspense>
                                 ) : (
                                   <>
                                     <div className="flex flex-col gap-3 rounded-xl border border-[#1E3A6E]/10 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1478,15 +1482,17 @@ export default function AdminTestDetailsPage() {
 
                       {/* Add Question Button OR New Question Builder */}
                       {isBulkEditing ? (
-                        <BulkQuestionBuilder
-                          onSave={handleSaveBulkQuestions}
-                          onCancel={() => setIsBulkEditing(false)}
-                          nextOrderNo={(activeGroup.questions?.length || 0) + 1}
-                          currentInstruction={activeGroup.instruction || ''}
-                          passage={activeGroup?.passage || ''}
-                          sectionType={activeSection?.type}
-                          existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).map((q: any) => Number(q.question_number))}
-                        />
+                        <React.Suspense fallback={<Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />}>
+                          <BulkQuestionBuilder
+                            onSave={handleSaveBulkQuestions}
+                            onCancel={() => setIsBulkEditing(false)}
+                            nextOrderNo={(activeGroup.questions?.length || 0) + 1}
+                            currentInstruction={activeGroup.instruction || ''}
+                            passage={activeGroup?.passage || ''}
+                            sectionType={activeSection?.type}
+                            existingQuestionNumbers={(activeSection?.question_groups || []).flatMap((group: any) => group.questions || []).map((q: any) => Number(q.question_number))}
+                          />
+                        </React.Suspense>
                       ) : editingQuestion && !editingQuestion.id && editingQuestion.question_type === 'WRITING_TASK' ? (
                         <WritingTaskBuilder
                           question={editingQuestion as any}
@@ -1538,7 +1544,9 @@ export default function AdminTestDetailsPage() {
 
       {/* Preview Modal */}
       {previewOpen && (
-        <StudentPreviewModal test={test} onClose={() => setPreviewOpen(false)} />
+        <React.Suspense fallback={<Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" />}>
+          <StudentPreviewModal test={test} onClose={() => setPreviewOpen(false)} />
+        </React.Suspense>
       )}
 
       {/* Section Create/Edit Modal */}

@@ -1,3 +1,4 @@
+import { useAdaptiveSource } from './useAdaptiveSource';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { LoaderCircle, Maximize2, Minimize2, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { useCourseFullscreen } from './useCourseFullscreen';
@@ -7,6 +8,7 @@ import './coursePlayer.css';
 type Props = {
   videoRef: RefObject<HTMLVideoElement | null>;
   source: string;
+  adaptive?: boolean;
   iframeSource?: string;
   isIframe: boolean;
   title: string;
@@ -29,8 +31,9 @@ const timeLabel = (value: number) => {
   return (hours ? hours + ':' : '') + String(Math.floor(seconds / 60) % 60).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 };
 
-export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, title, poster, onTimeUpdate, onPause, notice, onRetry, onEnded, onMetadata, onMediaError, onPlayFailure, children }: Props) {
+export function CourseVideoPlayer({ videoRef, source, adaptive = false, iframeSource, isIframe, title, poster, onTimeUpdate, onPause, notice, onRetry, onEnded, onMetadata, onMediaError, onPlayFailure, children }: Props) {
   const { stageRef, dialogRef, mode, error, enter, exit, mobileViewport } = useCourseFullscreen();
+  const recover = useAdaptiveSource(videoRef, source, adaptive && !isIframe);
   const [playing, setPlaying] = useState(false);
   const [visible, setVisible] = useState(true);
   const [muted, setMuted] = useState(false);
@@ -169,7 +172,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
         {isIframe ? <iframe src={iframeSource} title={title}
           allow="autoplay; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation"
           className="course-embedded-video" /> :
-          <video ref={videoRef} src={source} draggable={false} playsInline preload="metadata" poster={poster}
+          <video ref={videoRef} src={adaptive ? undefined : source} draggable={false} playsInline preload="metadata" poster={poster}
             controlsList="nodownload noremoteplayback nofullscreen" disablePictureInPicture disableRemotePlayback
             className="course-native-video" onContextMenu={event => event.preventDefault()} onDragStart={event => event.preventDefault()}
             onPlay={() => { setPlaying(true); setVisible(true); setMessage(''); }}
@@ -199,7 +202,7 @@ export function CourseVideoPlayer({ videoRef, source, iframeSource, isIframe, ti
               onTimeUpdate();
             }}
             onEnded={() => { setPlaying(false); setVisible(true); onEnded(); }}
-            onError={onMediaError}
+            onError={() => recover.current ? recover.current() : onMediaError?.()}
             onLoadedMetadata={event => {
               const video = event.currentTarget;
               playbackMetrics.mark('metadata');

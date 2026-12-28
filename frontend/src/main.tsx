@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { Component, StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './app/App'
@@ -57,8 +57,30 @@ if (typeof MutationObserver !== 'undefined' && document.head) {
   observer.observe(document.head, { childList: true });
 }
 
+// A failed lazy import otherwise unmounts the whole application. Never
+// automatically reload a timed exam or a form containing unsaved input.
+class AppBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main role="alert" className="grid min-h-screen place-content-center gap-4 text-center text-[#1E3A6E]">
+        <p>We couldn't load this page. Check your connection and try again.</p>
+        <button className="rounded-xl bg-[#1E3A6E] px-6 py-3 text-white" onClick={() => location.reload()}>
+          Reload page
+        </button>
+      </main>
+    );
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppBoundary><App /></AppBoundary>
   </StrictMode>,
 )

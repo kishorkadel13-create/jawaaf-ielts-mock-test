@@ -17,7 +17,10 @@ try {
   const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?about:blank', { method: 'PUT' })).json();
   socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-  const assets = [
+  const dashboard = [640, 1024, 1440, 1774].map(width =>
+    ['images/cover.png', `images/dashboard-cover-${width}.webp`, width, 0.89]);
+  const assets = process.argv.includes('--dashboard') ? dashboard : [
+    ...dashboard,
     ['images/mascot/hooty-chatbot.png', 'images/mascot/hooty-chatbot-640.webp', 640],
     ['images/feedback/writing-feedback-overall-mascot-natural.png', 'images/feedback/writing-feedback-overall-mascot-900.webp', 900],
     ['images/study_plan/hooty-04-ready.png', 'images/study_plan/hooty-04-ready-800.webp', 800],
@@ -26,14 +29,14 @@ try {
       ['images/why-jawaaf/' + name + '.png', 'images/why-jawaaf/' + name + '.webp', 1600]),
   ];
   let sequence = 0;
-  for (const [input, output, maxWidth] of assets) {
+  for (const [input, output, maxWidth, quality = 0.94] of assets) {
   const source = (await readFile(join(root, 'public', input))).toString('base64');
   const expression = `(async () => {
     const img = new Image(); img.src = 'data:image/png;base64,${source}'; await img.decode();
     const canvas = document.createElement('canvas'); canvas.width = Math.min(img.width, ${maxWidth}); canvas.height = Math.round(img.height * canvas.width / img.width);
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/webp', .94).split(',')[1];
+    return canvas.toDataURL('image/webp', ${quality}).split(',')[1];
   })()`;
   const data = await new Promise((resolve, reject) => {
     socket.onmessage = event => {

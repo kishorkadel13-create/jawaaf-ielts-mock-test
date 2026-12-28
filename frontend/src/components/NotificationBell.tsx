@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Loader2, Volume2, VolumeX } from 'lucide-react';
 import { api } from '../services/api';
@@ -53,10 +54,18 @@ export default function NotificationBell({
   const [messageSoundEnabled, setMessageSoundEnabled] = useState(() => getSupportNotificationSoundEnabled('instructor', profile?.id));
   const wrapperRef = useRef<HTMLDivElement | null>(null);
 
-  const loadNotifications = useCallback(async () => {
+  const queryClient = useQueryClient();
+  const loadNotifications = useCallback(async (fresh = false) => {
+    if (!isAuthenticated || !profile?.id) return;
     try {
       setLoading(true);
-      const { data } = await api.get('/notifications', { params: { limit: 20 } });
+      const data = await queryClient.fetchQuery({
+        queryKey: ['notifications', profile.id],
+        staleTime: fresh ? 0 : 5_000,
+        gcTime: 15_000,
+        retry: false,
+        queryFn: async () => (await api.get('/notifications', { params: { limit: 20 } })).data,
+      });
       setNotifications(Array.isArray(data?.notifications) ? data.notifications : []);
       setUnreadCount(Number(data?.unread_count || 0));
     } catch (error) {
@@ -65,14 +74,16 @@ export default function NotificationBell({
     } finally {
       setLoading(false);
     }
-  }, [fallbackCount]);
+  }, [fallbackCount, isAuthenticated, profile?.id, queryClient]);
 
   useEffect(() => {
-    loadNotifications();
-    const intervalId = window.setInterval(loadNotifications, 60000);
-    if (!isAuthenticated || !profile?.id) return () => window.clearInterval(intervalId);
+    if (!isAuthenticated || !profile?.id) return;
+    void loadNotifications();
+    const intervalId = window.setInterval(() => {
+      if (!document.hidden) void loadNotifications();
+    }, 60000);
     const channel = supabase.channel(`notification-bell-${profile.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, () => { void loadNotifications(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` }, () => { void loadNotifications(true); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void loadNotifications(); });
     return () => { window.clearInterval(intervalId); supabase.removeChannel(channel); };
   }, [loadNotifications, isAuthenticated, profile?.id]);
@@ -103,7 +114,7 @@ export default function NotificationBell({
   const toggleOpen = () => {
     setOpen(current => !current);
     if (!open) {
-      loadNotifications();
+      void loadNotifications(true);
     }
   };
 
@@ -111,6 +122,7 @@ export default function NotificationBell({
     if (notification.read_at) return;
     try {
       await api.patch(`/notifications/${notification.id}/read`);
+      queryClient.removeQueries({ queryKey: ['notifications', profile?.id] });
       setNotifications(current => current.map(item => (
         item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
       )));
@@ -124,6 +136,7 @@ export default function NotificationBell({
     try {
       await api.patch('/notifications/read-all');
       const readAt = new Date().toISOString();
+      queryClient.removeQueries({ queryKey: ['notifications', profile?.id] });
       setNotifications(current => current.map(item => ({ ...item, read_at: item.read_at || readAt })));
       setUnreadCount(0);
     } catch (error) {

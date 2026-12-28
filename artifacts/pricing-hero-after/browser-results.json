@@ -1,0 +1,79 @@
+{
+  "hootyLog": [
+    {
+      "fraction": 0,
+      "left": 1213.609375,
+      "top": 726,
+      "width": 132,
+      "height": 146,
+      "right": 94.390625,
+      "bottom": 28,
+      "position": "fixed"
+    },
+    {
+      "fraction": 0.25,
+      "left": 1213.609375,
+      "top": 726,
+      "width": 132,
+      "height": 146,
+      "right": 94.390625,
+      "bottom": 28,
+      "position": "fixed"
+    },
+    {
+      "fraction": 0.5,
+      "left": 1213.609375,
+      "top": 726,
+      "width": 132,
+      "height": 146,
+      "right": 94.390625,
+      "bottom": 28,
+      "position": "fixed"
+    },
+    {
+      "fraction": 0.75,
+      "left": 1213.609375,
+      "top": 726,
+      "width": 132,
+      "height": 146,
+      "right": 94.390625,
+      "bottom": 28,
+      "position": "fixed"
+    },
+    {
+      "fraction": 1,
+      "left": 1213.609375,
+      "top": 726,
+      "width": 132,
+      "height": 146,
+      "right": 94.390625,
+      "bottom": 28,
+      "position": "fixed"
+    }
+  ],
+  "profiles": [
+    {
+      "route": "/",
+      "traceEvents": 6583,
+      "delta": {
+        "LayoutCount": 31,
+        "RecalcStyleCount": 164,
+        "LayoutDuration": 0.0044,
+        "ScriptDuration": 0.0522,
+        "TaskDuration": 0.397
+      }
+    },
+    {
+      "route": "pricing",
+      "traceEvents": 4284,
+      "delta": {
+        "LayoutCount": 29,
+        "RecalcStyleCount": 152,
+        "LayoutDuration": 0.0051,
+        "ScriptDuration": 0.0483,
+        "TaskDuration": 0.3505
+      }
+    }
+  ],
+  "errors": []
+}

@@ -23,6 +23,27 @@ interface VisaGrantedNoticesProps {
   notices: VisaGrantNotice[];
 }
 
+function NoticePhoto({ url, name }: { url?: string | null; name: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const small = normalizeImageUrl(url, 144);
+  const original = normalizeImageUrl(url);
+  const src = attempt === 0 ? small : attempt === 1 && original !== small ? original : '';
+
+  if (!src) {
+    return (
+      <div className="grid h-full place-items-center bg-[#314F85] text-[17px] font-black text-white">
+        {name.charAt(0).toUpperCase()}
+      </div>
+    );
+  }
+
+  return (
+    <img key={src} src={src} alt={name} width={48} height={48}
+      className="h-full w-full object-cover" loading="lazy" decoding="async"
+      referrerPolicy="no-referrer" onError={() => setAttempt(attempt + 1)} />
+  );
+}
+
 export default function VisaGrantedNotices({ notices }: VisaGrantedNoticesProps) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -147,7 +168,6 @@ export default function VisaGrantedNotices({ notices }: VisaGrantedNoticesProps)
             const programLabel = notice.program_name || 'Study Abroad';
             const studentQuote = notice.student_quote || notice.description || '';
             const timeLabel = notice.granted_label || 'Recently';
-            const imageUrl = normalizeImageUrl(notice.image_url);
 
             return (
               <article
@@ -161,13 +181,7 @@ export default function VisaGrantedNotices({ notices }: VisaGrantedNoticesProps)
 
                 <div className="flex items-center gap-3">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-[14px] bg-[#EFF4FB]">
-                    {imageUrl ? (
-                      <img src={imageUrl} alt={studentName} className="h-full w-full object-cover" loading="lazy" />
-                    ) : (
-                      <div className="grid h-full place-items-center bg-[#314F85] text-[17px] font-black text-white">
-                        {studentName.charAt(0).toUpperCase()}
-                      </div>
-                    )}
+                    <NoticePhoto key={notice.image_url} url={notice.image_url} name={studentName} />
                   </div>
                   <div className="min-w-0">
                     <p className="break-words text-[13px] font-black leading-4 text-[#05162E]">{studentName}</p>

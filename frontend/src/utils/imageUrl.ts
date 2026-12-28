@@ -1,4 +1,4 @@
-export const normalizeImageUrl = (value?: string | null) => {
+export const normalizeImageUrl = (value?: string | null, width = 1200) => {
   const raw = String(value || '').trim();
   if (!raw) return '';
 
@@ -9,7 +9,7 @@ export const normalizeImageUrl = (value?: string | null) => {
     if (isGoogleDrive) {
       const fileId = raw.match(/\/file\/d\/([^/]+)/i)?.[1] || url.searchParams.get('id');
       if (fileId) {
-        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w1200`;
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`;
       }
     }
 

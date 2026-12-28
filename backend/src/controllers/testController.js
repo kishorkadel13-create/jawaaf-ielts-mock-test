@@ -7,6 +7,14 @@ export const getTests = async (req, res) => {
     const isStudent = req.user.role === 'student';
     const summaryOnly = req.query.summary === '1' || req.query.summary === 'true';
 
+    if (req.query.dashboard === '1') {
+      let counts = supabaseAdmin.from('mock_tests').select('id', { count: 'exact', head: true });
+      if (isStudent) counts = counts.eq('is_published', true);
+      const { count, error } = await counts;
+      if (error) throw error;
+      return res.status(200).json({ count });
+    }
+
     let query = supabaseAdmin.from('mock_tests').select('*').order('created_at', { ascending: true });
 
     // Students only see published tests

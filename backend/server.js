@@ -1,4 +1,5 @@
 import express from 'express';
+import { compressLists } from './src/middleware/compressLists.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -85,6 +86,7 @@ import contactRoutes from './src/routes/contactRoutes.js';
 import studentResultRoutes from './src/routes/studentResultRoutes.js';
 import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
 import authSessionRoutes from './src/routes/authSessionRoutes.js';
+import phoneVerificationRoutes from './src/routes/phoneVerificationRoutes.js';
 import hootyRoutes from './src/routes/hootyRoutes.js';
 import { finalizeExpiredListeningAttempts } from './src/controllers/listeningAttemptController.js';
 
@@ -102,9 +104,15 @@ app.get('/api/status', (req, res) => {
 // backend-only CRON_SECRET and processes only expired, standalone Listening attempts.
 app.get('/api/cron/listening-finalize', finalizeExpiredListeningAttempts);
 
+app.get([
+  '/api/tests', '/api/attempts/history', '/api/courses', '/api/courses/today-goals',
+  '/api/notifications', '/api/visa-promotions/notices',
+], compressLists);
+
 // Register API Route Handlers
 app.use('/api/tests', testRoutes);
 app.use('/api/auth', authSessionRoutes);
+app.use('/api/phone-verification', phoneVerificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/homepage', homepageMediaRoutes);
 app.use('/api/admin/student-results', studentResultRoutes);
