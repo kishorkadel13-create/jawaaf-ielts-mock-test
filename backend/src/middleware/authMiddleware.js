@@ -102,6 +102,12 @@ export const authMiddleware = async (req, res, next) => {
     };
     req.authSessionId = authSessionId;
     req.authToken = token;
+    if (isStudent && profile.phone_verification_required && !profile.phone_verified_at && !req.allowUnverifiedPhone) {
+      return res.status(403).json({
+        error: 'PhoneNotVerified',
+        message: 'Verify your mobile number to continue.'
+      });
+    }
     next();
   } catch (err) {
     console.error('Auth Middleware Exception:', err);

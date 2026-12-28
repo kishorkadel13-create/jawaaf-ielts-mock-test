@@ -85,6 +85,7 @@ import contactRoutes from './src/routes/contactRoutes.js';
 import studentResultRoutes from './src/routes/studentResultRoutes.js';
 import publicStudentResultRoutes from './src/routes/publicStudentResultRoutes.js';
 import authSessionRoutes from './src/routes/authSessionRoutes.js';
+import phoneVerificationRoutes from './src/routes/phoneVerificationRoutes.js';
 import hootyRoutes from './src/routes/hootyRoutes.js';
 import { finalizeExpiredListeningAttempts } from './src/controllers/listeningAttemptController.js';
 
@@ -105,6 +106,7 @@ app.get('/api/cron/listening-finalize', finalizeExpiredListeningAttempts);
 // Register API Route Handlers
 app.use('/api/tests', testRoutes);
 app.use('/api/auth', authSessionRoutes);
+app.use('/api/phone-verification', phoneVerificationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/homepage', homepageMediaRoutes);
 app.use('/api/admin/student-results', studentResultRoutes);

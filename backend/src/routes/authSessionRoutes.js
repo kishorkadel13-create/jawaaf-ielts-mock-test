@@ -9,6 +9,7 @@ import {
 } from '../controllers/authSessionController.js';
 
 const router = Router();
+router.use((req, _res, next) => { req.allowUnverifiedPhone = true; next(); });
 
 router.post('/session/claim', allowUnclaimedStudentSession, authMiddleware, rateLimit({
   windowMs: 60_000,
