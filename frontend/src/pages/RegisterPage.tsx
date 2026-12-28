@@ -120,7 +120,7 @@ export default function RegisterPage() {
             preparation.
           </h2>
           <p className="text-slate-500 text-[15px] leading-relaxed mb-10">
-            Create your account, verify your email and mobile number, then start practicing with Jawaaf IELTS Lab.
+            Create your account, verify your email once, and then start practicing with Jawaaf IELTS Lab.
           </p>
 
           <div className="space-y-6">
@@ -153,7 +153,7 @@ export default function RegisterPage() {
               <JawaafLogo className="h-20 w-auto mx-auto lg:mx-0 relative left-[-25px]" />
             </Link>
             <h2 className="text-[28px] font-black text-[#05162E] tracking-tight">Create Account</h2>
-            <p className="text-slate-500 text-[14px] mt-1.5">First verify your email, then your mobile number after login.</p>
+            <p className="text-slate-500 text-[14px] mt-1.5">We will send a verification code to activate your account.</p>
           </div>
 
           {submitError && (

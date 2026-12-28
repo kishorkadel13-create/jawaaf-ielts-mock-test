@@ -14,7 +14,6 @@ const loadSeoGuidePage = () => import('../pages/SeoGuidePage');
 const loadLoginPage = () => import('../pages/LoginPage');
 const loadRegisterPage = () => import('../pages/RegisterPage');
 const loadVerifyEmailPage = () => import('../pages/VerifyEmailPage');
-const loadVerifyPhonePage = () => import('../pages/VerifyPhonePage');
 const loadForgotPasswordPage = () => import('../pages/ForgotPasswordPage');
 const loadResetPasswordPage = () => import('../pages/ResetPasswordPage');
 
@@ -46,7 +45,6 @@ const SeoGuidePage = lazy(loadSeoGuidePage);
 const LoginPage = lazy(loadLoginPage);
 const RegisterPage = lazy(loadRegisterPage);
 const VerifyEmailPage = lazy(loadVerifyEmailPage);
-const VerifyPhonePage = lazy(loadVerifyPhonePage);
 const ForgotPasswordPage = lazy(loadForgotPasswordPage);
 const ResetPasswordPage = lazy(loadResetPasswordPage);
 const DashboardPage = lazy(loadDashboardPage);
@@ -128,8 +126,6 @@ export default function AppRoutes() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-
-      <Route path="/verify-phone" element={<ProtectedRoute roles={['student']}><VerifyPhonePage /></ProtectedRoute>} />
 
       {/* Protected Student Portal Routes */}
       <Route 

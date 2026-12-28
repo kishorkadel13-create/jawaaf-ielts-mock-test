@@ -58,15 +58,5 @@ export default function ProtectedRoute({ children, adminOnly = false, roles = nu
     return <Navigate to={getRoleHome(profile?.role)} replace />;
   }
 
-  if (profile?.role === 'student') {
-    const needsPhone = profile.phone_verification_required && !profile.phone_verified_at;
-    if (needsPhone && location.pathname !== '/verify-phone') {
-      return <Navigate to="/verify-phone" replace />;
-    }
-    if (!needsPhone && location.pathname === '/verify-phone') {
-      return <Navigate to="/dashboard" replace />;
-    }
-  }
-
   return children;
 }

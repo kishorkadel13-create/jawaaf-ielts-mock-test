@@ -417,10 +417,6 @@
       "destination": "/app-shell"
     },
     {
-      "source": "/verify-phone",
-      "destination": "/app-shell"
-    },
-    {
       "source": "/forgot-password",
       "destination": "/app-shell"
     },
