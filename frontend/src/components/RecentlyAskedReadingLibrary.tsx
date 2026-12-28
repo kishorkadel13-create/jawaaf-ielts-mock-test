@@ -226,39 +226,39 @@ export default function RecentlyAskedReadingLibrary({ tests, profileId, complete
   const hasFilters = Boolean(search || dateFilter !== 'all' || countryFilter !== 'all' || passageFilter !== 'all' || savedOnly);
 
   return (
-    <div className="min-h-[calc(100dvh-80px)] bg-[#EDF5FC] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
-      <div className="mx-auto grid w-full max-w-[1680px] gap-4">
+    <div className="min-h-[calc(100dvh-80px)] bg-[#EDF5FC] px-2 pb-10 pt-4 sm:px-4">
+      <div className="mx-auto grid w-full grid-cols-1 max-w-[1680px] gap-4">
         <section className="relative isolate flex min-h-[172px] items-center overflow-hidden rounded-[20px] border border-[#D4E2F2] bg-[#DDEEFF] px-5 py-5 shadow-sm sm:px-8 lg:min-h-[188px]">
-          <img src={RECENTLY_ASKED_READING_HERO} alt="" aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#EAF5FF]/90 via-[#EAF5FF]/65 to-transparent" />
+          <img src={RECENTLY_ASKED_READING_HERO} alt="" aria-hidden="true" className="absolute right-0 top-1/2 -z-20 hidden w-[840px] max-w-none -translate-y-1/2 [mask-image:linear-gradient(transparent_29%,black_34%,black_66%,transparent_71%)] md:block" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#EAF5FF] via-[#EAF5FF]/90 to-transparent" />
           <img src={RECENTLY_ASKED_READING_BOOK} alt="" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = 'none'; }} className="mr-4 hidden h-[96px] w-[112px] shrink-0 object-contain drop-shadow-sm sm:block lg:mr-6 lg:h-[112px] lg:w-[120px]" />
-          <div className="relative z-10 max-w-[720px] py-2 sm:py-0">
-            <h1 className="text-[27px] font-black leading-tight tracking-tight text-[#0B1935] sm:text-[32px] lg:text-[38px]">Recently Asked Reading Questions</h1>
+          <div className="relative z-10 min-w-0 py-2 sm:py-0 md:mr-[220px]">
+            <h1 className="text-[27px] font-black leading-tight tracking-tight text-[#0B1935] sm:text-[32px] 2xl:text-[38px]">Recently Asked Reading Questions</h1>
             <p className="mt-2 max-w-[610px] text-[14px] font-semibold leading-6 text-[#294C79] sm:text-[16px]">Practice passages reconstructed from recent test taker reports.</p>
           </div>
         </section>
 
-        <section aria-label="Search and filter reading passages" className="grid gap-2 rounded-[14px] border border-[#D4E2F2] bg-white p-2 shadow-sm md:grid-cols-[minmax(220px,1.9fr)_minmax(130px,.9fr)_minmax(140px,1fr)_minmax(130px,.9fr)_auto]">
-          <label className="flex h-11 min-w-0 items-center gap-2 rounded-[10px] border border-[#D4E2F2] px-3 text-[#294C79] focus-within:border-[#7192BB] focus-within:ring-2 focus-within:ring-blue-100">
+        <section aria-label="Search and filter reading passages" className="grid grid-cols-1 gap-2 rounded-[14px] border border-[#D4E2F2] bg-white p-2 shadow-sm min-[440px]:grid-cols-2 xl:grid-cols-[minmax(200px,1.9fr)_minmax(160px,.9fr)_minmax(150px,1fr)_minmax(140px,.9fr)_auto]">
+          <label className="min-[440px]:col-span-2 xl:col-span-1 flex h-11 min-w-0 items-center gap-2 rounded-[10px] border border-[#D4E2F2] px-3 text-[#294C79] focus-within:border-[#7192BB] focus-within:ring-2 focus-within:ring-blue-100">
             <Search className="h-[18px] w-[18px] shrink-0" />
             <input value={search} onChange={(event) => { setSearch(event.target.value); setVisibleCount(9); }} placeholder="Search passage titles" className="min-w-0 flex-1 bg-transparent text-[13px] font-semibold text-[#0B1935] outline-none placeholder:text-slate-400" />
             {search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="rounded p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>}
           </label>
           <label className="relative flex h-11 min-w-0 items-center gap-2 rounded-[10px] border border-[#D4E2F2] px-3 text-[#294C79]">
             <CalendarDays className="h-[17px] w-[17px] shrink-0" />
-            <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} aria-label="Filter by reported exam date" className="w-full appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
+            <select value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} aria-label="Filter by reported exam date" className="min-w-0 flex-1 truncate appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
               <option value="all">Exam date</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom range</option>
             </select><ChevronDown className="pointer-events-none absolute right-3 h-4 w-4" />
           </label>
           <label className="relative flex h-11 min-w-0 items-center gap-2 rounded-[10px] border border-[#D4E2F2] px-3 text-[#294C79]">
             <Globe2 className="h-[17px] w-[17px] shrink-0" />
-            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Filter by country" className="w-full appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
+            <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} aria-label="Filter by country" className="min-w-0 flex-1 truncate appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
               <option value="all">Country</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}
             </select><ChevronDown className="pointer-events-none absolute right-3 h-4 w-4" />
           </label>
           <label className="relative flex h-11 min-w-0 items-center gap-2 rounded-[10px] border border-[#D4E2F2] px-3 text-[#294C79]">
             <SlidersHorizontal className="h-[17px] w-[17px] shrink-0" />
-            <select value={passageFilter} onChange={(event) => setPassageFilter(event.target.value)} aria-label="Filter by passage number" className="w-full appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
+            <select value={passageFilter} onChange={(event) => setPassageFilter(event.target.value)} aria-label="Filter by passage number" className="min-w-0 flex-1 truncate appearance-none bg-transparent pr-4 text-[13px] font-bold text-[#0B1935] outline-none">
               <option value="all">Passage</option><option value="1">Passage 1</option><option value="2">Passage 2</option><option value="3">Passage 3</option>
             </select><ChevronDown className="pointer-events-none absolute right-3 h-4 w-4" />
           </label>
@@ -266,8 +266,8 @@ export default function RecentlyAskedReadingLibrary({ tests, profileId, complete
             <Bookmark className={`h-[17px] w-[17px] ${savedOnly ? 'fill-current' : ''}`} /> Saved
           </button>
         </section>
-        {dateFilter === 'custom' && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D4E2F2] bg-white p-3 text-sm text-[#294C79]">
-          <span className="text-xs font-bold uppercase tracking-wide">Reported date</span><input aria-label="From date" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm" /><span>to</span><input aria-label="To date" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+        {dateFilter === 'custom' && <div className="flex flex-col items-stretch gap-2 rounded-xl border border-[#D4E2F2] bg-white p-3 sm:flex-row sm:flex-wrap sm:items-center text-sm text-[#294C79]">
+          <span className="text-xs font-bold uppercase tracking-wide">Reported date</span><input aria-label="From date" type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className="min-h-11 min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" /><span>to</span><input aria-label="To date" type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className="min-h-11 min-w-0 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
         </div>}
 
         <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-1">
@@ -282,7 +282,7 @@ export default function RecentlyAskedReadingLibrary({ tests, profileId, complete
             <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#EEF5FC] text-[#294C79]"><Search className="h-5 w-5" /></div>
             <h3 className="text-lg font-extrabold text-[#0B1935]">{savedOnly ? "You haven't saved any passages yet." : passages.length === 0 ? 'No reading passages available yet.' : 'No matching passages found.'}</h3>
             <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">{savedOnly ? 'Bookmark a passage to find it here.' : passages.length === 0 ? 'Newly published passages will appear here.' : 'Try changing your search or filters.'}</p>
-            {hasFilters && <button type="button" onClick={clearFilters} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#294C79] px-4 text-sm font-bold text-white">Clear filters</button>}
+            {hasFilters && <button type="button" onClick={clearFilters} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#294C79] px-4 text-sm font-bold text-white">Clear filters</button>}
           </div>
         ) : (
           <>
@@ -303,36 +303,36 @@ export default function RecentlyAskedReadingLibrary({ tests, profileId, complete
                       </button>
                     </div>
                     <div className="flex flex-1 flex-col px-2 pb-1 pt-2.5">
-                      <div className="flex min-h-5 items-center gap-1.5 text-[11px] font-bold text-[#213B63]">
+                      <div className="flex min-h-5 flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#213B63]">
                         <span>{countryFlags[metadata.country.toLowerCase()] || (metadata.country ? '🌐' : '')}</span>
                         {metadata.country && <span>{metadata.country}</span>}
                         {metadata.country && date && <span className="text-slate-400">•</span>}
                         {date && <time dateTime={date}>{formatDate(date)}</time>}
                       </div>
-                      <h3 className="mt-1 line-clamp-2 min-h-[48px] text-[19px] font-extrabold leading-6 text-[#0B1935]">{test.title}</h3>
+                      <h3 className="mt-1 line-clamp-2 break-words min-h-[48px] text-[19px] font-extrabold leading-6 text-[#0B1935]">{test.title}</h3>
                       <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12px] font-semibold text-[#294C79]">
                         <span>{passageNumber ? `Passage ${passageNumber}` : 'Reading Passage'}</span><span className="text-slate-300">•</span><span>{questionCount} questions</span><span className="text-slate-300">•</span><span><Clock3 className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{section?.duration || test.duration || 20} min</span>
                       </div>
                       <div className="mt-2 flex min-h-[28px] flex-wrap gap-1.5">
                         {types.slice(0, 2).map((type) => <span key={type} className="max-w-full truncate rounded-full bg-[#E8F0FC] px-2.5 py-1 text-[10px] font-bold text-[#294C79]">{type}</span>)}
-                        {types.length > 2 && <span className="relative">
+                        {types.length > 2 && <span className="contents">
                           <button type="button" aria-expanded={expandedTypesId === test.id} aria-label={`${types.length - 2} more question types`} aria-controls={`question-types-${test.id}`} onClick={() => setExpandedTypesId((current) => current === test.id ? null : test.id)} className="rounded-full bg-[#E8F0FC] px-2.5 py-1 text-[10px] font-bold text-[#294C79] hover:bg-[#DCE9FA]">+{types.length - 2}</button>
-                          {expandedTypesId === test.id && <span id={`question-types-${test.id}`} role="tooltip" className="absolute left-0 top-full z-20 mt-2 flex min-w-max max-w-[240px] flex-col gap-1 rounded-lg border border-[#D4E2F2] bg-white p-2.5 text-[11px] font-semibold text-[#294C79] shadow-lg">
+                          {expandedTypesId === test.id && <span id={`question-types-${test.id}`} role="tooltip" className="flex w-full min-w-0 break-words flex-col gap-1 rounded-lg border border-[#D4E2F2] bg-white p-2.5 text-[11px] font-semibold text-[#294C79] shadow-lg">
                             {types.slice(2).map((type) => <span key={type}>{type}</span>)}
                           </span>}
                         </span>}
                       </div>
                       {attempt ? (
                         <div className="mt-3 flex gap-2">
-                          <button type="button" onClick={() => navigate(`/attempts/${attempt.id}/result`)} className="flex min-h-10 min-w-0 flex-1 items-center justify-between rounded-[10px] border border-[#294C79] px-3 text-[12px] font-extrabold text-[#172C4F] transition-colors hover:bg-[#F3F7FC]">
+                          <button type="button" onClick={() => navigate(`/attempts/${attempt.id}/result`)} className="flex min-h-11 min-w-0 flex-1 items-center justify-between rounded-[10px] border border-[#294C79] px-3 text-[12px] font-extrabold text-[#172C4F] transition-colors hover:bg-[#F3F7FC]">
                             <span className="flex items-center gap-2">Review Answers <ArrowRight className="h-4 w-4" /></span><span className="border-l border-[#D4E2F2] pl-3">{typeof correctCount === 'number' ? `${correctCount}/${questionCount}` : 'View score'}</span>
                           </button>
-                          <button type="button" disabled={startingTestId === test.id} onClick={() => onStartTest(test.id)} aria-label={`Practise ${test.title} again`} title="Practise again" className="grid min-h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-[#D4E2F2] text-[#294C79] transition-colors hover:bg-[#F3F7FC] disabled:opacity-50"><RotateCcw className="h-4 w-4" /></button>
+                          <button type="button" disabled={startingTestId === test.id} onClick={() => onStartTest(test.id)} aria-label={`Practise ${test.title} again`} title="Practise again" className="grid min-h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-[#D4E2F2] text-[#294C79] transition-colors hover:bg-[#F3F7FC] disabled:opacity-50"><RotateCcw className="h-4 w-4" /></button>
                         </div>
                       ) : test.is_locked ? (
-                        <button type="button" onClick={() => navigate('/access-request')} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-slate-100 px-3 text-[12px] font-bold text-slate-500">Unlock Practice <ArrowRight className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => navigate('/access-request')} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-slate-100 px-3 text-[12px] font-bold text-slate-500">Unlock Practice <ArrowRight className="h-4 w-4" /></button>
                       ) : (
-                        <button type="button" disabled={startingTestId === test.id} onClick={() => onStartTest(test.id)} className="mt-3 inline-flex min-h-10 w-fit items-center justify-center gap-2 rounded-[10px] bg-[#FF5B50] px-4 text-[12px] font-extrabold text-white shadow-sm transition-colors hover:bg-[#ed4d44] disabled:cursor-wait disabled:opacity-60">
+                        <button type="button" disabled={startingTestId === test.id} onClick={() => onStartTest(test.id)} className="mt-3 inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-[10px] bg-[#FF5B50] px-4 text-[12px] font-extrabold text-white shadow-sm transition-colors hover:bg-[#ed4d44] disabled:cursor-wait disabled:opacity-60">
                           {startingTestId === test.id ? 'Preparing…' : activeAttemptsByTestId.has(test.id) ? 'Continue Practice' : 'Start Practice'} <ArrowRight className="h-4 w-4" />
                         </button>
                       )}

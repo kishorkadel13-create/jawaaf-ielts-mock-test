@@ -208,6 +208,7 @@ const getAttemptDate = (attempt) => {
 
 export default function HistoryPage() {
   const { profile } = useAuthStore();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [attempts, setAttempts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('all');
@@ -297,17 +298,17 @@ export default function HistoryPage() {
 
   return (
     <div className="flex min-h-screen overflow-x-hidden bg-[#F6F9FE] text-[#071A36]" style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
-      <StudentSidebar />
+      <StudentSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <main className="min-w-0 flex-1 overflow-x-hidden">
         <header className="relative flex min-h-[86px] items-center justify-between overflow-hidden border-b border-[#E7EDF7] bg-white px-5 py-4 shadow-sm lg:px-8">
-          <div className="flex min-w-0 items-center gap-4">
-            <button type="button" className="grid h-11 w-11 place-items-center rounded-2xl text-[#294b77] transition-colors hover:bg-[#EFF4FB]">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-4">
+            <button type="button" aria-label="Open navigation" onClick={() => setSidebarOpen(true)} className="grid h-11 w-11 shrink-0 lg:hidden place-items-center rounded-2xl text-[#294b77] transition-colors hover:bg-[#EFF4FB]">
               <Menu className="h-6 w-6" />
             </button>
             <div className="min-w-0">
               <h2 className="truncate text-[20px] font-black tracking-tight text-[#071A36]">Hi, {getFirstName(profile)}! <span aria-hidden="true">👋</span></h2>
-              <p className="mt-0.5 truncate text-[13px] font-bold text-[#71819A]">Let's make today's practice count.</p>
+              <p className="mt-0.5 hidden sm:block text-[13px] font-bold text-[#71819A]">Let's make today's practice count.</p>
             </div>
           </div>
 
@@ -334,29 +335,29 @@ export default function HistoryPage() {
           </div>
         </header>
 
-        <div className="relative mx-auto grid w-full max-w-[1600px] gap-5 px-5 py-6 lg:px-8">
+        <div className="relative mx-auto grid w-full grid-cols-1 max-w-[1600px] gap-5 px-3 sm:px-5 py-6 lg:px-8">
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
             <BookOpen className="absolute left-10 top-32 h-12 w-12 rotate-[-22deg] text-[#E4EEFB]" />
             <ClipboardList className="absolute right-[37%] top-56 h-12 w-12 rotate-6 text-[#E4EEFB]" />
             <div className="absolute left-[46%] top-72 h-24 w-24 rounded-full border-2 border-dashed border-[#DDE9FA] opacity-70"></div>
           </div>
 
-          <section className="relative grid gap-5 xl:grid-cols-[minmax(0,1fr)_450px]">
+          <section className="relative grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_450px]">
             <div className="grid min-w-0 gap-5">
-              <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex min-w-0 flex-col gap-4 min-[1680px]:flex-row min-[1680px]:items-start min-[1680px]:justify-between">
                 <div className="flex min-w-0 items-start gap-4 pt-2">
                   <div className="grid h-14 w-14 shrink-0 place-items-center rounded-3xl border border-[#DDE8F6] bg-[#F3F7FE] text-[#294b77] shadow-sm">
                     <History className="h-7 w-7" />
                   </div>
                   <div className="min-w-0">
-                    <h1 className="whitespace-nowrap text-[30px] font-black leading-none tracking-tight text-[#071A36] sm:text-[34px]">Results &amp; History</h1>
+                    <h1 className="text-[25px] font-black leading-none tracking-tight text-[#071A36] sm:text-[34px]">Results &amp; History</h1>
                     <p className="mt-4 max-w-[300px] text-[13px] font-bold leading-6 text-[#60718D]">
                       Track your progress, review your performance, and keep improving every day.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-4 lg:flex lg:justify-end lg:gap-4">
+                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4 min-[1680px]:flex">
                   {[
                     { label: 'Total Attempts', value: attempts.length, icon: ClipboardList, color: 'text-[#1F7AE0]', bg: 'bg-[#EFF6FF]' },
                     { label: 'Completed', value: completedCount, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50' },
@@ -365,7 +366,7 @@ export default function HistoryPage() {
                   ].map((stat) => {
                     const Icon = stat.icon;
                     return (
-                      <div key={stat.label} className="flex h-[140px] w-full flex-col justify-center rounded-3xl border border-[#E3EAF5] bg-white px-2 py-3 text-center shadow-[0_10px_28px_rgba(15,42,76,0.06)] sm:w-[90px]">
+                      <div key={stat.label} className="flex h-[140px] w-full flex-col justify-center rounded-3xl border border-[#E3EAF5] bg-white px-2 py-3 text-center shadow-[0_10px_28px_rgba(15,42,76,0.06)] min-[1680px]:w-[90px]">
                         <div className={`mx-auto grid h-10 w-10 place-items-center rounded-2xl ${stat.bg} ${stat.color}`}>
                           <Icon className="h-5 w-5" />
                         </div>
@@ -377,7 +378,7 @@ export default function HistoryPage() {
                 </div>
               </div>
 
-              <div className="flex w-full flex-wrap gap-3 rounded-3xl border border-[#E3EAF5] bg-white p-3 shadow-[0_10px_28px_rgba(15,42,76,0.06)] lg:w-fit">
+              <div className="grid w-full grid-cols-2 min-[380px]:grid-cols-3 sm:grid-cols-6 xl:grid-cols-3 min-[1450px]:grid-cols-6 gap-2 rounded-3xl border border-[#E3EAF5] bg-white p-3 shadow-[0_10px_28px_rgba(15,42,76,0.06)] ">
                 {filters.map(([key, label]) => (
                   <button
                     key={key}
@@ -386,7 +387,7 @@ export default function HistoryPage() {
                       setActiveFilter(key);
                       if (key !== 'writing') setActiveWritingTaskFilter('all');
                     }}
-                    className={`min-h-10 rounded-2xl px-5 text-[13px] font-black transition-all ${
+                    className={`min-h-11 rounded-2xl px-1 text-[13px] font-black transition-all ${
                       activeFilter === key
                         ? 'bg-[#294b77] text-white shadow-sm'
                         : 'bg-[#F7F9FC] text-[#71819A] hover:bg-[#EFF4FB] hover:text-[#294b77]'
@@ -400,7 +401,7 @@ export default function HistoryPage() {
 
             <aside className="relative overflow-hidden rounded-[28px] border border-[#E3EAF5] bg-white p-6 shadow-[0_14px_36px_rgba(15,42,76,0.08)]">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,196,87,0.16),transparent_24%),radial-gradient(circle_at_86%_12%,rgba(124,58,237,0.10),transparent_18%)]"></div>
-              <div className="relative grid gap-5 sm:grid-cols-[180px_1fr] sm:items-center">
+              <div className="relative grid h-full content-center gap-5 sm:grid-cols-[minmax(120px,160px)_minmax(0,1fr)] sm:items-center">
                 <div className="relative mx-auto h-36 w-36 sm:h-40 sm:w-40">
                   <img
                     src="/images/Reading Practice/hooty's moscot-clean.png"
@@ -441,7 +442,7 @@ export default function HistoryPage() {
             </section>
           )}
 
-          <section className="relative grid gap-4">
+          <section className="relative grid grid-cols-1 gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="flex items-center gap-2 text-[20px] font-black text-[#071A36]">
                 <span className="text-[#EE6055]">▱</span> Recent Attempts
@@ -490,9 +491,9 @@ export default function HistoryPage() {
                   return (
                     <article key={attempt.id} className="overflow-hidden rounded-[26px] border border-[#E3EAF5] bg-white shadow-[0_10px_28px_rgba(15,42,76,0.06)]">
                       <div className={`h-1.5 w-full ${theme.line}`}></div>
-                      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)_minmax(250px,0.52fr)] lg:items-center">
-                        <div className="flex min-w-0 gap-5">
-                          <div className={`grid h-20 w-20 shrink-0 place-items-center rounded-full border border-current/10 ${theme.iconBg} ${theme.text}`}>
+                      <div className="grid grid-cols-1 gap-5 p-3 sm:p-5 md:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)_minmax(250px,0.52fr)] lg:items-center">
+                        <div className="flex min-w-0 gap-3 md:col-span-2 xl:col-span-1">
+                          <div className={`grid h-12 w-12 sm:h-16 sm:w-16 shrink-0 place-items-center rounded-full border border-current/10 ${theme.iconBg} ${theme.text}`}>
                             {getAttemptIcon(attempt)}
                           </div>
                           <div className="min-w-0">
@@ -504,8 +505,8 @@ export default function HistoryPage() {
                                 {status.label}
                               </span>
                             </div>
-                            <h3 className="mt-3 line-clamp-2 text-[20px] font-black leading-tight text-[#071A36]">{attempt.mock_tests?.title || 'Untitled test'}</h3>
-                            <p className="mt-2 line-clamp-1 text-[14px] font-bold text-[#60718D]">
+                            <h3 className="mt-3 break-words text-[20px] font-black leading-tight text-[#071A36]">{attempt.mock_tests?.title || 'Untitled test'}</h3>
+                            <p className="mt-2 break-words text-[14px] font-bold text-[#60718D]">
                               {getAttemptDescription(attempt)}
                             </p>
                             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[12px] font-black text-[#71819A]">

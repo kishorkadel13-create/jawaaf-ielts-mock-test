@@ -1047,8 +1047,8 @@ export default function MockTestsPage() {
           ) : activeTab === 'practice' && !practiceType ? (
             <div className="relative flex min-h-[calc(100dvh-9rem)] flex-col overflow-hidden rounded-2xl bg-white">
               <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_69%_14%,rgba(91,141,255,0.11),transparent_21%),radial-gradient(circle_at_5%_34%,rgba(112,161,255,0.06),transparent_18%)]"></div>
-              <div className="relative grid gap-6 px-4 py-5 sm:px-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:px-12 xl:py-7">
-                <section>
+              <div className="relative grid gap-6 px-4 py-5 sm:px-6 md:px-6 min-[1600px]:grid-cols-[minmax(0,1fr)_320px] 2xl:py-7">
+                <section className="min-w-0">
                   <div className="mb-6">
                     <h2 className="text-[32px] md:text-[36px] font-black text-[#05162E] tracking-tight leading-tight">Practice Test</h2>
                     <p className="text-[16px] text-slate-500 mt-3 font-medium">
@@ -1056,7 +1056,7 @@ export default function MockTestsPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
                     {practiceCards.map(card => {
                       const count = getPracticeTestsByType(card.type).length;
                       const theme = practiceCardTheme[card.type];
@@ -1069,10 +1069,10 @@ export default function MockTestsPage() {
                             setWritingPracticeType(null);
                             setReadingQuestionType('all');
                           }}
-                          className={`group relative flex min-h-[320px] w-full flex-col overflow-hidden rounded-[22px] border p-5 text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl sm:min-h-[390px] ${theme.cardClass}`}
+                          className={`group relative flex min-w-0 w-full flex-col overflow-hidden rounded-[22px] border p-4 text-left shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl sm:min-h-[390px] ${theme.cardClass}`}
                         >
-                          <div className="relative z-10 flex items-start justify-between gap-4">
-                            <div className={`h-[62px] w-[62px] rounded-full border shadow-sm flex items-center justify-center ${theme.iconClass}`}>
+                          <div className="relative z-10 flex w-full items-start justify-between gap-2">
+                            <div className={`h-14 w-14 shrink-0 rounded-full border shadow-sm flex items-center justify-center ${theme.iconClass}`}>
                               {card.icon}
                             </div>
                             <div className={`absolute right-5 top-8 h-28 w-28 rounded-full ${theme.glowClass} opacity-60 blur-2xl`}></div>
@@ -1080,7 +1080,7 @@ export default function MockTestsPage() {
                               src={theme.image}
                               alt=""
                               loading="lazy"
-                              className={`relative z-10 ${theme.imageClass} object-contain opacity-[0.98] drop-shadow-[0_14px_18px_rgba(15,23,42,0.12)] transition-transform duration-300 group-hover:scale-[1.03]`}
+                              className={`relative z-10 min-w-0 max-w-[65%] ${theme.imageClass} object-contain opacity-[0.98] drop-shadow-[0_14px_18px_rgba(15,23,42,0.12)] transition-transform duration-300 group-hover:scale-[1.03]`}
                               style={{
                                 mixBlendMode: 'multiply',
                                 filter: 'saturate(1.04) contrast(1.02)',
@@ -1090,21 +1090,21 @@ export default function MockTestsPage() {
                             />
                           </div>
 
-                          <div className="relative z-10 mt-4">
+                          <div className="relative z-10 mb-4 mt-2">
                             <h3 className={`text-[27px] font-black tracking-tight ${theme.titleClass}`}>{card.title}</h3>
                             <div className={`mt-2.5 h-1 w-10 rounded-full ${theme.accentClass}`}></div>
                             <p className="mt-4 min-h-[48px] max-w-[310px] text-[14px] font-medium leading-6 text-slate-600">{card.description}</p>
                           </div>
 
-                          <div className={`relative z-10 mt-auto grid grid-cols-2 rounded-[16px] border px-3 py-3 ${theme.statsClass}`}>
-                            <div className="flex items-center gap-2.5">
+                          <div className={`relative z-10 mt-auto grid w-full grid-cols-2 text-center rounded-[16px] border px-3 py-3 ${theme.statsClass}`}>
+                            <div className="flex flex-col items-center gap-1">
                               <ClipboardList className="h-5 w-5 shrink-0" />
                               <div>
                                 <p className="text-[13px] font-black text-[#05162E]">{count} {count === 1 ? 'Test' : 'Tests'}</p>
                                 <p className="text-[11px] font-bold text-slate-500">Available</p>
                               </div>
                             </div>
-                            <div className="flex items-center gap-2.5 border-l border-slate-200 pl-3">
+                            <div className="flex flex-col items-center gap-1 border-l border-slate-200">
                               <Clock className="h-5 w-5 shrink-0" />
                               <div>
                                 <p className="text-[13px] font-black text-[#05162E]">{card.duration}</p>
@@ -1126,7 +1126,7 @@ export default function MockTestsPage() {
                   <h3 className="mb-7 break-words text-[20px] font-black text-[#05162E]">
                     How <span className="text-[#6F4BFF]">Practice Test</span> Works?
                   </h3>
-                  <div className="grid gap-6">
+                  <div className="grid gap-6 md:grid-cols-3 min-[1600px]:grid-cols-1">
                     {[
                       [<ClipboardList className="h-5 w-5" />, 'Choose a section', 'Select Reading, Listening or Writing.'],
                       [<CheckSquare className="h-5 w-5" />, 'Practice & Improve', 'Attempt questions and check your answers.'],
@@ -1153,16 +1153,16 @@ export default function MockTestsPage() {
                 </aside>
               </div>
 
-              <div className="relative mx-4 mb-6 rounded-[22px] border border-slate-200 bg-white px-4 py-5 shadow-sm sm:mx-6 sm:px-6 md:mx-8 xl:mx-12">
+              <div className="relative mx-4 mb-6 rounded-[22px] border border-slate-200 bg-white px-4 py-5 shadow-sm sm:mx-6 sm:px-6 md:mx-6">
                 <h3 className="text-[18px] font-black text-[#05162E] mb-3">Tips for Practice</h3>
-                <div className="grid sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid sm:grid-cols-2 2xl:grid-cols-4">
                   {[
                     [<Timer className="h-6 w-6" />, 'Manage Your Time', 'Practice with timer to improve your speed.', 'bg-[#EFF4FB] text-[#1E3A6E]'],
                     [<Target className="h-6 w-6" />, 'Focus on Weak Areas', 'Identify your weak areas and work on them.', 'bg-emerald-50 text-emerald-600'],
                     [<BarChart3 className="h-6 w-6" />, 'Analyze Results', 'Review your performance and learn from mistakes.', 'bg-orange-50 text-orange-500'],
                     [<Star className="h-6 w-6" />, 'Stay Consistent', 'Practice daily and stay consistent.', 'bg-violet-50 text-violet-600']
                   ].map(([icon, title, desc, colorClass], index) => (
-                    <div key={String(title)} className={`flex items-start gap-4 px-4 py-2 ${index > 0 ? 'xl:border-l xl:border-slate-200' : ''}`}>
+                    <div key={String(title)} className={`flex items-start gap-4 px-4 py-2 ${index > 0 ? '2xl:border-l 2xl:border-slate-200' : ''}`}>
                       <div className={`h-12 w-12 rounded-full flex items-center justify-center shrink-0 ${colorClass}`}>
                         {icon}
                       </div>
