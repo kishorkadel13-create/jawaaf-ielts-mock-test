@@ -59,6 +59,10 @@ export const authMiddleware = async (req, res, next) => {
       return res.status(403).json({ error: 'ProfileRequired', message: 'A verified account profile is required.' });
     }
 
+    if (profile.role === 'front_desk' && !profile.front_desk_active) {
+      return res.status(403).json({ error: 'StaffAccountInactive', message: 'This staff account is inactive.' });
+    }
+
     const authSessionId = getVerifiedAuthSessionId(token, user.id);
     if (!authSessionId) {
       return res.status(401).json({ error: 'AuthSessionUnavailable', message: 'This login session is invalid. Please sign in again.' });
@@ -102,6 +106,7 @@ export const authMiddleware = async (req, res, next) => {
     };
     req.authSessionId = authSessionId;
     req.authToken = token;
+    req.authUser = user;
     if (isStudent && profile.phone_verification_required && !profile.phone_verified_at && !req.allowUnverifiedPhone) {
       return res.status(403).json({
         error: 'PhoneNotVerified',

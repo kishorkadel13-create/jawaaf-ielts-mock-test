@@ -54,6 +54,7 @@ export default function AdminDashboardPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [teacherForm, setTeacherForm] = useState({ full_name: '', email: '', password: '' });
   const [creatingTeacher, setCreatingTeacher] = useState(false);
+  const [admissionStats, setAdmissionStats] = useState<any>(null);
 
   useEffect(() => {
     const loadDashboard = async () => {
@@ -75,6 +76,7 @@ export default function AdminDashboardPage() {
     };
 
     loadDashboard();
+    api.get('/admissions/stats').then(({ data }) => setAdmissionStats(data)).catch(() => null);
   }, []);
 
   const mockTests = useMemo(
@@ -248,6 +250,15 @@ export default function AdminDashboardPage() {
                   {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                 </div>
               </section>
+
+              {admissionStats && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Jawaaf admission statistics">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-lg font-black text-[#1E3A6E]">Jawaaf Admissions</h3><p className="text-sm text-slate-500">Enrollment and platform registration</p></div><Link to="/admin/admissions" className="font-bold text-[#1E3A6E] underline">Manage admissions</Link></div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[
+                  ['Total Admissions', admissionStats.totalAdmissions], ['Verified Jawaaf Students', admissionStats.verifiedStudents],
+                  ['Awaiting Registration', admissionStats.awaitingRegistration], ['External Registered Students', admissionStats.externalStudents],
+                  ['Total Registered Platform Users', admissionStats.totalRegisteredStudents]
+                ].map(([label, value]) => <div key={label} className="rounded-xl bg-[#F6F8FC] p-4"><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-2xl font-black text-[#1E3A6E]">{value}</p></div>)}</div>
+              </section>}
 
               <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {statCards.map((card) => {

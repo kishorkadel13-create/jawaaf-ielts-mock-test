@@ -49,6 +49,8 @@ export default function LoginPage() {
         navigate('/admin');
       } else if (profile.role === 'teacher') {
         navigate('/teacher');
+      } else if (profile.role === 'front_desk') {
+        navigate('/front-desk');
       } else {
         navigate('/dashboard');
       }

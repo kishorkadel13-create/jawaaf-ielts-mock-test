@@ -6,6 +6,7 @@ import { useAuthStore } from '../store/authStore.js';
 const getRoleHome = (role) => {
   if (role === 'admin' || role === 'super_admin') return '/admin';
   if (role === 'teacher') return '/teacher';
+  if (role === 'front_desk') return '/front-desk';
   return '/dashboard';
 };
 

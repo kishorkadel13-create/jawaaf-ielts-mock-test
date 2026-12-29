@@ -36,6 +36,7 @@ const loadTeacherDashboardPage = () => import('../pages/admin/TeacherDashboardPa
 const loadTeacherMessagesPage = () => import('../pages/admin/TeacherMessagesPage');
 const loadAdminGoodAnswersVideosPage = () => import('../pages/admin/AdminGoodAnswersVideosPage');
 const loadAdminHootyPage = () => import('../pages/admin/AdminHootyPage');
+const loadAdmissionsPage = () => import('../pages/admin/AdmissionsPage');
 
 const LandingPage = lazy(loadLandingPage);
 const FeaturesPage = lazy(loadFeaturesPage);
@@ -81,6 +82,7 @@ const TeacherDashboardPage = lazy(loadTeacherDashboardPage);
 const TeacherMessagesPage = lazy(loadTeacherMessagesPage);
 const AdminGoodAnswersVideosPage = lazy(loadAdminGoodAnswersVideosPage);
 const AdminHootyPage = lazy(loadAdminHootyPage);
+const AdmissionsPage = lazy(loadAdmissionsPage);
 
 export default function AppRoutes() {
   return (
@@ -130,6 +132,8 @@ export default function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route path="/verify-phone" element={<ProtectedRoute roles={['student']}><VerifyPhonePage /></ProtectedRoute>} />
+      <Route path="/front-desk" element={<ProtectedRoute roles={['front_desk']}><AdmissionsPage /></ProtectedRoute>} />
+      <Route path="/admin/admissions" element={<ProtectedRoute adminOnly={true}><AdmissionsPage /></ProtectedRoute>} />
 
       {/* Protected Student Portal Routes */}
       <Route 

@@ -9,6 +9,7 @@ import { ShieldAlert, KeyRound, Mail, User, ArrowRight, Monitor, CheckSquare, Ba
 import JawaafLogo from '../components/JawaafLogo';
 import { useAuthDemoIntent } from '../utils/useAuthDemoIntent';
 import { authDemoPath, clearDemoIntent, demoCinemaPath } from '../utils/demoIntent';
+import { api } from '../services/api';
 
 const registerSchema = z.object({
   fullName: z.string().min(2, 'Name must be at least 2 characters long'),
@@ -28,6 +29,11 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const { register: registerUser, isAuthenticated, profile, user, isLoading: authLoading } = useAuthStore();
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [admissionChoice, setAdmissionChoice] = useState<'jawaaf' | 'external' | null>(null);
+  const [admissionStep, setAdmissionStep] = useState<'choice' | 'check' | 'welcome' | 'form'>('choice');
+  const [admissionPhone, setAdmissionPhone] = useState('');
+  const [admissionClaim, setAdmissionClaim] = useState<string | null>(null);
+  const [checkingAdmission, setCheckingAdmission] = useState(false);
   const navigate = useNavigate();
   const demoIntent = useAuthDemoIntent();
 
@@ -35,6 +41,7 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -54,6 +61,8 @@ export default function RegisterPage() {
       }
       if (profile.role === 'admin') {
         navigate('/admin');
+      } else if (profile.role === 'front_desk') {
+        navigate('/front-desk');
       } else {
         navigate('/dashboard');
       }
@@ -66,6 +75,10 @@ export default function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormValues) => {
     if (sending.current) return;
+    if (!admissionChoice || (admissionChoice === 'jawaaf' && (!admissionClaim || data.phone !== admissionPhone))) {
+      setSubmitError('Please complete the admission check before registration.');
+      return;
+    }
     setSubmitError(null);
     const openVerification = () => navigate(authDemoPath('/verify-email', demoIntent), { state: { email: data.email } });
     if (seconds) return openVerification();
@@ -76,7 +89,9 @@ export default function RegisterPage() {
       data.fullName,
       data.phone,
       data.interestedCountry,
-      data.targetScore
+      data.targetScore,
+      admissionChoice,
+      admissionClaim
     );
     sending.current = false;
     if (result.success) {
@@ -87,6 +102,22 @@ export default function RegisterPage() {
       }
     } else {
       setSubmitError(result.error || 'Failed to register');
+    }
+  };
+
+  const checkAdmission = async () => {
+    setSubmitError(null);
+    setCheckingAdmission(true);
+    try {
+      const { data } = await api.post('/admissions/eligibility', { phone: admissionPhone });
+      setAdmissionPhone(data.phone);
+      setValue('phone', data.phone);
+      setAdmissionClaim(data.claimToken);
+      setAdmissionStep('welcome');
+    } catch (error: any) {
+      setSubmitError(error?.message || "We couldn't verify your Jawaaf admission. Please contact reception.");
+    } finally {
+      setCheckingAdmission(false);
     }
   };
 
@@ -163,7 +194,29 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          {admissionStep === 'choice' && <section className="space-y-4" aria-label="Jawaaf student status">
+            <h3 className="text-xl font-bold text-[#1E3A6E]">Are you already a Jawaaf IELTS student?</h3>
+            <button type="button" onClick={() => { setAdmissionChoice('jawaaf'); setAdmissionStep('check'); setSubmitError(null); }} className="w-full min-h-16 rounded-2xl border-2 border-slate-200 p-5 text-left font-bold text-[#1E3A6E] transition-colors hover:border-[#1E3A6E] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A6E]">Yes, I am a Jawaaf student <span className="mt-1 block text-sm font-normal text-slate-500">Find my admission using my mobile number</span></button>
+            <button type="button" onClick={() => { setAdmissionChoice('external'); setAdmissionStep('form'); setSubmitError(null); }} className="w-full min-h-16 rounded-2xl border-2 border-slate-200 p-5 text-left font-bold text-[#1E3A6E] transition-colors hover:border-[#F59E24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E3A6E]">No, I am a new student <span className="mt-1 block text-sm font-normal text-slate-500">Continue to regular registration</span></button>
+          </section>}
+
+          {admissionStep === 'check' && <section className="space-y-5" aria-label="Verify Jawaaf admission">
+            <h3 className="text-xl font-bold text-[#1E3A6E]">Verify Your Jawaaf Admission</h3>
+            <p className="text-sm text-slate-600">Enter the mobile number you used when enrolling at Jawaaf.</p>
+            <label htmlFor="admission-phone" className="block text-sm font-semibold text-slate-800">Mobile number</label>
+            <input id="admission-phone" type="tel" inputMode="tel" autoComplete="tel" value={admissionPhone} onChange={event => setAdmissionPhone(event.target.value)} placeholder="98XXXXXXXX or +97798XXXXXXXX" className="w-full rounded-xl border border-slate-300 p-4 focus:border-[#1E3A6E] focus:outline-none" />
+            <button type="button" disabled={checkingAdmission} onClick={checkAdmission} className="w-full min-h-12 rounded-xl bg-[#1E3A6E] px-5 text-white font-bold disabled:opacity-50">{checkingAdmission ? 'Checking…' : submitError ? 'Try Again' : 'Check admission'}</button>
+            <div className="flex justify-between gap-3 text-sm"><button type="button" onClick={() => setAdmissionStep('choice')} className="text-[#1E3A6E] underline">Back</button><button type="button" onClick={() => { setAdmissionChoice('external'); setAdmissionClaim(null); setAdmissionStep('form'); setSubmitError(null); }} className="text-[#1E3A6E] underline">Continue as a New Student</button></div>
+          </section>}
+
+          {admissionStep === 'welcome' && <section className="space-y-5 rounded-2xl border border-green-200 bg-green-50 p-6 text-center motion-safe:animate-fade-in" role="status">
+            <ShieldCheck className="mx-auto h-14 w-14 text-green-700" aria-hidden="true" />
+            <h3 className="text-2xl font-black text-[#1E3A6E]">Welcome, Jawaafian! 🎉</h3>
+            <p className="text-sm text-slate-700">We found your Jawaaf admission. Complete registration and the existing mobile verification to confirm your account.</p>
+            <button type="button" onClick={() => setAdmissionStep('form')} className="min-h-12 w-full rounded-xl bg-[#1E3A6E] px-5 font-bold text-white">Continue Registration</button>
+          </section>}
+
+          {admissionStep === 'form' && <><button type="button" onClick={() => { setAdmissionStep('choice'); setAdmissionClaim(null); setAdmissionChoice(null); }} className="mb-5 text-sm font-semibold text-[#1E3A6E] underline">Change student selection</button><form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="block text-[13px] font-bold text-[#05162E] mb-2">
                 Full Name
@@ -228,6 +281,7 @@ export default function RegisterPage() {
                   type="tel"
                   inputMode="numeric"
                   maxLength={10}
+                  readOnly={admissionChoice === 'jawaaf'}
                   placeholder="98XXXXXXXX"
                   className={`w-full pl-11 pr-4 py-3.5 bg-white border ${errors.phone ? 'border-red-300 ring-4 ring-red-50' : 'border-slate-200 focus:border-[#1E3A6E] focus:ring-4 focus:ring-[#1E3A6E]/10'} rounded-xl text-[14px] text-[#05162E] placeholder-slate-400 outline-none transition-all duration-200`}
                   {...register('phone', {
@@ -377,7 +431,7 @@ export default function RegisterPage() {
                 </>
               )}
             </button>
-          </form>
+          </form></>}
 
           {/* Redirect prompt */}
           <p className="text-center mt-6 text-[14px] text-slate-500 font-medium">

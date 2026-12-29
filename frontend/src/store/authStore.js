@@ -285,7 +285,7 @@ export const useAuthStore = create((set, get) => ({
   },
 
   // Register a new Student Account
-  register: async (email, password, fullName, phone, interestedCountry, targetScore) => {
+  register: async (email, password, fullName, phone, interestedCountry, targetScore, admissionChoice = 'external', admissionClaim = null) => {
     const wait = emailWait(email, 'signup');
     if (wait) return { success: false, error: `Please wait ${wait} seconds before requesting another email.` };
     try {
@@ -301,7 +301,9 @@ export const useAuthStore = create((set, get) => ({
             role: 'student',
             phone,
             interested_country: interestedCountry,
-            target_score: targetScore
+            target_score: targetScore,
+            jawaaf_signup_choice: admissionChoice,
+            jawaaf_admission_claim: admissionChoice === 'jawaaf' ? admissionClaim : null
           }
         }
       });
